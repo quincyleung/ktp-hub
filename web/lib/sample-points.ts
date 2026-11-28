@@ -16,7 +16,7 @@ const entry = (id: string, category: Category, points: number, note: string, at:
   at,
 });
 
-// A brother partway through the quarter: 65 points, with chapter and committee still to go.
+// A brother partway through the quarter: 75 points, with chapter, committee and social still to go.
 const GUEST_HISTORY: HistoryItem[] = [
   entry("s-7", "service", 20, "Food bank volunteering", "2026-11-08T16:00:00Z"),
   entry("s-6", "committee", 5, "Product committee", "2026-10-28T23:30:00Z"),
@@ -24,7 +24,7 @@ const GUEST_HISTORY: HistoryItem[] = [
   entry("s-4", "committee", 5, "Product committee", "2026-10-14T23:30:00Z"),
   entry("s-3", "dues", 20, "Dues paid", "2026-10-06T17:00:00Z"),
   entry("s-2", "chapter", 5, "Chapter meeting", "2026-10-05T00:10:00Z"),
-  entry("s-1", "membership", 5, "Rush info session", "2026-10-01T23:00:00Z"),
+  entry("s-1", "membership", 15, "Rush info session", "2026-10-01T23:00:00Z"),
 ];
 
 const SAMPLE_TOTALS: Record<string, number> = {

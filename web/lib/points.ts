@@ -16,9 +16,12 @@ export const REQUIREMENTS: Requirement[] = [
   // 4–5 chapter meetings a quarter, 5 points each. A fifth meeting is +5 extra.
   { key: "chapter", label: "Chapter", required: 20, max: 25, perEvent: 5, bonus: "+5 for a fifth meeting" },
   { key: "dues", label: "Dues", required: 20, max: 20, perEvent: 20 },
+  // 5 a committee meeting by default; committee leads and the board can change it per check-in.
   { key: "committee", label: "Committee", required: 20, max: 20, perEvent: 5 },
   { key: "service", label: "Service & fundraising", required: 20, max: 30, perEvent: 20, bonus: "+10 for a second event" },
-  { key: "membership", label: "Membership & rush", required: 20, max: 20, perEvent: 5 },
+  // 15 a rush event, so two of them meet it.
+  { key: "membership", label: "Membership & rush", required: 30, max: 30, perEvent: 15 },
+  // One social is 20; two or more is 30.
   { key: "social", label: "Social", required: 20, max: 30, perEvent: 20, bonus: "+10 for a second social" },
 ];
 

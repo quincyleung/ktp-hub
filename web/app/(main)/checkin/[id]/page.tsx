@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { SAMPLE_ID } from "@/lib/scan";
 import { requirement, type Category } from "@/lib/points";
 import { UUID } from "@/lib/posts";
 import { SAMPLE_EVENT } from "@/lib/sample-points";
@@ -28,14 +27,14 @@ async function CodeContent({ params }: Pick<PageProps<"/checkin/[id]">, "params"
   if (!viewer) redirect("/");
   const { id } = await params;
 
-  if (id === SAMPLE_ID) {
+  if (id === "sample") {
     return (
       <>
         <Heading title={SAMPLE_EVENT.title} category={SAMPLE_EVENT.category} points={SAMPLE_EVENT.points} />
         <p className="mt-1 text-sm text-muted">
-          A sample for guests. Scan it with KTP Hub&apos;s Check in on another phone, signed in as a guest.
+          A sample for guests. Scan it with KTP Hub&apos;s Check in on another phone, or type SAMPLE.
         </p>
-        <CheckinDisplay id={SAMPLE_ID} canRemove={false} canEnd={false} />
+        <CheckinDisplay id="sample" canRemove={false} canEnd={false} />
       </>
     );
   }

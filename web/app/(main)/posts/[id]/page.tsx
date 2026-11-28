@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { mapsUrl } from "@/lib/chapter";
 import { googleCalendarLink } from "@/lib/ics";
+import { getExtras, NO_EXTRAS } from "@/lib/post-extras";
 import { getPost } from "@/lib/posts";
 import { clockTime, longDate, timeAgo } from "@/lib/time";
 import { getViewer } from "@/lib/viewer";
@@ -9,6 +10,7 @@ import BackButton from "../../../back-button";
 import DeletePost from "../../../delete-post";
 import { ClockIcon, PinIcon } from "../../../icons";
 import Linkified from "../../../linkified";
+import PostExtrasView from "../../../post-extras-view";
 import { pageTitle } from "../../../ui";
 import { PageSuspense } from "../../../spinner";
 
@@ -31,6 +33,7 @@ async function PostView({ params }: Pick<PageProps<"/posts/[id]">, "params">) {
   if (!viewer) redirect("/");
   const post = await getPost(id);
   if (!post) notFound();
+  const extras = (await getExtras([post], viewer.userId)).get(post.id) ?? NO_EXTRAS;
 
   const now = new Date();
   const start = post.kind === "event" && post.starts_at ? new Date(post.starts_at) : null;
@@ -88,6 +91,7 @@ async function PostView({ params }: Pick<PageProps<"/posts/[id]">, "params">) {
           <Linkified text={post.body} />
         </p>
       )}
+      <PostExtrasView postId={post.id} extras={extras} isGuest={viewer.role === "guest"} />
 
       {calendarEvent && (
         <section className="mt-6">

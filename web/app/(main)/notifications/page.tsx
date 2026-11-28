@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getExtras, NO_EXTRAS, type Extras } from "@/lib/post-extras";
 import { getReminders, getUpdates, type Reminder, type Update } from "@/lib/posts";
 import { BADGE } from "@/lib/roles";
 import { fullDateTime, timeAgo, timeUntil } from "@/lib/time";
@@ -10,6 +11,7 @@ import { MarkNotificationsSeen } from "../../bell";
 import { ChevronRight, ClockIcon, SettingsIcon } from "../../icons";
 import LikeButton from "../../like-button";
 import PageHeader from "../../page-header";
+import PostExtrasView from "../../post-extras-view";
 import { PageSuspense } from "../../spinner";
 
 export const metadata: Metadata = { title: "Notifications · KTP Hub" };
@@ -31,7 +33,18 @@ export default function NotificationsPage() {
   );
 }
 
-function UpdateCard({ update, now, canSeePeople }: { update: Update; now: Date; canSeePeople: boolean }) {
+function UpdateCard({
+  update,
+  extras,
+  now,
+  isGuest,
+}: {
+  update: Update;
+  extras: Extras;
+  now: Date;
+  isGuest: boolean;
+}) {
+  const canSeePeople = !isGuest;
   const name = update.author?.name ?? update.created_by;
   const start = update.kind === "event" && update.starts_at ? new Date(update.starts_at) : null;
   const who = (
@@ -72,6 +85,7 @@ function UpdateCard({ update, now, canSeePeople }: { update: Update; now: Date; 
         )}
         {update.body && <p className="mt-1 line-clamp-6 whitespace-pre-line break-words">{update.body}</p>}
       </Link>
+      <PostExtrasView postId={update.id} extras={extras} isGuest={isGuest} />
       <div className="mt-2">
         <LikeButton postId={update.id} initialLiked={update.liked} initialCount={update.likes} />
       </div>
@@ -118,6 +132,7 @@ async function NotificationsContent() {
   const viewer = await getViewer();
   if (!viewer) redirect("/");
   const [{ now, updates, failed }, { reminders }] = await Promise.all([getUpdates(viewer.userId), getReminders()]);
+  const extras = await getExtras(updates, viewer.userId);
 
   // One feed, newest first: board posts and event reminders together.
   const feed = [
@@ -141,7 +156,13 @@ async function NotificationsContent() {
         <ul className="mt-6 space-y-3">
           {feed.map((item) =>
             "update" in item && item.update ? (
-              <UpdateCard key={item.key} update={item.update} now={now} canSeePeople={viewer.role !== "guest"} />
+              <UpdateCard
+                key={item.key}
+                update={item.update}
+                extras={extras.get(item.update.id) ?? NO_EXTRAS}
+                now={now}
+                isGuest={viewer.role === "guest"}
+              />
             ) : "reminder" in item && item.reminder ? (
               <ReminderCard key={item.key} reminder={item.reminder} now={now} />
             ) : null,

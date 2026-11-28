@@ -2,22 +2,14 @@
 
 import { refresh } from "next/cache";
 import QRCode from "qrcode";
-import {
-  checkinUrl,
-  codeIsValid,
-  currentCode,
-  isOpen,
-  newSecret,
-  SAMPLE_ID,
-  SAMPLE_SECRET,
-} from "@/lib/checkin";
+import { checkinUrl, isOpen } from "@/lib/checkin";
 import { getGoogleEvents } from "@/lib/gcal";
 import { isCategory, requirement, type Category } from "@/lib/points";
 import { getTotal } from "@/lib/points-data";
 import { UUID } from "@/lib/posts";
 import { quarterOf } from "@/lib/quarters";
 import { sampleAttendees, sampleStandings, SAMPLE_EVENT } from "@/lib/sample-points";
-import { parseScan } from "@/lib/scan";
+import { parseScan, SAMPLE_CODE } from "@/lib/scan";
 import { db } from "@/lib/supabase";
 import { clockTime } from "@/lib/time";
 import { canRunCheckins, getViewer, type Viewer } from "@/lib/viewer";
@@ -31,63 +23,46 @@ export type CheckInResult =
 
 type CheckinRow = {
   id: string;
+  code: string;
   title: string;
   category: Category;
   points: number;
   quarter: string;
   starts_at: string;
   ends_at: string;
-  secret: string;
   created_by: string | null;
 };
 
-const CHECKIN_COLUMNS = "id, title, category, points, quarter, starts_at, ends_at, secret, created_by";
+const CHECKIN_COLUMNS = "id, code, title, category, points, quarter, starts_at, ends_at, created_by";
 
 // ---------------------------------------------------------------------------
 // Checking in (everyone)
 
-/** A brother scanned a check-in QR code or typed its 6 digits. */
+/** A brother scanned a check-in QR code or typed its 6 letters. */
 export async function checkIn(scanned: string): Promise<CheckInResult> {
   const viewer = await getViewer();
   if (!viewer) return fail("Sign in first.");
-  const scan = parseScan(String(scanned ?? ""));
-  if (!scan) return fail("That isn't a KTP check-in code.");
-  const now = Date.now();
+  const code = parseScan(String(scanned ?? ""));
+  if (!code) return fail("That isn't a KTP check-in code. Codes are 6 letters.");
 
   if (viewer.role === "guest") {
-    if (scan.id && scan.id !== SAMPLE_ID) {
-      return fail("Real check-ins are for chapter members. As a guest, try the sample check-in below.");
-    }
-    if (!codeIsValid(SAMPLE_SECRET, scan.code, now)) {
-      return fail(scan.id ? "That code just changed. Scan the one on the screen now." : "That code doesn't match the sample. Check the 6 digits.");
+    if (code !== SAMPLE_CODE) {
+      return fail("Real check-ins are for chapter members. As a guest, try the sample code: SAMPLE.");
     }
     return guestCheckIn(viewer);
   }
   if (!viewer.memberId) return fail("Only chapter members can check in.");
-  if (scan.id === SAMPLE_ID) return fail("That's the sample code for guests. Scan the code at your event.");
+  if (code === SAMPLE_CODE) return fail("That's the sample code for guests. Use the code at your event.");
 
-  // The check-in in the link, or for typed digits, whichever open one they match.
-  const nowIso = new Date(now).toISOString();
-  const query = db().from("checkins").select(CHECKIN_COLUMNS);
-  const { data, error } = await (scan.id
-    ? query.eq("id", scan.id)
-    : query.lte("starts_at", nowIso).gt("ends_at", nowIso)
-  ).limit(20);
+  const { data, error } = await db().from("checkins").select(CHECKIN_COLUMNS).eq("code", code).maybeSingle();
   if (error) {
     console.error("checkIn lookup failed:", error.message);
     return fail("The check-in couldn't be saved. Try again.");
   }
-  const candidates = (data ?? []) as CheckinRow[];
-  const checkin = candidates.find((c) => isOpen(c, now) && codeIsValid(c.secret, scan.code, now));
-  if (!checkin) {
-    const c = candidates[0];
-    if (scan.id && !c) return fail("That check-in doesn't exist anymore.");
-    if (scan.id && now >= Date.parse(c.ends_at)) {
-      return fail(`Check-in for ${c.title} closed at ${clockTime(new Date(c.ends_at))}.`);
-    }
-    if (scan.id) return fail("That code just changed. Scan the one on the screen now.");
-    if (candidates.length === 0) return fail("No check-in is open right now.");
-    return fail("That code doesn't match. Check the 6 digits on the screen: they change every 30 seconds.");
+  const checkin = data as CheckinRow | null;
+  if (!checkin) return fail("That code doesn't match any check-in. Check the 6 letters.");
+  if (!isOpen(checkin)) {
+    return fail(`Check-in for ${checkin.title} closed at ${clockTime(new Date(checkin.ends_at))}.`);
   }
 
   const { error: insertError } = await db().from("points").insert({
@@ -204,27 +179,33 @@ export async function startCheckin(input: StartInput): Promise<{ ok: true; id: s
     if (open) return { ok: true, id: open.id as string };
   }
 
-  const { data, error } = await db()
-    .from("checkins")
-    .insert({
-      title,
-      category,
-      points,
-      quarter: quarterOf(new Date(now)),
-      event_key: eventKey,
-      starts_at: new Date(now).toISOString(),
-      ends_at: new Date(endsAt).toISOString(),
-      secret: newSecret(),
-      created_by: viewer.memberId,
-    })
-    .select("id")
-    .single();
-  if (error || !data) {
-    console.error("startCheckin failed:", error?.message);
-    return fail("The check-in couldn't be started. Try again.");
+  // The database picks the code. Two check-ins getting the same one is very
+  // unlikely; if it happens, try once more.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { data, error } = await db()
+      .from("checkins")
+      .insert({
+        title,
+        category,
+        points,
+        quarter: quarterOf(new Date(now)),
+        event_key: eventKey,
+        starts_at: new Date(now).toISOString(),
+        ends_at: new Date(endsAt).toISOString(),
+        created_by: viewer.memberId,
+      })
+      .select("id")
+      .single();
+    if (data) {
+      refresh();
+      return { ok: true, id: data.id as string };
+    }
+    if (error?.code !== "23505") {
+      console.error("startCheckin failed:", error?.message);
+      break;
+    }
   }
-  refresh();
-  return { ok: true, id: data.id as string };
+  return fail("The check-in couldn't be started. Try again.");
 }
 
 async function loadCheckin(id: string): Promise<CheckinRow | null> {
@@ -244,9 +225,8 @@ export type CheckinStatus =
       ok: true;
       open: boolean;
       endsAt: string;
-      code: string | null; // the 6 digits, while open
+      code: string | null; // the 6 letters, while open
       qr: string | null; // the QR code as an SVG, while open
-      msLeft: number; // until the code changes
       attendees: Attendee[];
     }
   | Fail;
@@ -261,14 +241,13 @@ async function qrSvg(text: string) {
   });
 }
 
-/** The check-in screen: the current code, and who's checked in so far. */
-export async function checkinStatus(id: string): Promise<CheckinStatus> {
+/** The check-in screen: the code, and who's checked in so far. `withQr`: also send the QR code. */
+export async function checkinStatus(id: string, withQr = true): Promise<CheckinStatus> {
   const viewer = await getViewer();
   if (!viewer) return fail("Sign in first.");
   const now = Date.now();
 
-  if (id === SAMPLE_ID) {
-    const { code, msLeft } = currentCode(SAMPLE_SECRET, now);
+  if (id === "sample") {
     const attendees = sampleAttendees(now);
     if (viewer.role === "guest") {
       const { data } = await db().from("guest_checkins").select("created_at").eq("user_id", viewer.userId).maybeSingle();
@@ -278,9 +257,8 @@ export async function checkinStatus(id: string): Promise<CheckinStatus> {
       ok: true,
       open: true,
       endsAt: new Date(now + 60 * 60_000).toISOString(),
-      code,
-      qr: await qrSvg(checkinUrl(SAMPLE_ID, code)),
-      msLeft,
+      code: SAMPLE_CODE,
+      qr: withQr ? await qrSvg(checkinUrl(SAMPLE_CODE)) : null,
       attendees,
     };
   }
@@ -288,7 +266,6 @@ export async function checkinStatus(id: string): Promise<CheckinStatus> {
   const c = await loadCheckin(id);
   if (!c || !mayShow(viewer, c)) return fail("That check-in doesn't exist, or it isn't yours to show.");
   const open = isOpen(c, now);
-  const { code, msLeft } = currentCode(c.secret, now);
 
   const { data, error } = await db()
     .from("points")
@@ -305,9 +282,8 @@ export async function checkinStatus(id: string): Promise<CheckinStatus> {
     ok: true,
     open,
     endsAt: c.ends_at,
-    code: open ? code : null,
-    qr: open ? await qrSvg(checkinUrl(c.id, code)) : null,
-    msLeft: open ? msLeft : 0,
+    code: open ? c.code : null,
+    qr: open && withQr ? await qrSvg(checkinUrl(c.code)) : null,
     attendees,
   };
 }

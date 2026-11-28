@@ -12,9 +12,11 @@ import { card, field, primaryButton, secondaryButton } from "./ui";
 
 type Camera = "starting" | "on" | "blocked" | "none";
 
+const letters = (s: string) => s.replace(/[^A-Za-z]/g, "");
+
 // Check in: the camera looks for a KTP check-in code. iPhone's own Camera app
 // would open the code's link in Safari, where you're not signed in, so the
-// scanning happens here, inside the app. Typing the 6 digits works too.
+// scanning happens here, inside the app. Typing the 6 letters works too.
 export default function Scanner({ guest }: { guest: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const busy = useRef(false); // a code is being checked, or a result is showing
@@ -132,7 +134,7 @@ export default function Scanner({ guest }: { guest: boolean }) {
                 below.
               </p>
             )}
-            {camera === "none" && <p>No camera here. Type the 6-digit code under the QR code instead.</p>}
+            {camera === "none" && <p>No camera here. Type the 6 letters under the QR code instead.</p>}
           </div>
         )}
         {pending && (
@@ -153,23 +155,25 @@ export default function Scanner({ guest }: { guest: boolean }) {
           className="mt-2 flex gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            if (typed.replace(/\D/g, "").length === 6) submit(() => checkIn(typed));
+            if (letters(typed).length === 6) submit(() => checkIn(typed));
           }}
         >
           <label className="min-w-0 flex-1">
-            <span className="sr-only">6-digit code</span>
+            <span className="sr-only">6-letter code</span>
             <input
               value={typed}
-              onChange={(e) => setTyped(e.target.value.replace(/[^\d ]/g, "").slice(0, 7))}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              placeholder="Or type the 6-digit code"
+              onChange={(e) => setTyped(e.target.value.toUpperCase().replace(/[^A-Z ]/g, "").slice(0, 7))}
+              autoCapitalize="characters"
+              autoCorrect="off"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="Or type the 6-letter code"
               className={`${field} tracking-wide`}
             />
           </label>
           <button
             type="submit"
-            disabled={pending || typed.replace(/\D/g, "").length !== 6}
+            disabled={pending || letters(typed).length !== 6}
             className="h-12 shrink-0 rounded-xl bg-navy px-5 font-semibold text-white transition active:opacity-80 disabled:opacity-40"
           >
             Check in
@@ -181,8 +185,8 @@ export default function Scanner({ guest }: { guest: boolean }) {
         <section className={`${card} mt-6`}>
           <h2 className="font-bold">Try it as a guest</h2>
           <p className="mt-1 text-[15px] text-muted">
-            At a real event, the board shows a code that changes every 30 seconds. Open the sample code on
-            another screen and scan it, or check in to the sample meeting right here.
+            At a real event, the board shows a QR code and its 6 letters. Open the sample code on another
+            screen and scan it, type SAMPLE above, or check in to the sample meeting right here.
           </p>
           <button type="button" className={primaryButton} disabled={pending} onClick={() => submit(sampleCheckIn)}>
             Check in to the sample meeting

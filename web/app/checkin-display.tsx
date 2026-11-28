@@ -1,16 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { spacedCode } from "@/lib/scan";
 import { clockTime, timeAgo } from "@/lib/time";
 import Avatar from "./avatar";
 import { checkinStatus, endCheckin, removePoints, type CheckinStatus } from "./points-actions";
+import ShareCode from "./share-code";
 import { Spinner } from "./spinner";
 import { card, secondaryButton, sectionTitle } from "./ui";
 
-// The screen the board holds up at an event: a QR code that changes every 30
-// seconds (with its 6 digits for typing), and who's checked in so far. It
-// asks the server for the new code the moment the old one runs out, and
-// checks for new arrivals every few seconds. After the event, no more codes.
+// The screen the board holds up (or shares) at an event: the check-in's QR
+// code and its 6 letters, and who's checked in so far, updated every few
+// seconds. When the check-in ends, the code is gone and stops working.
 export default function CheckinDisplay({
   id,
   canRemove,
@@ -25,17 +26,22 @@ export default function CheckinDisplay({
   const [reload, setReload] = useState(0);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [qr, setQr] = useState<string | null>(null);
+  const haveQr = useRef(false); // the code never changes, so fetch its QR once
 
   useEffect(() => {
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     async function load() {
-      const s = await checkinStatus(id).catch(() => null);
+      const s = await checkinStatus(id, !haveQr.current).catch(() => null);
       if (!alive) return;
+      if (s?.ok && s.qr) {
+        haveQr.current = true;
+        setQr(s.qr);
+      }
       if (s) setStatus(s);
       setNow(new Date());
-      const wait = s?.ok && s.open ? Math.min(s.msLeft + 150, 4000) : 15000;
-      timer = setTimeout(load, wait);
+      timer = setTimeout(load, s?.ok && s.open ? 4000 : 15000);
     }
     load();
     return () => {
@@ -86,29 +92,25 @@ export default function CheckinDisplay({
   const ends = new Date(status.endsAt);
   return (
     <>
-      {status.open && status.qr && status.code ? (
+      {status.open && qr && status.code ? (
         <section className="mt-4 flex flex-col items-center" aria-label="Check-in code">
           <div
             className="aspect-square w-full max-w-80 rounded-3xl bg-white p-5 shadow-sm [&>svg]:h-full [&>svg]:w-full"
             role="img"
             aria-label="QR code to check in"
             // The SVG comes from our own server's QR library, not from anyone's input.
-            dangerouslySetInnerHTML={{ __html: status.qr }}
+            dangerouslySetInnerHTML={{ __html: qr }}
           />
-          <p className="mt-4 font-mono text-[34px] font-bold tracking-[0.2em] tabular-nums" aria-label={`Code ${status.code.split("").join(" ")}`}>
-            {status.code.slice(0, 3)} {status.code.slice(3)}
+          <p
+            className="mt-4 font-mono text-[36px] font-bold tracking-[0.2em]"
+            aria-label={`Code ${status.code.split("").join(" ")}`}
+          >
+            {spacedCode(status.code)}
           </p>
-          {/* Drains over the 30 seconds until the code changes. */}
-          <div className="mt-2 h-1.5 w-full max-w-80 overflow-hidden rounded-full bg-line" aria-hidden="true">
-            <div
-              key={status.code}
-              className="h-full origin-left rounded-full bg-accent animate-drain"
-              style={{ animationDuration: `${status.msLeft}ms`, transform: `scaleX(${status.msLeft / 30000})` }}
-            />
-          </div>
           <p className="mt-2 text-center text-[15px] text-muted">
-            The code changes every 30 seconds. Check-in closes at {clockTime(ends)}.
+            Brothers scan this or type the code in Check in. It works until {clockTime(ends)}.
           </p>
+          <ShareCode code={status.code} until={clockTime(ends)} />
         </section>
       ) : (
         <p className={`${card} mt-4 text-center font-semibold`}>Check-in closed at {clockTime(ends)}.</p>

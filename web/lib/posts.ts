@@ -16,9 +16,10 @@ export type Post = {
   location: string | null;
   created_by: string;
   created_at: string;
+  links?: unknown; // labeled links, read with readLinks (lib/post-extras)
 };
 
-const COLUMNS = "id, kind, title, body, starts_at, location, created_by, created_at";
+const COLUMNS = "id, kind, title, body, starts_at, location, created_by, created_at, links";
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 

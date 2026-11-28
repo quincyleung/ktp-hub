@@ -169,13 +169,17 @@ export async function getDues(quarter: string): Promise<{ people: DuesRow[]; fai
 
 export type BoardEntry = HistoryItem & { name: string };
 
-/** Points the board added by hand this quarter (not check-ins or dues), newest first. */
+/**
+ * Points the board added by hand this quarter, newest first. Not check-ins,
+ * dues, or the import from the sheet (which has no board member behind it).
+ */
 export async function getBoardEntries(quarter: string): Promise<BoardEntry[]> {
   const { data, error } = await db()
     .from("points")
     .select("id, category, points, note, created_at, members!points_member_id_fkey(name)")
     .eq("quarter", quarter)
     .is("checkin_id", null)
+    .not("created_by", "is", null)
     .neq("category", "dues")
     .order("created_at", { ascending: false })
     .limit(100);

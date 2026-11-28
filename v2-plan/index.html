@@ -234,12 +234,12 @@
     <dl>
       <div><dt>Grader feedback</dt><dd>v1 felt “quite barren,” and the value prop wasn't clear. So more features come first, and testing comes after.</dd></div>
       <div><dt>Points</dt><dd>This quarter only for now. When Winter starts, arrows step back to Autumn. The leaderboard shows the top 10, plus your own place if you're outside it.</dd></div>
-      <div><dt>Requirements</dt><dd>Chapter 20 (5 points a meeting, +5 for a fifth meeting), Dues 20, Committee 20, Service &amp; fundraising 20 (+10 for a second event), Membership &amp; rush 20, Social 20 (+10 for a second). They add up to more than 100, but 100 points is the requirement.</dd></div>
-      <div><dt>Check-in</dt><dd>A round Check in button in the middle of the tabs scans inside the app. The code changes every 30 seconds and only works during the event. The board can remove anyone. No paid services.</dd></div>
+      <div><dt>Requirements</dt><dd>Chapter 20 (5 points a meeting, +5 for a fifth meeting), Dues 20, Committee 20 (5 a meeting by default; leads and the board can change it), Service &amp; fundraising 20 (+10 for a second event), Membership &amp; rush 30 (15 a rush event), Social 20 for one, 30 for two or more. They add up to more than 100, but 100 points is the requirement.</dd></div>
+      <div><dt>Check-in</dt><dd>A round Check in button in the middle of the tabs scans inside the app. Each check-in has one QR code and 6-letter code, easy to share, that stops working when the event ends. The board can remove anyone. No paid services.</dd></div>
       <div><dt>Committee leads</dt><dd>A new role that can run check-ins for committee meetings. The board turns it on with a switch on the brother's profile in People. Committee meetings are already on the chapter's Google Calendar.</dd></div>
       <div><dt>Calendar</dt><dd>Opens on the week of the next upcoming event, and past events are left out.</dd></div>
       <div><dt>Deploys</dt><dd>Vercel now builds from <code>web/</code>, so pushing to <code>main</code> deploys the site. Don't run <code>vercel</code> from inside <code>web/</code> anymore.</dd></div>
-      <div><dt>Announcements</dt><dd>Add polls, photos, and attached documents and links. Proposed: one vote each (changeable), totals shown but not names, up to 4 photos, files up to 10 MB, kept in Supabase Storage (free up to 1 GB).</dd></div>
+      <div><dt>Announcements</dt><dd>Polls, photos, and attached documents and links. One vote each (changeable), totals shown but not names, up to 4 photos, files up to 10 MB, kept in Supabase Storage (free up to 1 GB).</dd></div>
       <div><dt>Testing</dt><dd>Check-in gets tried for real in person later, once the chapter meets again.</dd></div>
     </dl>
   </section>
@@ -257,7 +257,7 @@
       <li><label><input type="checkbox" data-id="fri-cal" checked><span>Calendar opens on the week of the next event, with past events left out</span></label></li>
       <li><label><input type="checkbox" data-id="fri-points" checked><span>Points tab: this quarter by requirement, dues paid or not, what's left to 100, top 10, and your history</span></label></li>
       <li><label><input type="checkbox" data-id="fri-scan" checked><span>Check in: the round button opens the camera inside the app, or brothers type the 6 digits</span></label></li>
-      <li><label><input type="checkbox" data-id="fri-code" checked><span>The board's screen: a QR code that changes every 30 seconds and stops when the event ends<small>Start from today's calendar event or a named one; end early; remove anyone.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="fri-code" checked><span>The board's screen: one QR code and 6-letter code that stops working when the event ends<small>Start from today's calendar event or a named one; share the code; end early; remove anyone.</small></span></label></li>
       <li><label><input type="checkbox" data-id="fri-dues" checked><span>“Dues and other points” page for the board: dues switches, and points added by hand</span></label></li>
       <li><label><input type="checkbox" data-id="fri-lead" checked><span>Committee lead role for running committee check-ins<small>The board turns it on with a switch on each brother's profile.</small></span></label></li>
       <li><label><input type="checkbox" data-id="fri-chapter5" checked><span>Chapter is 5 points a meeting, with +5 for a fifth meeting; the summary says 100 points are needed</span></label></li>
@@ -273,8 +273,8 @@
       <li><label><input type="checkbox" data-id="fri-iphone"><span><b class="gate">Go/no-go</b> On your iPhone, open KTP Hub from the home screen, tap Check in, and scan a code shown on a second screen<small>The camera inside a home-screen app is the riskiest part, like push was in v1.</small></span></label></li>
       <li><label><input type="checkbox" data-id="fri-android"><span>Try check-in on Android Chrome too</span></label></li>
       <li><label><input type="checkbox" data-id="fri-leads"><span>Make the committee leads<small>People → their profile → turn on Committee lead. Works once this is pushed.</small></span></label></li>
-      <li><label><input type="checkbox" data-id="fri-defaults"><span>Confirm the guesses: committee and membership &amp; rush check-ins are worth 5 by default</span></label></li>
-      <li><label><input type="checkbox" data-id="fri-import"><span>Decide whether to bring this quarter's points in from the sheet<small>Otherwise everyone starts at zero. The board can also add them under “Dues and other points.”</small></span></label></li>
+      <li><label><input type="checkbox" data-id="fri-defaults" checked><span>Confirm the defaults: committee 5 a meeting, membership &amp; rush 15 a rush event</span></label></li>
+      <li><label><input type="checkbox" data-id="fri-import" checked><span>Bring this quarter's points in from the sheet<small>Imported Fall '26 for 65 active brothers.</small></span></label></li>
     </ul>
   </section>
 
@@ -286,14 +286,14 @@
     <h2>Richer announcements, and a files and links page</h2>
     <p class="meta">What you asked for today, plus plan task 3. Both use the same file storage.</p>
     <ul class="checks">
-      <li><label><input type="checkbox" data-id="ann-decide"><span>OK the defaults for polls, photos, and files (or change them)</span></label></li>
-      <li><label><input type="checkbox" data-id="ann-storage"><span>Set up Supabase Storage, with files only reachable through the app's server<small>Stays on the free tier.</small></span></label></li>
-      <li><label><input type="checkbox" data-id="ann-poll"><span>Polls: the board adds choices to an announcement; brothers vote once, can change their vote, and see the totals</span></label></li>
-      <li><label><input type="checkbox" data-id="ann-photos"><span>Photos: up to 4 per announcement, shrunk on the phone before uploading</span></label></li>
-      <li><label><input type="checkbox" data-id="ann-files"><span>Documents: attach PDFs and other files, up to 10 MB each</span></label></li>
-      <li><label><input type="checkbox" data-id="ann-links"><span>Links: a labeled link button, like “RSVP on Partiful”<small>Links pasted in the text already work.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="ann-decide" checked><span>OK the defaults for polls, photos, and files (or change them)</span></label></li>
+      <li><label><input type="checkbox" data-id="ann-storage" checked><span>Set up Supabase Storage, with files only reachable through the app's server<small>Stays on the free tier.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="ann-poll" checked><span>Polls: the board adds choices to an announcement; brothers vote once, can change their vote, and see the totals</span></label></li>
+      <li><label><input type="checkbox" data-id="ann-photos" checked><span>Photos: up to 4 per announcement, shrunk on the phone before uploading</span></label></li>
+      <li><label><input type="checkbox" data-id="ann-files" checked><span>Documents: attach PDFs and other files, up to 10 MB each</span></label></li>
+      <li><label><input type="checkbox" data-id="ann-links" checked><span>Links: a labeled link button, like “RSVP on Partiful”<small>Links pasted in the text already work.</small></span></label></li>
       <li><label><input type="checkbox" data-id="files-page"><span>Plan task 3: one page for the documents and links the chapter uses all the time<small>Members asked for this in the survey.</small></span></label></li>
-      <li><label><input type="checkbox" data-id="ann-test"><span>Browser test as a new person and as the board, then fix what comes up</span></label></li>
+      <li><label><input type="checkbox" data-id="ann-test" checked><span>Browser test as a new person and as the board, then fix what comes up</span></label></li>
     </ul>
   </section>
 

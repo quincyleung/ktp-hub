@@ -1,0 +1,78 @@
+"use client";
+
+import { useOptimistic, useState, useTransition } from "react";
+import type { Poll } from "@/lib/post-extras";
+import { CheckIcon, PollIcon } from "./icons";
+import { votePoll } from "./post-actions";
+
+// A poll on an announcement. Tap a choice to vote; after that you see how
+// many picked each (not who), and you can change or take back your vote.
+export default function PollCard({ postId, poll, isGuest }: { postId: string; poll: Poll; isGuest: boolean }) {
+  const [shown, vote] = useOptimistic(poll, (p: Poll, choice: string | null) => {
+    const options = p.options.map((o) => ({
+      ...o,
+      votes: o.votes - (o.id === p.myVote ? 1 : 0) + (o.id === choice ? 1 : 0),
+    }));
+    return { options, total: options.reduce((sum, o) => sum + o.votes, 0), myVote: choice };
+  });
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState(false);
+
+  function choose(choice: string | null) {
+    setError(false);
+    startTransition(async () => {
+      vote(choice);
+      const { ok } = await votePoll(postId, choice);
+      if (!ok) setError(true);
+    });
+  }
+
+  const voted = shown.myVote !== null;
+  return (
+    <section className="mt-3 rounded-xl border border-line bg-background p-3" aria-label="Poll">
+      <p className="flex items-center gap-1.5 px-1 text-[13px] font-bold uppercase tracking-[0.08em] text-accent">
+        <PollIcon className="h-4 w-4" /> Poll
+      </p>
+      <ul className="mt-2 space-y-2">
+        {shown.options.map((o) => {
+          const mine = o.id === shown.myVote;
+          const share = shown.total ? Math.round((o.votes / shown.total) * 100) : 0;
+          return (
+            <li key={o.id}>
+              <button
+                type="button"
+                onClick={() => choose(mine ? null : o.id)}
+                disabled={pending}
+                aria-pressed={mine}
+                className={`relative flex min-h-12 w-full items-center gap-2 overflow-hidden rounded-xl border px-3.5 py-2 text-left transition active:opacity-80 ${
+                  mine ? "border-accent" : "border-line"
+                }`}
+              >
+                {voted && (
+                  <span
+                    aria-hidden="true"
+                    className={`absolute inset-y-0 left-0 transition-[width] duration-300 ${mine ? "bg-accent/20" : "bg-surface"}`}
+                    style={{ width: `${share}%` }}
+                  />
+                )}
+                <span className="relative min-w-0 flex-1 font-semibold">{o.label}</span>
+                {mine && <CheckIcon className="relative h-5 w-5 shrink-0 text-accent" />}
+                {voted && <span className="relative shrink-0 text-[15px] font-semibold tabular-nums">{share}%</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 px-1 text-sm text-muted">
+        {shown.total} {shown.total === 1 ? "vote" : "votes"}
+        {voted ? " · Tap your choice again to take it back." : " · Tap one to vote. Nobody sees who voted for what."}
+        {isGuest && " As a guest, your vote only counts for you."}
+      </p>
+      {error && (
+        <p role="alert" className="mt-1 px-1 text-sm text-red-700 dark:text-red-300">
+          Your vote didn&apos;t go through. Try again.
+        </p>
+      )}
+    </section>
+  );
+}

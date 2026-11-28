@@ -1,0 +1,42 @@
+"use client";
+
+import { useState } from "react";
+import { spacedCode } from "@/lib/scan";
+import { LinkIcon } from "./icons";
+
+// Sends a check-in's link and letters to the group chat: the phone's share
+// sheet where there is one, or copied to paste anywhere else.
+export default function ShareCode({ code, until }: { code: string; until: string }) {
+  const [copied, setCopied] = useState(false);
+
+  async function share() {
+    const url = `${window.location.origin}/c/${code}`;
+    const text = `Check in on KTP Hub: tap Check in and type ${spacedCode(code)} (works until ${until}).`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ text, url });
+        return;
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return; // they closed the share sheet
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // Nothing to copy to; the code is on screen to read out.
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={share}
+      className="mt-3 inline-flex h-11 items-center gap-2 rounded-full bg-surface px-4 font-semibold transition active:opacity-80"
+    >
+      <LinkIcon className="h-5 w-5 text-accent" />
+      {copied ? "Copied. Paste it in the group chat" : "Share the code"}
+    </button>
+  );
+}

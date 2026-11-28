@@ -1,15 +1,18 @@
-// Reading a check-in code: the link inside the QR code, or 6 digits typed in.
-// Shared by the scanner (to skip QR codes that aren't ours) and the server.
+// Reading a check-in code: the link inside the QR code, or the 6 letters
+// typed in. Shared by the scanner (to skip QR codes that aren't ours) and the server.
 
-export const SAMPLE_ID = "sample";
+/** Guests try check-in with this code. Real codes have no vowels, so they never match it. */
+export const SAMPLE_CODE = "SAMPLE";
 
-const LINK = /\/c\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|sample)\/(\d{6})(?:[/?#]|$)/i;
+const LINK = /\/c\/([a-z]{6})(?:[/?#]|$)/i;
 
-export function parseScan(text: string): { id: string | null; code: string } | null {
+export function parseScan(text: string): string | null {
   const t = text.trim();
   const link = LINK.exec(t);
-  if (link) return { id: link[1].toLowerCase(), code: link[2] };
-  const digits = t.replace(/[\s-]+/g, "");
-  if (/^\d{6}$/.test(digits)) return { id: null, code: digits };
-  return null;
+  if (link) return link[1].toUpperCase();
+  const letters = t.replace(/[\s-]+/g, "");
+  return /^[a-z]{6}$/i.test(letters) ? letters.toUpperCase() : null;
 }
+
+/** "KQX MRT", easier to read off a screen. */
+export const spacedCode = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;
