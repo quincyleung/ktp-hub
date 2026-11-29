@@ -53,7 +53,7 @@ async function HomeContent() {
           {BADGE[viewer.type]}
         </span>
       </div>
-      <HomeFeed isBoard={viewer.role === "board"} userId={viewer.userId} />
+      <HomeFeed viewer={viewer} />
     </>
   );
 }

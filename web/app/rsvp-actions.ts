@@ -1,0 +1,58 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { notOver } from "@/lib/calendar-feed";
+import { getGoogleEvents } from "@/lib/gcal";
+import { db } from "@/lib/supabase";
+import { getViewer } from "@/lib/viewer";
+
+type Result = { ok: true } | { ok: false; error: string };
+const fail = (error: string): Result => ({ ok: false, error });
+
+/** The Google Calendar event an RSVP is for. */
+async function findEvent(eventId: string) {
+  return (await getGoogleEvents()).find((e) => e.id === eventId) ?? null;
+}
+
+/**
+ * Says you're going (true), can't go (false), or takes your answer back
+ * (null). Anyone signed in can answer; guests' answers only count for them.
+ */
+export async function setRsvp(eventId: string, going: boolean | null): Promise<Result> {
+  const viewer = await getViewer();
+  if (!viewer) return fail("Sign in first.");
+  if (typeof eventId !== "string" || eventId.length < 3 || eventId.length > 400) return fail("That event doesn't exist.");
+  if (going !== null && typeof going !== "boolean") return fail("That didn't look right.");
+
+  const rsvps = db().from("rsvps");
+  if (going === null) {
+    const { error } = await rsvps.delete().eq("event_id", eventId).eq("user_id", viewer.userId);
+    if (error) {
+      console.error("setRsvp delete failed:", error.message);
+      return fail("That didn't save. Try again.");
+    }
+    refresh();
+    return { ok: true };
+  }
+
+  const event = await findEvent(eventId);
+  if (!event) return fail("That event isn't on the calendar anymore.");
+  if (!notOver(event, new Date())) return fail(`${event.title} is over.`);
+  const { error } = await rsvps.upsert(
+    {
+      event_id: eventId,
+      user_id: viewer.userId,
+      member_id: viewer.memberId,
+      email: viewer.email.toLowerCase(),
+      going,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "event_id,user_id" },
+  );
+  if (error) {
+    console.error("setRsvp failed:", error.message);
+    return fail("That didn't save. Try again.");
+  }
+  refresh();
+  return { ok: true };
+}

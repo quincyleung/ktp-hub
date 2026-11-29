@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { getExtras, NO_EXTRAS, type Extras } from "@/lib/post-extras";
 import { getHomeFeed, type Post } from "@/lib/posts";
+import { withRsvps } from "@/lib/rsvp-data";
+import type { Viewer } from "@/lib/viewer";
 import { timeAgo } from "@/lib/time";
 import EventCard from "./event-card";
 import { ChevronRight, LinkIcon, MegaphoneIcon, PaperclipIcon, PhotoIcon, PlusIcon, PollIcon } from "./icons";
@@ -74,9 +76,14 @@ function AddButton({ href, label }: { href: string; label: string }) {
 
 // Home: announcements first, then the next few events (from the chapter's
 // Google Calendar). Board members get a + button to post an announcement.
-export default async function HomeFeed({ isBoard, userId }: { isBoard: boolean; userId: string }) {
-  const { now, upcoming, announcements, failed } = await getHomeFeed();
-  const extras = await getExtras(announcements, userId, { fileLinks: false });
+export default async function HomeFeed({ viewer }: { viewer: Viewer }) {
+  const isBoard = viewer.role === "board";
+  const feed = await getHomeFeed();
+  const { now, announcements, failed } = feed;
+  const [extras, upcoming] = await Promise.all([
+    getExtras(announcements, viewer.userId, { fileLinks: false }),
+    withRsvps(feed.upcoming.slice(0, SHOW_EVENTS), viewer, now),
+  ]);
   const extrasOf = (p: Post) => extras.get(p.id) ?? NO_EXTRAS;
   const recent = announcements.slice(0, SHOW_ANNOUNCEMENTS);
   const older = announcements.slice(SHOW_ANNOUNCEMENTS);
@@ -137,9 +144,9 @@ export default async function HomeFeed({ isBoard, userId }: { isBoard: boolean; 
           <p className="mt-2 text-muted">Nothing on the calendar for the next month.</p>
         ) : (
           <ul className="mt-3 space-y-2">
-            {upcoming.slice(0, SHOW_EVENTS).map((item) => (
+            {upcoming.map((item) => (
               <li key={item.key}>
-                <EventCard item={item} now={now} />
+                <EventCard item={item} now={now} isGuest={viewer.role === "guest"} />
               </li>
             ))}
           </ul>

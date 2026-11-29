@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { mergeCalendar, type CalendarItem } from "./calendar-feed";
 import { getGoogleEvents } from "./gcal";
 import { getAuthors, type Person } from "./people";
+import { cantGoEmails } from "./rsvp-data";
 import { sendPush, type PushPayload } from "./push";
 import { db } from "./supabase";
 import { clockTime, dayKey, timeUntil } from "./time";
@@ -36,6 +37,7 @@ export function postToItem(p: Post): CalendarItem {
   const start = new Date(p.starts_at!);
   return {
     key: `p:${p.id}`,
+    id: `p:${p.id}`,
     source: "app",
     postId: p.id,
     title: p.title,
@@ -188,6 +190,7 @@ export async function sendDueReminders() {
         url: "/notifications",
       },
       "reminders",
+      await cantGoEmails(event.id), // they said they can't go, so no reminder
     );
     sent++;
   }
@@ -218,12 +221,19 @@ async function inBatches(items: string[], run: (batch: string[]) => PromiseLike<
 // Sends one notification to every device with notifications on ("reminders":
 // only those with Event reminders on). For the course, guests (like graders)
 // get them too; after it, switch back to "member_subscriptions" (roster members only).
-export async function notifyChapter(payload: PushPayload, kind: "announcement" | "reminders" = "announcement") {
+// `skip`: emails (lowercase) that don't get this one, like people who can't go to the event.
+export async function notifyChapter(
+  payload: PushPayload,
+  kind: "announcement" | "reminders" = "announcement",
+  skip: Set<string> = new Set(),
+) {
   let query = db().from("push_subscriptions").select("endpoint, email, p256dh, auth");
   if (kind === "reminders") query = query.eq("reminders", true);
   const { data, error } = await query;
   if (error) throw new Error(error.message);
-  const subs = (data ?? []) as { endpoint: string; email: string; p256dh: string; auth: string }[];
+  const subs = ((data ?? []) as { endpoint: string; email: string; p256dh: string; auth: string }[]).filter(
+    (s) => !skip.has(s.email.toLowerCase()),
+  );
 
   const results = await Promise.all(
     subs.map(async (s) => ({

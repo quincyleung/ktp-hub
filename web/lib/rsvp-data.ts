@@ -1,0 +1,143 @@
+import "server-only";
+import { connection } from "next/server";
+import { notOver, type CalendarItem } from "./calendar-feed";
+import { quarterOf } from "./quarters";
+import { meetingMatch, type CommitteeTag, type RsvpPerson, type RsvpSummary } from "./rsvp";
+import { db } from "./supabase";
+import type { Viewer } from "./viewer";
+
+// RSVPs and committees, read for the person looking. Guests' answers and
+// committee joins only count for themselves, and guests see no real names.
+
+type RsvpRow = {
+  event_id: string;
+  user_id: string;
+  member_id: string | null;
+  going: boolean;
+  updated_at: string;
+  members: { name: string; image_url: string | null } | null;
+};
+
+/** The board and committee leads also see who can't go. */
+export const seesCantGo = (viewer: Viewer) => viewer.role === "board" || viewer.role === "lead";
+
+const person = (r: RsvpRow): RsvpPerson => ({
+  id: r.member_id!,
+  name: r.members?.name ?? "Someone",
+  imageUrl: r.members?.image_url ?? null,
+});
+
+async function loadRsvps(ids: string[]): Promise<RsvpRow[]> {
+  const rows: RsvpRow[] = [];
+  // Filters go in the URL, so ask in batches.
+  for (let i = 0; i < ids.length; i += 50) {
+    const { data, error } = await db()
+      .from("rsvps")
+      .select("event_id, user_id, member_id, going, updated_at, members!rsvps_member_id_fkey(name, image_url)")
+      .in("event_id", ids.slice(i, i + 50));
+    if (error) console.error("Loading RSVPs failed:", error.message);
+    rows.push(...((data ?? []) as unknown as RsvpRow[]));
+  }
+  return rows;
+}
+
+export function summarize(rows: RsvpRow[], viewer: Viewer): RsvpSummary {
+  const guest = viewer.role === "guest";
+  // Members' answers, plus your own if you're a guest.
+  const counted = rows.filter((r) => r.member_id || r.user_id === viewer.userId);
+  const byName = (a: RsvpPerson, b: RsvpPerson) => a.name.localeCompare(b.name);
+  return {
+    going: counted.filter((r) => r.going).length,
+    mine: rows.find((r) => r.user_id === viewer.userId)?.going ?? null,
+    goingPeople: guest ? [] : counted.filter((r) => r.going && r.member_id).map(person).sort(byName),
+    cantGo: seesCantGo(viewer) ? counted.filter((r) => !r.going && r.member_id).map(person).sort(byName) : null,
+  };
+}
+
+export type Committee = {
+  id: string;
+  name: string;
+  aliases: string[]; // other names it goes by on the calendar
+  members: RsvpPerson[]; // empty for guests
+  count: number; // members, plus you if you're a guest who joined
+  mine: boolean;
+};
+
+/** This quarter's committees, A to Z, with who's on each. */
+export async function getCommittees(viewer: Viewer, at?: Date): Promise<{ committees: Committee[]; failed: boolean }> {
+  await connection();
+  const now = at ?? new Date();
+  const { data, error } = await db()
+    .from("committees")
+    .select(
+      "id, name, aliases, committee_members(user_id, member_id, members!committee_members_member_id_fkey(name, image_url))",
+    )
+    .eq("quarter", quarterOf(now))
+    .order("name");
+  if (error) console.error("Loading committees failed:", error.message);
+  type Row = {
+    id: string;
+    name: string;
+    aliases: string[] | null;
+    committee_members: { user_id: string; member_id: string | null; members: { name: string; image_url: string | null } | null }[];
+  };
+  const guest = viewer.role === "guest";
+  const committees = ((data ?? []) as unknown as Row[]).map((c) => {
+    const counted = c.committee_members.filter((m) => m.member_id || m.user_id === viewer.userId);
+    return {
+      id: c.id,
+      name: c.name,
+      aliases: c.aliases ?? [],
+      members: guest
+        ? []
+        : counted
+            .filter((m) => m.member_id)
+            .map((m) => ({ id: m.member_id!, name: m.members?.name ?? "Someone", imageUrl: m.members?.image_url ?? null }))
+            .sort((a, b) => a.name.localeCompare(b.name)),
+      count: counted.length,
+      mine: c.committee_members.some((m) => m.user_id === viewer.userId),
+    };
+  });
+  return { committees, failed: !!error };
+}
+
+/** The committee whose meeting this is, if any (the closest match). */
+export function committeeOf(title: string, committees: Committee[]): CommitteeTag | null {
+  let best: Committee | null = null;
+  let bestScore = 0;
+  for (const c of committees) {
+    const score = meetingMatch(title, [c.name, ...c.aliases]);
+    if (score > bestScore) [best, bestScore] = [c, score];
+  }
+  return best ? { id: best.id, name: best.name, mine: best.mine, members: best.count } : null;
+}
+
+// RSVPs go on Google Calendar events that aren't over. (Board posts of
+// the old "event" kind open their own page instead.)
+const takesRsvps = (item: CalendarItem, now: Date) => item.source === "google" && notOver(item, now);
+
+/**
+ * Calendar events with RSVPs (on events that aren't over) and their
+ * committee (if it's a committee meeting), for the person looking.
+ */
+export async function withRsvps(items: CalendarItem[], viewer: Viewer, now: Date): Promise<CalendarItem[]> {
+  const open = items.filter((i) => takesRsvps(i, now));
+  const [rows, { committees }] = await Promise.all([
+    loadRsvps([...new Set(open.map((i) => i.id))]),
+    getCommittees(viewer, now),
+  ]);
+  const byEvent = new Map<string, RsvpRow[]>();
+  for (const r of rows) byEvent.set(r.event_id, [...(byEvent.get(r.event_id) ?? []), r]);
+  return items.map((item) => ({
+    ...item,
+    rsvp: takesRsvps(item, now) ? summarize(byEvent.get(item.id) ?? [], viewer) : undefined,
+    committee: committeeOf(item.title, committees),
+  }));
+}
+
+/** Who said they can't go to this event: their reminder push is skipped. */
+export async function cantGoEmails(eventId: string): Promise<Set<string>> {
+  const { data, error } = await db().from("rsvps").select("email").eq("event_id", eventId).eq("going", false);
+  if (error) console.error("Loading can't-go RSVPs failed:", error.message);
+  return new Set((data ?? []).map((r) => (r.email as string).toLowerCase()));
+}

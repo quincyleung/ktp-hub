@@ -1,9 +1,11 @@
 import ICAL from "ical.js";
+import type { CommitteeTag, RsvpSummary } from "./rsvp";
 import { dayKey } from "./time";
 
 // One event on the calendar, from the chapter's Google Calendar or a board post.
 export type CalendarItem = {
   key: string; // unique per occurrence, for React lists
+  id: string; // stays the same when the event's time changes; RSVPs attach to it
   source: "google" | "app";
   postId?: string; // board posts open their own page
   title: string;
@@ -13,6 +15,9 @@ export type CalendarItem = {
   allDay: boolean;
   location: string | null;
   details: string | null;
+  // Added by the server for the person looking (lib/rsvp-data):
+  rsvp?: RsvpSummary; // only on events that aren't over
+  committee?: CommitteeTag | null; // when it's a committee's meeting
 };
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -65,13 +70,14 @@ export function parseCalendarFeed(text: string, now: Date, daysBack = 120, daysA
   }
 
   const items: CalendarItem[] = [];
-  const add = (event: ICAL.Event, start: ICAL.Time, end: ICAL.Time) => {
+  const add = (event: ICAL.Event, start: ICAL.Time, end: ICAL.Time, id: string) => {
     if (event.component.getFirstPropertyValue("status") === "CANCELLED") return;
     if (end.compare(from) < 0 || start.compare(to) > 0) return;
     const allDay = start.isDate;
     const startDate = start.toJSDate();
     items.push({
       key: `g:${event.uid}:${start.toString()}`,
+      id,
       source: "google",
       title: event.summary?.trim() || "KTP event",
       start: startDate.toISOString(),
@@ -87,14 +93,17 @@ export function parseCalendarFeed(text: string, now: Date, daysBack = 120, daysA
   for (const event of series.values()) {
     if (!event.startDate) continue;
     if (!event.isRecurring()) {
-      add(event, event.startDate, event.endDate ?? event.startDate);
+      // An edited occurrence whose series isn't in the feed keeps its original time as its id.
+      const id = event.isRecurrenceException() ? `g:${event.uid}:${event.recurrenceId.toString()}` : `g:${event.uid}`;
+      add(event, event.startDate, event.endDate ?? event.startDate, id);
       continue;
     }
     const occurrences = event.iterator();
     for (let next = occurrences.next(), n = 0; next && n < 1000; next = occurrences.next(), n++) {
       if (next.compare(to) > 0) break;
       const occurrence = event.getOccurrenceDetails(next);
-      add(occurrence.item, occurrence.startDate, occurrence.endDate);
+      // Each occurrence's id is its original time, so moving one keeps its RSVPs.
+      add(occurrence.item, occurrence.startDate, occurrence.endDate, `g:${event.uid}:${occurrence.recurrenceId.toString()}`);
     }
   }
 

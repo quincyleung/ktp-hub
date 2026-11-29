@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getPeople } from "@/lib/people";
 import { SAMPLE_PROFILES } from "@/lib/sample-people";
@@ -12,7 +13,11 @@ export const metadata: Metadata = { title: "People · KTP Hub" };
 export default function PeoplePage() {
   return (
     <PageSuspense label="Loading the directory">
-      <PageHeader title="People" />
+      <PageHeader title="People">
+        <Link href="/committees" className="text-[15px] font-semibold text-accent">
+          Committees
+        </Link>
+      </PageHeader>
       <PeopleContent />
     </PageSuspense>
   );

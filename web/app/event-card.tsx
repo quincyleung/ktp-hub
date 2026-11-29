@@ -2,21 +2,25 @@ import Link from "next/link";
 import type { CalendarItem } from "@/lib/calendar-feed";
 import { mapsUrl } from "@/lib/chapter";
 import { clockTime, dayBadge, dayKey, daysAway } from "@/lib/time";
-import { ChevronRight } from "./icons";
-import { tappable } from "./ui";
+import { CheckIcon, ChevronRight } from "./icons";
 import Linkified from "./linkified";
+import RsvpBox from "./rsvp-box";
+import { tappable } from "./ui";
 
 // One event in a list. Board posts open their own page; Google Calendar
-// events expand in place to show the details.
+// events expand in place, with Going / Can't go, who's going, and the details.
 export default function EventCard({
   item,
   now,
   showDate = true,
+  isGuest = false,
 }: {
   item: CalendarItem;
   now: Date;
   showDate?: boolean;
+  isGuest?: boolean;
 }) {
+  const { rsvp, committee } = item;
   const time = item.allDay ? "All day" : clockTime(new Date(item.start));
   const past = item.day < dayKey(now);
   const badge = dayBadge(item.day);
@@ -50,6 +54,21 @@ export default function EventCard({
           {when}
           {item.location && <> · {item.location}</>}
         </p>
+        {(rsvp || committee?.mine) && (
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">
+            {committee?.mine && (
+              <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-bold text-accent">Your committee</span>
+            )}
+            {rsvp?.mine === true && (
+              <span className="inline-flex items-center gap-1 text-accent">
+                <CheckIcon className="h-4 w-4 [stroke-width:3]" /> You&apos;re going
+              </span>
+            )}
+            {rsvp?.mine === false && <span className="text-muted">You can&apos;t go</span>}
+            {rsvp && rsvp.mine === null && <span className="text-accent">RSVP</span>}
+            {rsvp && rsvp.going > 0 && <span className="font-normal text-muted">{rsvp.going} going</span>}
+          </p>
+        )}
       </div>
     </>
   );
@@ -64,7 +83,7 @@ export default function EventCard({
     );
   }
 
-  if (!item.details && !item.location) {
+  if (!item.details && !item.location && !rsvp && !committee) {
     return <div className={`${box} flex items-center gap-3`}>{summary}</div>;
   }
 
@@ -74,7 +93,19 @@ export default function EventCard({
         {summary}
         <ChevronRight className="h-5 w-5 shrink-0 text-muted transition-transform group-open:rotate-90" />
       </summary>
-      <div className="mt-3 space-y-2 border-t border-line pt-3 text-[15px]">
+      <div className="mt-3 space-y-3 border-t border-line pt-3 text-[15px]">
+        {rsvp && <RsvpBox eventId={item.id} rsvp={rsvp} isGuest={isGuest} />}
+        {committee && (
+          <p>
+            <Link href="/committees" className="font-semibold text-accent underline underline-offset-2">
+              {committee.name}
+            </Link>{" "}
+            <span className="text-muted">
+              · {committee.members} {committee.members === 1 ? "member" : "members"}
+              {committee.mine ? " · you're on it" : ""}
+            </span>
+          </p>
+        )}
         {item.details && (
           <p className="whitespace-pre-line break-words">
             <Linkified text={item.details} />
