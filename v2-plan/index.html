@@ -218,7 +218,7 @@
       </div>
     </div>
     <h1>KTP Hub v2 Roadmap</h1>
-    <p class="task"><b>Goal:</b> Make the value obvious. The grader found v1 “quite barren,” so v2 adds what brothers come back for every week: their points, one-tap check-in, richer announcements, RSVPs, and the chapter's files and links.</p>
+    <p class="task"><b>Goal:</b> Make the value obvious. The grader found v1 “quite barren,” so v2 adds what brothers come back for every week: their points, one-tap check-in, richer announcements, RSVPs, committees, and People filters.</p>
     <div class="meter-row">
       <span id="done"><strong>0</strong> of 0 v2 steps done</span>
       <span id="due">Project fair Tue Dec 1</span>
@@ -230,7 +230,7 @@
 <main class="wrap">
 
   <section class="decisions">
-    <p class="kicker">What we decided · Nov 17–20</p>
+    <p class="kicker">What we decided · Nov 17–29</p>
     <dl>
       <div><dt>Grader feedback</dt><dd>v1 felt “quite barren,” and the value prop wasn't clear. So more features come first, and testing comes after.</dd></div>
       <div><dt>Points</dt><dd>This quarter only for now. When Winter starts, arrows step back to Autumn. The leaderboard shows the top 10, plus your own place if you're outside it.</dd></div>
@@ -241,6 +241,9 @@
       <div><dt>Deploys</dt><dd>Vercel now builds from <code>web/</code>, so pushing to <code>main</code> deploys the site. Don't run <code>vercel</code> from inside <code>web/</code> anymore.</dd></div>
       <div><dt>Announcements</dt><dd>Polls, photos, and attached documents and links. One vote each (changeable), totals shown but not names, up to 4 photos, files up to 10 MB, kept in Supabase Storage (free up to 1 GB).</dd></div>
       <div><dt>Testing</dt><dd>Check-in gets tried for real in person later, once the chapter meets again.</dd></div>
+      <div><dt>Dropped · Nov 29</dt><dd>The files and links page: announcements (with attached files and links) and Points already cover it. Budget and funding for the board: left as an idea for the next board.</dd></div>
+      <div><dt>On hold · Nov 29</dt><dd>Adding events from the app to the chapter's Google Calendar. It's built, but Google Cloud wanted a card, and the free Google Apps Script setup isn't finished. It waits until after the focus items below.</dd></div>
+      <div><dt>Focus until the fair</dt><dd>Polish Points, signing up for events, and People filters; ask for notifications during sign-up; test with at least 5 brothers.</dd></div>
     </dl>
   </section>
 
@@ -269,10 +272,10 @@
     <ul class="checks">
       <li><label><input type="checkbox" data-id="fri-cleanup"><span>Run the cleanup SQL that deletes Claude's test board member and test check-in</span></label></li>
       <li><label><input type="checkbox" data-id="fri-disk" checked><span>Free up disk space on the Mac<small>It filled up at the end of today's session.</small></span></label></li>
-      <li><label><input type="checkbox" data-id="fri-commit"><span>Commit (the Calendar change, then Points and check-in) and push, which deploys</span></label></li>
+      <li><label><input type="checkbox" data-id="fri-commit" checked><span>Commit (the Calendar change, then Points and check-in) and push, which deploys</span></label></li>
       <li><label><input type="checkbox" data-id="fri-iphone"><span><b class="gate">Go/no-go</b> On your iPhone, open KTP Hub from the home screen, tap Check in, and scan a code shown on a second screen<small>The camera inside a home-screen app is the riskiest part, like push was in v1.</small></span></label></li>
       <li><label><input type="checkbox" data-id="fri-android"><span>Try check-in on Android Chrome too</span></label></li>
-      <li><label><input type="checkbox" data-id="fri-leads"><span>Make the committee leads<small>People → their profile → turn on Committee lead. Works once this is pushed.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="fri-leads"><span>Pick each committee's leads<small>Committees → Edit on a committee → Leads.</small></span></label></li>
       <li><label><input type="checkbox" data-id="fri-defaults" checked><span>Confirm the defaults: committee 5 a meeting, membership &amp; rush 15 a rush event</span></label></li>
       <li><label><input type="checkbox" data-id="fri-import" checked><span>Bring this quarter's points in from the sheet<small>Imported Fall '26 for 65 active brothers.</small></span></label></li>
     </ul>
@@ -283,8 +286,8 @@
       <span class="date">Sat–Sun Nov 21–22</span>
       <span class="count"></span>
     </div>
-    <h2>Richer announcements, and a files and links page</h2>
-    <p class="meta">What you asked for today, plus plan task 3. Both use the same file storage.</p>
+    <h2>Richer announcements</h2>
+    <p class="meta">What you asked for that day. Plan task 3, the files and links page, was dropped on Nov 29: announcements and Points cover it.</p>
     <ul class="checks">
       <li><label><input type="checkbox" data-id="ann-decide" checked><span>OK the defaults for polls, photos, and files (or change them)</span></label></li>
       <li><label><input type="checkbox" data-id="ann-storage" checked><span>Set up Supabase Storage, with files only reachable through the app's server<small>Stays on the free tier.</small></span></label></li>
@@ -292,7 +295,6 @@
       <li><label><input type="checkbox" data-id="ann-photos" checked><span>Photos: up to 4 per announcement, shrunk on the phone before uploading</span></label></li>
       <li><label><input type="checkbox" data-id="ann-files" checked><span>Documents: attach PDFs and other files, up to 10 MB each</span></label></li>
       <li><label><input type="checkbox" data-id="ann-links" checked><span>Links: a labeled link button, like “RSVP on Partiful”<small>Links pasted in the text already work.</small></span></label></li>
-      <li><label><input type="checkbox" data-id="files-page"><span>Plan task 3: one page for the documents and links the chapter uses all the time<small>Members asked for this in the survey.</small></span></label></li>
       <li><label><input type="checkbox" data-id="ann-test" checked><span>Browser test as a new person and as the board, then fix what comes up</span></label></li>
     </ul>
   </section>
@@ -302,13 +304,11 @@
       <span class="date">Mon–Tue Nov 23–24</span>
       <span class="count"></span>
     </div>
-    <h2>RSVP, People filters, and notifications at sign-up</h2>
-    <p class="meta">Plan tasks 2, 4, and 5.</p>
+    <h2>RSVP and People filters</h2>
+    <p class="meta">Plan tasks 2 and 4. Plan task 5, notifications at sign-up, moved to Nov 29–30.</p>
     <ul class="checks">
       <li><label><input type="checkbox" data-id="rsvp" checked><span>Plan task 2: sign up for events and committees, say if you're going, and see who else is going<small>Members asked in the survey, and the tester asked too. RSVPs attach to the Google Calendar event, like check-ins do.</small></span></label></li>
-      <li><label><input type="checkbox" data-id="filters"><span>Plan task 4: filter People by major or graduation year<small>For example, everyone studying economics, or everyone graduating in 2028.</small></span></label></li>
-      <li><label><input type="checkbox" data-id="onboard-push"><span>Plan task 5: ask once to turn on notifications while new brothers set up their profile<small>Right now it's only in Settings.</small></span></label></li>
-      <li><label><input type="checkbox" data-id="mon-test"><span>Browser test as a new person, then fix what comes up</span></label></li>
+      <li><label><input type="checkbox" data-id="filters" checked><span>Plan task 4: filter People by major or graduation year<small>A filter button next to search; pick several majors and years. Majors typed differently (“Econ”, “Economics”) count as one.</small></span></label></li>
     </ul>
   </section>
 
@@ -317,18 +317,23 @@
       <span class="date">Thanksgiving break · Nov 25–28</span>
       <span class="count"></span>
     </div>
-    <h2>Budget and funding for the board</h2>
-    <p class="meta">Plan task 6. Asked for by the tester, who is on the board. Answer the two questions before building.</p>
+    <h2>Committees, groups, and the board's tools</h2>
+    <p class="meta">Built over the break in place of budget and funding, which is left for the next board.</p>
     <ul class="checks">
-      <li><label><input type="checkbox" data-id="bud-approve"><span><span class="tag">Decide</span>Who approves a funding request, and how do they find out about it?</span></label></li>
-      <li><label><input type="checkbox" data-id="bud-source"><span><span class="tag">Decide</span>Where do the budget numbers and receipts live today, and how do we bring them in?</span></label></li>
-      <li><label><input type="checkbox" data-id="bud-see"><span>The board sees the budget in the app</span></label></li>
-      <li><label><input type="checkbox" data-id="bud-request"><span>Request funding, and the approver gets notified and approves or declines</span></label></li>
-      <li><label><input type="checkbox" data-id="bud-receipts"><span>Submit purchase receipts (a photo or PDF)</span></label></li>
-      <li><label><input type="checkbox" data-id="fix-demo"><span>Smaller fix: remove the database columns left over from the unused demo chapter</span></label></li>
-      <li><label><input type="checkbox" data-id="fix-gcal"><span>Smaller fix: check that “Add to Google Calendar” works on phones</span></label></li>
-      <li><label><input type="checkbox" data-id="fix-sandbox"><span>Smaller fix: turn on Claude Code's sandbox, so agents can't open <code>.env</code> through shell commands either</span></label></li>
-      <li><label><input type="checkbox" data-id="brk-active"><span>Keep Supabase active over the break<small>Free projects pause after a week without activity.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="brk-committees" checked><span>Committees: brothers join for the quarter, and their meetings show as “Your committee”<small>The board adds committees and picks each one's leads.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="brk-rsvp-push" checked><span>Saying Can't go skips that event's reminder, and the board and committee leads see who can't go</span></label></li>
+      <li><label><input type="checkbox" data-id="brk-multi" checked><span>The board adds the same points or dues to several brothers at once</span></label></li>
+      <li><label><input type="checkbox" data-id="brk-brothers" checked><span>Brothers' points page: scroll or search everyone's totals, sorted A–Z or by points</span></label></li>
+      <li><label><input type="checkbox" data-id="brk-groups" checked><span>Announcements to a group: the board sends to everyone, the board, committee leads, or one committee; leads send to their own committee<small>Only that group sees it and gets the notification.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="brk-inactive" checked><span>Inactive this quarter: no requirements and off the leaderboard, with an Inactive pill<small>This quarter's 11 came from the Actives sheet; from now on the board marks it in the app.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="brk-graduated" checked><span>Remove the two members who graduated last year</span></label></li>
+    </ul>
+    <h3 class="sub">Smaller fixes</h3>
+    <ul class="checks">
+      <li><label><input type="checkbox" data-id="fix-demo"><span>Remove the database columns left over from the unused demo chapter</span></label></li>
+      <li><label><input type="checkbox" data-id="fix-gcal"><span>Check that “Add to Google Calendar” works on phones</span></label></li>
+      <li><label><input type="checkbox" data-id="fix-sandbox"><span>Turn on Claude Code's sandbox, so agents can't open <code>.env</code> through shell commands either</span></label></li>
+      <li><label><input type="checkbox" data-id="brk-active" checked><span>Keep Supabase active over the break<small>Free projects pause after a week without activity.</small></span></label></li>
     </ul>
   </section>
 
@@ -337,10 +342,19 @@
       <span class="date">Sun–Mon Nov 29–30</span>
       <span class="count"></span>
     </div>
-    <h2>Test with brothers, then fix</h2>
+    <h2>Polish, then test with at least 5 brothers</h2>
     <p class="meta">So far only one brother (on the board, on an iPhone) has tried the app. Watch, don't help.</p>
+    <h3 class="sub">Polish</h3>
     <ul class="checks">
-      <li><label><input type="checkbox" data-id="tst-volunteers"><span>Ask the 13 survey volunteers to do the full member path on their own phones, both iPhone and Android<small>Sign in, add to home screen, turn on notifications, get a post, then look at Points.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="pol-points"><span>Polish Points</span></label></li>
+      <li><label><input type="checkbox" data-id="pol-rsvp"><span>Polish signing up for events and committees</span></label></li>
+      <li><label><input type="checkbox" data-id="pol-filters"><span>Polish People filters</span></label></li>
+      <li><label><input type="checkbox" data-id="onboard-push"><span>Plan task 5: ask once to turn on notifications while new brothers set up their profile<small>Right now it's only in Settings.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="mon-test"><span>Browser test as a new person, then fix what comes up</span></label></li>
+    </ul>
+    <h3 class="sub">Test</h3>
+    <ul class="checks">
+      <li><label><input type="checkbox" data-id="tst-volunteers"><span>Test with at least 5 brothers from the 13 survey volunteers, on their own phones, both iPhone and Android<small>Sign in, add to home screen, turn on notifications, get a post, then look at Points.</small></span></label></li>
       <li><label><input type="checkbox" data-id="tst-notes"><span>Write down where each person stopped, guessed, or asked for help</span></label></li>
       <li><label><input type="checkbox" data-id="tst-numbers"><span>Record the counts: tried it, installed it, turned on notifications, received a post</span></label></li>
       <li><label><input type="checkbox" data-id="tst-fix"><span>Fix the top 2–3 places people got stuck</span></label></li>
@@ -356,11 +370,11 @@
     <h2>Project fair</h2>
     <p class="meta">Security checks first, then the demo.</p>
     <ul class="checks">
-      <li><label><input type="checkbox" data-id="fair-rls"><span>Row-level security is on for every new table (check-ins, points, polls, files, RSVPs, budget)</span></label></li>
+      <li><label><input type="checkbox" data-id="fair-rls"><span>Row-level security is on for every new table (check-ins, points, polls, files, RSVPs, committees, app events)</span></label></li>
       <li><label><input type="checkbox" data-id="fair-keys"><span>Keys are only in environment variables, with none in the repo or its git history</span></label></li>
       <li><label><input type="checkbox" data-id="fair-sec"><span>Run <code>/security-review</code> and fix what comes up</span></label></li>
       <li><label><input type="checkbox" data-id="fair-free"><span>Everything is still on free tiers, with usage alerts set</span></label></li>
-      <li><label><input type="checkbox" data-id="fair-plan"><span>Update the v2 plan with what changed and why (features before testing, after the grader's feedback)</span></label></li>
+      <li><label><input type="checkbox" data-id="fair-plan"><span>Update the v2 plan with what changed and why<small>Features before testing, after the grader's feedback; the files and links page and budget dropped; adding events on hold.</small></span></label></li>
       <li><label><input type="checkbox" data-id="fair-demo"><span>Fair demo: put a check-in code on your laptop and let visitors check in from their phones</span></label></li>
       <li><label><input type="checkbox" data-id="fair-numbers"><span>Bring real numbers: installs, notifications on, check-ins, and what testers said</span></label></li>
     </ul>
@@ -380,6 +394,8 @@
         <li><label><input type="checkbox" data-id="aft-inperson"><span>Try check-in for real at the first meetings back, and fix what comes up</span></label></li>
         <li><label><input type="checkbox" data-id="aft-guests"><span>Close the app to guests again: only members see posts, events, People, and Points, and get notifications<small>The sample people, sample points, and sample check-in go away with it.</small></span></label></li>
         <li><label><input type="checkbox" data-id="aft-handoff"><span>Hand KTP Hub over to the chapter's KTP account: Supabase, Vercel, Clerk, and GitHub<small>Keep the same web address and notification keys, or every brother has to reinstall and turn notifications on again.</small></span></label></li>
+        <li><label><input type="checkbox" data-id="aft-events"><span>Finish adding events from the app to the chapter's Google Calendar<small>Built but not committed. It needs the Google Apps Script set up on the chapter account; the steps are in <code>web/google-apps-script/calendar.gs</code>.</small></span></label></li>
+        <li><label><input type="checkbox" data-id="aft-budget"><span>Idea for the next board: budget and funding (see the budget, request funding, submit receipts)</span></label></li>
         <li><label><input type="checkbox" data-id="aft-winter"><span>When Winter starts, check that Points switches quarters and Autumn is still one tap back</span></label></li>
       </ul>
     </section>
