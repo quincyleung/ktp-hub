@@ -158,33 +158,43 @@ export async function getTodaysEvents(): Promise<CalendarItem[]> {
   return events.filter((e) => !e.allDay && e.end && e.day === today && notOver(e, now));
 }
 
-export type DuesRow = { id: string; name: string; imageUrl: string | null; paid: boolean };
+export type BrotherRow = { id: string; name: string; imageUrl: string | null; total: number; paid: boolean };
 
-/** Everyone but alumni, A to Z, with whether they've paid dues this quarter. */
-export async function getDues(quarter: string): Promise<{ people: DuesRow[]; failed: boolean }> {
-  const [members, dues] = await Promise.all([
+/** Board: every brother (not alumni) A to Z, with this quarter's total and whether they've paid dues. */
+export async function getBrothers(quarter: string): Promise<{ people: BrotherRow[]; failed: boolean }> {
+  const [members, points] = await Promise.all([
     db().from("members").select("id, name, image_url, role, status").order("name", { ascending: true }),
-    db().from("points").select("member_id").eq("quarter", quarter).eq("category", "dues"),
+    db().from("points").select("member_id, category, points").eq("quarter", quarter).limit(10000),
   ]);
-  const paid = new Set((dues.data ?? []).map((d) => d.member_id as string));
+  if (members.error) console.error("Loading members failed:", members.error.message);
+  if (points.error) console.error("Loading points failed:", points.error.message);
+  const byMember = new Map<string, { category: string; points: number }[]>();
+  for (const r of points.data ?? []) {
+    const id = r.member_id as string;
+    byMember.set(id, [...(byMember.get(id) ?? []), { category: r.category as string, points: r.points as number }]);
+  }
   return {
     people: (members.data ?? [])
       .filter((m) => memberType(m.role as string, m.status as string | null) !== "alumni")
-      .map((m) => ({
-        id: m.id as string,
-        name: m.name as string,
-        imageUrl: (m.image_url as string | null) ?? null,
-        paid: paid.has(m.id as string),
-      })),
-    failed: !!(members.error || dues.error),
+      .map((m) => {
+        const mine = byMember.get(m.id as string) ?? [];
+        return {
+          id: m.id as string,
+          name: m.name as string,
+          imageUrl: (m.image_url as string | null) ?? null,
+          total: tally(mine).total,
+          paid: mine.some((r) => r.category === "dues"),
+        };
+      }),
+    failed: !!(members.error || points.error),
   };
 }
 
 export type BoardEntry = HistoryItem & { name: string };
 
 /**
- * Points the board added by hand this quarter, newest first. Not check-ins,
- * dues, or the import from the sheet (which has no board member behind it).
+ * Points the board added by hand this quarter (dues too), newest first. Not
+ * check-ins, or the import from the sheet (which has no board member behind it).
  */
 export async function getBoardEntries(quarter: string): Promise<BoardEntry[]> {
   const { data, error } = await db()
@@ -193,7 +203,6 @@ export async function getBoardEntries(quarter: string): Promise<BoardEntry[]> {
     .eq("quarter", quarter)
     .is("checkin_id", null)
     .not("created_by", "is", null)
-    .neq("category", "dues")
     .order("created_at", { ascending: false })
     .limit(100);
   if (error) console.error("Loading board entries failed:", error.message);

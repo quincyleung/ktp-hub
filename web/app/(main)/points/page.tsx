@@ -107,7 +107,7 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
           )}
           {viewer.role === "board" && isCurrent && (
             <Link href="/points/manage" className={secondaryButton}>
-              Dues and brothers&apos; points
+              Brothers&apos; points and dues
             </Link>
           )}
           {checkins.length > 0 && (

@@ -1,15 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useState, useTransition } from "react";
-import { CHECKIN_CATEGORIES, requirement, type Category } from "@/lib/points";
-import type { BoardEntry, DuesRow, HistoryItem, Source } from "@/lib/points-data";
-import Avatar from "./avatar";
-import { CheckIcon, SearchIcon, XIcon } from "./icons";
+import { GOAL, REQUIREMENTS, requirement, type Category } from "@/lib/points";
+import type { BoardEntry, BrotherRow, HistoryItem, Source } from "@/lib/points-data";
 import { timeAgo } from "@/lib/time";
-import { addPoints, removePoints, setDues } from "./points-actions";
+import Avatar from "./avatar";
+import { CheckIcon, ChevronRight, SearchIcon, XIcon } from "./icons";
+import { addPoints, removePoints } from "./points-actions";
 import { Spinner } from "./spinner";
-import { card, field, primaryButton, sectionTitle } from "./ui";
+import { card, chip, field, primaryButton, sectionTitle } from "./ui";
 
 const SOURCE: Record<Source, string> = {
   checkin: "Check-in",
@@ -18,30 +18,162 @@ const SOURCE: Record<Source, string> = {
   board: "Added by the board",
 };
 
-// Board: pick any brother to open their points (the leaderboard only shows the top 10).
-export function BrotherPicker({ people }: { people: { id: string; name: string }[] }) {
-  const router = useRouter();
+type Tab = "brothers" | "add";
+
+// Board, this quarter: two tabs. "Brothers" lists everyone's points (tap one
+// to open their page); "Add points" gives the same points, or dues, to many at once.
+export function ManagePoints({
+  people,
+  entries,
+  myId,
+  addFor,
+}: {
+  people: BrotherRow[];
+  entries: BoardEntry[];
+  myId: string | null;
+  addFor: string | null; // opened from a brother's page: start on Add points with them ticked
+}) {
+  const [tab, setTab] = useState<Tab>(addFor ? "add" : "brothers");
+  return (
+    <>
+      <div role="tablist" aria-label="Brothers' points" className="mt-4 flex gap-2">
+        {(
+          [
+            ["brothers", "Brothers"],
+            ["add", "Add points or dues"],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            id={`tab-${key}`}
+            aria-selected={tab === key}
+            aria-controls={`panel-${key}`}
+            onClick={() => setTab(key)}
+            className={chip(tab === key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {/* Both stay mounted, so a half-filled form survives switching tabs. */}
+      <div role="tabpanel" id="panel-brothers" aria-labelledby="tab-brothers" hidden={tab !== "brothers"}>
+        <BrothersList people={people} myId={myId} />
+      </div>
+      <div role="tabpanel" id="panel-add" aria-labelledby="tab-add" hidden={tab !== "add"}>
+        <AddPoints people={people} entries={entries} initial={addFor} />
+      </div>
+    </>
+  );
+}
+
+type Sort = "name" | "most" | "fewest";
+const SORTS: [Sort, string][] = [
+  ["name", "A–Z"],
+  ["most", "Most points"],
+  ["fewest", "Fewest points"],
+];
+
+function SearchBox({
+  value,
+  onChange,
+  placeholder,
+  onEnter,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  onEnter?: () => void;
+}) {
+  return (
+    <label className="relative block">
+      <span className="sr-only">{placeholder}</span>
+      <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
+      <input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" || !onEnter) return;
+          e.preventDefault();
+          onEnter();
+        }}
+        placeholder={placeholder}
+        className="block h-11 w-full rounded-xl border border-transparent bg-surface pl-10 pr-3 text-[17px] outline-none placeholder:text-muted focus:border-accent focus:bg-background"
+      />
+    </label>
+  );
+}
+
+// Everyone's points this quarter, searchable. Tap a brother to see what adds
+// up to their points and remove what shouldn't count.
+function BrothersList({ people, myId }: { people: BrotherRow[]; myId: string | null }) {
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<Sort>("name");
+  const q = query.trim().toLowerCase();
+  const shown = (q ? people.filter((p) => p.name.toLowerCase().includes(q)) : [...people]).sort((a, b) =>
+    sort === "most" ? b.total - a.total : sort === "fewest" ? a.total - b.total : 0,
+  );
+  const done = people.filter((p) => p.total >= GOAL).length;
+  const paid = people.filter((p) => p.paid).length;
   return (
     <section className="mt-4">
-      <h2 className={sectionTitle}>A brother&apos;s points</h2>
-      <p className="mt-1 text-[15px] text-muted">
-        See what adds up to anyone&apos;s points, and remove what shouldn&apos;t count, like a test check-in.
+      <p className="text-[15px] text-muted">
+        {done} of {people.length} have {GOAL} points. {paid} paid dues. Tap a brother to see or remove their points.
       </p>
-      <label className="mt-3 block">
-        <span className="sr-only">Brother</span>
-        <select
-          defaultValue=""
-          onChange={(e) => e.target.value && router.push(`/points/${e.target.value}`)}
-          className={field}
-        >
-          <option value="">Pick a brother</option>
-          {people.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="mt-3">
+        <SearchBox value={query} onChange={setQuery} placeholder={`Search ${people.length} brothers`} />
+      </div>
+      <div className="mt-2 flex gap-2 overflow-x-auto" role="group" aria-label="Sort">
+        {SORTS.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={sort === key}
+            onClick={() => setSort(key)}
+            className={`${chip(sort === key)} h-8 px-3 text-sm`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {shown.length === 0 ? (
+        <p className="mt-4 text-muted">Nobody matches &quot;{query}&quot;.</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-line">
+          {shown.map((p) => {
+            const met = p.total >= GOAL;
+            return (
+              <li key={p.id}>
+                <Link
+                  href={p.id === myId ? "/points" : `/points/${p.id}`}
+                  className="flex items-center gap-3 py-2.5 transition active:opacity-70"
+                >
+                  <Avatar name={p.name} imageUrl={p.imageUrl} size={40} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">
+                      {p.name}
+                      {p.id === myId && <span className="font-normal text-muted"> (you)</span>}
+                    </span>
+                    <span className={`block text-sm ${p.paid ? "text-muted" : "text-red-700 dark:text-red-300"}`}>
+                      {p.paid ? "Dues paid" : "Dues not paid"}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className={`block font-bold tabular-nums ${met ? "text-accent" : ""}`}>
+                      {met && <CheckIcon className="mr-1 inline h-4 w-4 [stroke-width:3]" />}
+                      {p.total}
+                    </span>
+                    <span className="block text-xs text-muted">of {GOAL}</span>
+                  </span>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-muted" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }
@@ -75,87 +207,17 @@ export function BrotherHistory({ items, now, name }: { items: HistoryItem[]; now
   );
 }
 
-// Board: mark who's paid dues, and add points that don't come from a check-in.
-export function DuesList({ people }: { people: DuesRow[] }) {
-  const [query, setQuery] = useState("");
-  const q = query.trim().toLowerCase();
-  const shown = q ? people.filter((p) => p.name.toLowerCase().includes(q)) : people;
-  const paid = people.filter((p) => p.paid).length;
-  return (
-    <section className="mt-4">
-      <h2 className={sectionTitle}>Dues</h2>
-      <p className="mt-1 text-[15px] text-muted">
-        {paid} of {people.length} paid this quarter. Paying counts as the full {requirement("dues").max} dues points.
-      </p>
-      <label className="relative mt-3 block">
-        <span className="sr-only">Search</span>
-        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search brothers"
-          className="block h-11 w-full rounded-xl border border-transparent bg-surface pl-10 pr-3 text-[17px] outline-none placeholder:text-muted focus:border-accent focus:bg-background"
-        />
-      </label>
-      <ul className="mt-2 divide-y divide-line">
-        {shown.map((p) => (
-          <DuesItem key={p.id} person={p} />
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function DuesItem({ person }: { person: DuesRow }) {
-  const [paid, setPaid] = useState(person.paid);
-  const [error, setError] = useState(false);
-  const [pending, startTransition] = useTransition();
-  function toggle() {
-    const next = !paid;
-    setPaid(next); // show it right away; undo if saving fails
-    setError(false);
-    startTransition(async () => {
-      const r = await setDues(person.id, next);
-      if (!r.ok) {
-        setPaid(!next);
-        setError(true);
-      }
-    });
-  }
-  return (
-    <li className="flex items-center gap-3 py-2.5">
-      <Avatar name={person.name} imageUrl={person.imageUrl} size={40} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold">{person.name}</span>
-        {error && <span className="block text-sm text-red-600 dark:text-red-400">Couldn&apos;t save. Try again.</span>}
-      </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={paid}
-        aria-label={`${person.name} paid dues`}
-        onClick={toggle}
-        disabled={pending}
-        className={`relative h-8 w-[52px] shrink-0 rounded-full transition-colors ${paid ? "bg-navy" : "bg-line"}`}
-      >
-        <span
-          className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-[left] ${paid ? "left-[24px]" : "left-1"}`}
-        />
-      </button>
-    </li>
-  );
-}
-
 // Board: tick one or more brothers. Picked names show as chips above the list.
 function BrothersChecklist({
   people,
   picked,
   setPicked,
+  dues,
 }: {
-  people: { id: string; name: string }[];
+  people: BrotherRow[];
   picked: string[];
   setPicked: (ids: string[]) => void;
+  dues: boolean; // adding dues: say who's already paid
 }) {
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
@@ -194,26 +256,19 @@ function BrothersChecklist({
           ))}
         </ul>
       )}
-      <label className="relative mt-2 block">
-        <span className="sr-only">Search brothers</span>
-        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
-        <input
-          type="search"
+      <div className="mt-2">
+        <SearchBox
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            // Enter ticks the only match, so you can type a name, Enter, the next name, Enter…
-            if (e.key !== "Enter") return;
-            e.preventDefault();
-            if (shown.length === 1) {
-              if (!picked.includes(shown[0].id)) setPicked([...picked, shown[0].id]);
-              setQuery("");
-            }
+          onChange={setQuery}
+          placeholder="Search, then Enter to tick"
+          // Enter ticks the only match, so you can type a name, Enter, the next name, Enter…
+          onEnter={() => {
+            if (shown.length !== 1) return;
+            if (!picked.includes(shown[0].id)) setPicked([...picked, shown[0].id]);
+            setQuery("");
           }}
-          placeholder="Search brothers"
-          className="block h-11 w-full rounded-xl border border-transparent bg-surface pl-10 pr-3 text-[17px] outline-none placeholder:text-muted focus:border-accent focus:bg-background"
         />
-      </label>
+      </div>
       <ul className="mt-2 max-h-72 divide-y divide-line overflow-y-auto rounded-xl border border-line px-3">
         {shown.length === 0 && <li className="py-3 text-muted">Nobody matches &quot;{query}&quot;.</li>}
         {shown.map((p) => {
@@ -231,6 +286,7 @@ function BrothersChecklist({
                   {on && <CheckIcon className="h-4 w-4 [stroke-width:3]" />}
                 </span>
                 <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                {dues && p.paid && <span className="shrink-0 text-sm text-muted">Already paid</span>}
               </label>
             </li>
           );
@@ -240,13 +296,33 @@ function BrothersChecklist({
   );
 }
 
-export function AddPoints({ people, entries }: { people: { id: string; name: string }[]; entries: BoardEntry[] }) {
-  const [picked, setPicked] = useState<string[]>([]);
+const DUES_NOTE = "Dues paid";
+
+export function AddPoints({
+  people,
+  entries,
+  initial,
+}: {
+  people: BrotherRow[];
+  entries: BoardEntry[];
+  initial: string | null;
+}) {
+  const [picked, setPicked] = useState<string[]>(initial && people.some((p) => p.id === initial) ? [initial] : []);
   const [category, setCategory] = useState<Category>("service");
   const [points, setPoints] = useState(requirement("service").perEvent);
   const [note, setNote] = useState("");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
+  const dues = category === "dues";
+  const amount = dues ? requirement("dues").max : points;
+
+  function pick(c: Category) {
+    setCategory(c);
+    setPoints(requirement(c).perEvent);
+    // Dues always mean the same thing; fill in the note (and clear it again after).
+    if (c === "dues" && !note.trim()) setNote(DUES_NOTE);
+    if (c !== "dues" && note === DUES_NOTE) setNote("");
+  }
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -256,41 +332,41 @@ export function AddPoints({ people, entries }: { people: { id: string; name: str
       return;
     }
     startTransition(async () => {
-      const r = await addPoints({ memberIds: picked, category, points, note });
-      if (r.ok) {
-        const who =
-          r.added === 1 ? (people.find((p) => p.id === picked[0])?.name ?? "1 brother") : `${r.added} brothers`;
-        setMessage({ ok: true, text: `Added ${points} ${requirement(category).label} points for ${who}.` });
-        setPicked([]);
-        setNote("");
-      } else {
+      const r = await addPoints({ memberIds: picked, category, points: amount, note });
+      if (!r.ok) {
         setMessage({ ok: false, text: r.error });
+        return;
       }
+      const who = (n: number, ids: string[]) =>
+        n === 1 ? (people.find((p) => ids.includes(p.id))?.name ?? "1 brother") : `${n} brothers`;
+      const paidBefore = picked.filter((id) => people.find((p) => p.id === id)?.paid);
+      const text = dues
+        ? [
+            r.added > 0 && `Marked ${who(r.added, picked.filter((id) => !paidBefore.includes(id)))} paid.`,
+            r.skipped > 0 && `${who(r.skipped, paidBefore)} had already paid.`,
+          ]
+            .filter(Boolean)
+            .join(" ")
+        : `Added ${amount} ${requirement(category).label} points for ${who(r.added, picked)}.`;
+      setMessage({ ok: true, text });
+      setPicked([]);
+      if (!dues) setNote("");
     });
   }
 
   return (
-    <section className="mt-10">
-      <h2 className={sectionTitle}>Add points</h2>
-      <p className="mt-1 text-[15px] text-muted">
-        For points that don&apos;t come from a check-in, for one brother or many at once. Use a negative
-        number to take points away.
+    <section className="mt-4">
+      <p className="text-[15px] text-muted">
+        For dues and points that don&apos;t come from a check-in, for one brother or many at once. Use a
+        negative number to take points away.
       </p>
       <form onSubmit={onSubmit} className="mt-3 space-y-4">
-        <BrothersChecklist people={people} picked={picked} setPicked={setPicked} />
+        <BrothersChecklist people={people} picked={picked} setPicked={setPicked} dues={dues} />
         <div className="flex gap-3">
           <label className="block min-w-0 flex-1">
             <span className="font-semibold">Counts toward</span>
-            <select
-              value={category}
-              onChange={(e) => {
-                const c = e.target.value as Category;
-                setCategory(c);
-                setPoints(requirement(c).perEvent);
-              }}
-              className={`mt-1 ${field}`}
-            >
-              {CHECKIN_CATEGORIES.map((c) => (
+            <select value={category} onChange={(e) => pick(e.target.value as Category)} className={`mt-1 ${field}`}>
+              {REQUIREMENTS.map((c) => (
                 <option key={c.key} value={c.key}>
                   {c.label}
                 </option>
@@ -304,12 +380,19 @@ export function AddPoints({ people, entries }: { people: { id: string; name: str
               inputMode="numeric"
               min={-30}
               max={30}
-              value={points}
+              value={amount}
+              disabled={dues}
               onChange={(e) => setPoints(Number(e.target.value))}
-              className={`mt-1 ${field}`}
+              className={`mt-1 ${field} disabled:opacity-60`}
             />
           </label>
         </div>
+        {dues && (
+          <p className="-mt-2 text-sm text-muted">
+            Dues are always {requirement("dues").max} points, once a quarter. To undo one, open that brother and
+            remove it.
+          </p>
+        )}
         <label className="block">
           <span className="font-semibold">What for</span>
           <input
@@ -334,10 +417,12 @@ export function AddPoints({ people, entries }: { people: { id: string; name: str
         <button type="submit" className={primaryButton} disabled={pending}>
           {pending ? (
             <>
-              <Spinner /> Adding…
+              <Spinner /> {dues ? "Saving…" : "Adding…"}
             </>
+          ) : dues ? (
+            picked.length > 1 ? `Mark ${picked.length} brothers paid` : "Mark paid"
           ) : picked.length > 1 ? (
-            `Add ${points} points for ${picked.length} brothers`
+            `Add ${amount} points for ${picked.length} brothers`
           ) : (
             "Add points"
           )}

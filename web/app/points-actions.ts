@@ -346,47 +346,25 @@ export async function removePoints(pointId: string): Promise<{ ok: true } | Fail
   return { ok: true };
 }
 
-/** Marks someone's dues paid (worth the full 20) or not paid, this quarter. */
-export async function setDues(memberId: string, paid: boolean): Promise<{ ok: true } | Fail> {
-  const viewer = await boardOnly();
-  if (!viewer) return fail("Only the board can change dues.");
-  if (typeof memberId !== "string" || !UUID.test(memberId) || typeof paid !== "boolean") return fail("That didn't look right.");
-  const quarter = quarterOf(new Date());
-  const { error } = paid
-    ? await db().from("points").insert({
-        member_id: memberId,
-        quarter,
-        category: "dues",
-        points: requirement("dues").max,
-        note: "Dues paid",
-        created_by: viewer.memberId,
-      })
-    : await db().from("points").delete().eq("member_id", memberId).eq("quarter", quarter).eq("category", "dues");
-  // 23505: already marked paid (say, by another board member). That's fine.
-  if (error && error.code !== "23505") {
-    console.error("setDues failed:", error.message);
-    return fail("Dues couldn't be saved. Try again.");
-  }
-  refresh();
-  return { ok: true };
-}
-
-/** Points that don't come from a check-in, like a service event off campus. */
-/** Board: the same points for one or more brothers, like everyone at a fundraiser. */
+/**
+ * Board: the same points for one or more brothers, like everyone at a
+ * fundraiser, or dues (always the full 20, once a quarter: anyone who
+ * already paid is skipped and counted in `skipped`).
+ */
 export async function addPoints(input: {
   memberIds: string[];
   category: string;
   points: number;
   note: string;
-}): Promise<{ ok: true; added: number } | Fail> {
+}): Promise<{ ok: true; added: number; skipped: number } | Fail> {
   const viewer = await boardOnly();
   if (!viewer) return fail("Only the board can add points.");
   const ids = Array.isArray(input?.memberIds) ? [...new Set(input.memberIds)] : [];
   if (ids.length === 0) return fail("Pick at least one brother.");
   if (ids.length > 300 || ids.some((id) => typeof id !== "string" || !UUID.test(id))) return fail("Pick brothers from the list.");
   const category = input?.category;
-  if (!isCategory(category) || category === "dues") return fail("Pick a requirement.");
-  const points = Number(input?.points);
+  if (!isCategory(category)) return fail("Pick a requirement.");
+  const points = category === "dues" ? requirement("dues").max : Number(input?.points);
   if (!Number.isInteger(points) || points === 0 || Math.abs(points) > 30) {
     return fail("Points should be a whole number from -30 to 30 (not 0).");
   }
@@ -395,14 +373,32 @@ export async function addPoints(input: {
   if (note.length > 120) return fail("Keep the note under 120 characters.");
 
   const quarter = quarterOf(new Date());
+  let todo = ids;
+  if (category === "dues") {
+    // Dues are paid once a quarter (a unique index), so skip who's already paid.
+    const { data, error } = await db()
+      .from("points")
+      .select("member_id")
+      .eq("quarter", quarter)
+      .eq("category", "dues")
+      .in("member_id", ids);
+    if (error) {
+      console.error("addPoints dues check failed:", error.message);
+      return fail("The points couldn't be saved. Try again.");
+    }
+    const paid = new Set((data ?? []).map((r) => r.member_id as string));
+    todo = ids.filter((id) => !paid.has(id));
+    if (todo.length === 0) return { ok: true, added: 0, skipped: ids.length };
+  }
   // All or nothing: one insert, so nobody gets points if any row fails.
   const { error } = await db()
     .from("points")
-    .insert(ids.map((id) => ({ member_id: id, quarter, category, points, note, created_by: viewer.memberId })));
+    .insert(todo.map((id) => ({ member_id: id, quarter, category, points, note, created_by: viewer.memberId })));
+  if (error?.code === "23505") return fail("Someone else just marked one of them paid. Try again.");
   if (error) {
     console.error("addPoints failed:", error.message);
     return fail("The points couldn't be saved. Try again.");
   }
   refresh();
-  return { ok: true, added: ids.length };
+  return { ok: true, added: todo.length, skipped: ids.length - todo.length };
 }

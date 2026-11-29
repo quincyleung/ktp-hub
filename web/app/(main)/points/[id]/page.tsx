@@ -75,8 +75,8 @@ async function BrotherContent({ params, searchParams }: Pick<PageProps<"/points/
       )}
       <BrotherHistory items={s.history} now={now.toISOString()} name={first} />
       {isCurrent && (
-        <Link href="/points/manage" className={secondaryButton}>
-          Mark dues or add points
+        <Link href={`/points/manage?add=${id}`} className={secondaryButton}>
+          Add points or dues for {first}
         </Link>
       )}
     </>
