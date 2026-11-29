@@ -1,8 +1,7 @@
 import { splitList } from "./profile-fields";
 
-// Filters for the People directory. Majors and interests are typed by hand, so
-// "Econ", "economics" and "BA Economics" all count as Economics, and "tennis"
-// and "Tennis" as the same interest.
+// Filters for the People directory. Majors are typed by hand, so "Econ",
+// "economics" and "BA Economics" all count as Economics.
 
 const SUBJECTS: Record<string, string> = {
   cs: "Computer Science",
@@ -53,7 +52,6 @@ export function subjectName(raw: string): string {
 
 const key = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
 export const subjectKey = (raw: string) => key(subjectName(raw));
-export const interestKey = key;
 
 export type Filterable = {
   major: string | null;
@@ -62,17 +60,20 @@ export type Filterable = {
   interests?: string[];
 };
 
-export type Filters = { major: string; year: string; interest: string }; // keys; "" for any
-export const NO_FILTERS: Filters = { major: "", year: "", interest: "" };
+// Several majors match any of them (a minor counts); several years, any of them.
+// A major and a year together must both match. Keys, not labels.
+export type Filters = { majors: string[]; years: string[] };
+export const NO_FILTERS: Filters = { majors: [], years: [] };
 
 export const majorsOf = (p: Filterable) => new Set(splitList(p.major).map(subjectKey));
 export const minorsOf = (p: Filterable) => new Set(splitList(p.minor).map(subjectKey));
-const interestsOf = (p: Filterable) => new Set((p.interests ?? []).map(interestKey));
 
 export function matches(p: Filterable, f: Filters): boolean {
-  if (f.major && !majorsOf(p).has(f.major) && !minorsOf(p).has(f.major)) return false;
-  if (f.year && p.year !== f.year) return false;
-  if (f.interest && !interestsOf(p).has(f.interest)) return false;
+  if (f.majors.length > 0) {
+    const mine = [...majorsOf(p), ...minorsOf(p)];
+    if (!f.majors.some((m) => mine.includes(m))) return false;
+  }
+  if (f.years.length > 0 && !(p.year && f.years.includes(p.year))) return false;
   return true;
 }
 
@@ -88,13 +89,13 @@ export type FilterOption = { key: string; label: string; count: number };
 
 /**
  * The choices for one filter, from the people shown: each with how many have it,
- * most common first (years in order). `keep` stays listed even at 0, so a
- * filter that's on still shows what it is.
+ * most common first (years in order). Picked ones stay listed even at 0, so a
+ * filter that's on can still be turned off.
  */
 function optionsFrom(
   people: Filterable[],
   pick: (p: Filterable) => string[],
-  keep: { key: string; label: string },
+  keep: { key: string; label: string }[],
   byLabel = false,
 ): FilterOption[] {
   const counts = new Map<string, { count: number; labels: Map<string, number> }>();
@@ -116,39 +117,29 @@ function optionsFrom(
     label: [...labels].sort((a, b) => b[1] - a[1])[0][0],
     count,
   }));
-  if (keep.key && !counts.has(keep.key)) options.push({ ...keep, count: 0 });
+  for (const k of keep) if (!counts.has(k.key)) options.push({ ...k, count: 0 });
   return options.sort((a, b) => (byLabel ? 0 : b.count - a.count) || a.label.localeCompare(b.label));
 }
 
 export function filterOptions(people: Filterable[], f: Filters) {
   return {
-    major: optionsFrom(people, (p) => [...splitList(p.major), ...splitList(p.minor)].map(subjectName), {
-      key: f.major,
-      label: subjectName(f.major),
-    }),
-    year: optionsFrom(people, (p) => (p.year ? [p.year] : []), { key: f.year, label: f.year }, true).map((o) => ({
-      ...o,
-      label: `Class of ${o.label}`,
-    })),
-    interest: optionsFrom(people, (p) => (p.interests ?? []).map((s) => s.trim()), {
-      key: f.interest,
-      label: f.interest,
-    }),
+    major: optionsFrom(
+      people,
+      (p) => [...splitList(p.major), ...splitList(p.minor)].map(subjectName),
+      f.majors.map((k) => ({ key: k, label: subjectName(k) })),
+    ),
+    year: optionsFrom(
+      people,
+      (p) => (p.year ? [p.year] : []),
+      f.years.map((y) => ({ key: y, label: y })),
+      true,
+    ),
   };
 }
 
-/** People who haven't filled in a field that's being filtered on, so can't show up. */
-export function missingFor(p: Filterable, f: Filters): boolean {
-  return (
-    (!!f.major && !p.major && !p.minor) ||
-    (!!f.year && !p.year) ||
-    (!!f.interest && (p.interests ?? []).length === 0)
-  );
-}
-
-/** Filters from the page's address (?major=economics&year=2027&interest=tennis). */
+/** Filters from the page's address (?major=economics&major=statistics&year=2027). */
 export function readFilters(params: Record<string, string | string[] | undefined>): Filters {
-  const one = (v: string | string[] | undefined) => key(String(Array.isArray(v) ? v[0] : (v ?? ""))).slice(0, 60);
-  const year = one(params.year);
-  return { major: one(params.major), year: /^\d{4}$/.test(year) ? year : "", interest: one(params.interest) };
+  const all = (v: string | string[] | undefined) =>
+    [...new Set((Array.isArray(v) ? v : v ? [v] : []).map((s) => key(s).slice(0, 60)).filter(Boolean))].slice(0, 20);
+  return { majors: all(params.major), years: all(params.year).filter((y) => /^\d{4}$/.test(y)) };
 }

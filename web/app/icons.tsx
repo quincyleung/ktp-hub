@@ -52,9 +52,9 @@ export const ChevronRight = (p: IconProps) => (
   </Icon>
 );
 
-export const ChevronDown = (p: IconProps) => (
+export const FilterIcon = (p: IconProps) => (
   <Icon {...p}>
-    <path d="m6 9 6 6 6-6" />
+    <path d="M3 5h18l-7 8.5V19l-4 2v-7.5Z" />
   </Icon>
 );
 

@@ -7,18 +7,16 @@ import {
   majorsOf,
   matches,
   minorsOf,
-  missingFor,
   NO_FILTERS,
   searchHit,
-  subjectName,
   type FilterOption,
   type Filters,
 } from "@/lib/directory";
 import type { DirectoryPerson } from "@/lib/people";
 import type { MemberType } from "@/lib/roles";
 import Avatar from "./avatar";
-import { ChevronDown, ChevronRight, SearchIcon, XIcon } from "./icons";
-import { chip } from "./ui";
+import { CheckIcon, ChevronRight, FilterIcon, SearchIcon } from "./icons";
+import { card, chip } from "./ui";
 
 const GROUPS: { key: string; label: string; noun: string; includes: MemberType[] }[] = [
   { key: "brothers", label: "Brothers", noun: "brothers", includes: ["brother", "board"] },
@@ -30,51 +28,56 @@ const GROUPS: { key: string; label: string; noun: string; includes: MemberType[]
 /** Keeps the filters in the address, so Back and shared links keep them. */
 function saveToUrl(f: Filters) {
   const url = new URL(window.location.href);
-  for (const k of ["major", "year", "interest"] as const) {
-    if (f[k]) url.searchParams.set(k, f[k]);
-    else url.searchParams.delete(k);
-  }
+  url.searchParams.delete("major");
+  url.searchParams.delete("year");
+  for (const m of f.majors) url.searchParams.append("major", m);
+  for (const y of f.years) url.searchParams.append("year", y);
   window.history.replaceState(null, "", url);
 }
 
-/** A chip that opens the phone's own picker: "Major ▾", or the choice once picked. */
-function FilterChip({
-  label,
-  any,
-  value,
+/** One section of the filter panel: tap choices on and off. */
+function Choices({
+  title,
   options,
-  onChange,
+  picked,
+  empty,
+  onToggle,
 }: {
-  label: string;
-  any: string;
-  value: string;
+  title: string;
   options: FilterOption[];
-  onChange: (key: string) => void;
+  picked: string[];
+  empty: string;
+  onToggle: (key: string) => void;
 }) {
-  const picked = options.find((o) => o.key === value);
   return (
-    <span className={`${chip(!!value)} relative gap-1 pr-3`}>
-      <span className="max-w-44 truncate">{picked ? picked.label : label}</span>
-      <ChevronDown className="h-4 w-4 shrink-0" />
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
-      >
-        <option value="">{any}</option>
-        {options.length === 0 && (
-          <option value="" disabled>
-            Nobody has added one yet
-          </option>
-        )}
-        {options.map((o) => (
-          <option key={o.key} value={o.key}>
-            {o.label} ({o.count})
-          </option>
-        ))}
-      </select>
-    </span>
+    <fieldset>
+      <legend className="font-semibold">{title}</legend>
+      {options.length === 0 ? (
+        <p className="mt-1 text-[15px] text-muted">{empty}</p>
+      ) : (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {options.map((o) => {
+            const on = picked.includes(o.key);
+            return (
+              <button
+                key={o.key}
+                type="button"
+                aria-pressed={on}
+                onClick={() => onToggle(o.key)}
+                // Like the group tabs, but white when off so it stands out on the panel.
+                className={`inline-flex h-9 max-w-full items-center gap-1.5 rounded-full px-3.5 text-[15px] font-semibold transition-colors ${
+                  on ? "bg-navy text-white" : "bg-background text-foreground"
+                }`}
+              >
+                {on && <CheckIcon className="h-4 w-4 shrink-0 [stroke-width:3]" />}
+                <span className="truncate">{o.label}</span>
+                <span className={`text-[13px] tabular-nums ${on ? "text-white/70" : "text-muted"}`}>{o.count}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </fieldset>
   );
 }
 
@@ -97,22 +100,19 @@ export default function PeopleView({
   const [filters, setFilters] = useState<Filters>(initialFilters);
   const group = GROUPS.find((g) => g.key === groupKey) ?? GROUPS[0];
 
+  const [panelOpen, setPanelOpen] = useState(false);
   const inGroup = people.filter((p) => group.includes.includes(p.type));
   const q = query.trim().toLowerCase();
-  const filtering = !!(filters.major || filters.year || filters.interest);
+  const picked = filters.majors.length + filters.years.length;
   const shown = inGroup.filter((p) => matches(p, filters) && searchHit(p, q));
   const options = filterOptions(inGroup, filters);
-  const missing = filtering ? inGroup.filter((p) => missingFor(p, filters)).length : 0;
+  const majorLabel = (k: string) => options.major.find((o) => o.key === k)?.label ?? k;
 
-  function setFilter(k: keyof Filters, value: string) {
-    const next = { ...filters, [k]: value };
+  function change(next: Filters) {
     setFilters(next);
     saveToUrl(next);
   }
-  function clearFilters() {
-    setFilters(NO_FILTERS);
-    saveToUrl(NO_FILTERS);
-  }
+  const toggle = (list: string[], k: string) => (list.includes(k) ? list.filter((x) => x !== k) : [...list, k]);
 
   return (
     <div className="mt-4">
@@ -135,69 +135,97 @@ export default function PeopleView({
         ))}
       </div>
 
-      <label className="relative mt-3 block">
-        <span className="sr-only">Search</span>
-        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search names, majors, interests"
-          className="block h-11 w-full rounded-xl border border-transparent bg-surface pl-10 pr-3 text-[17px] outline-none placeholder:text-muted focus:border-accent focus:bg-background"
-        />
-      </label>
-
-      <div
-        role="group"
-        aria-label="Filters"
-        className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
-      >
-        {filtering && (
-          <button type="button" onClick={clearFilters} className={`${chip(false)} gap-1 px-3`}>
-            <XIcon className="h-4 w-4" />
-            Clear
-          </button>
-        )}
-        <FilterChip
-          label="Major"
-          any="Any major"
-          value={filters.major}
-          options={options.major}
-          onChange={(v) => setFilter("major", v)}
-        />
-        <FilterChip
-          label="Year"
-          any="Any year"
-          value={filters.year}
-          options={options.year}
-          onChange={(v) => setFilter("year", v)}
-        />
-        <FilterChip
-          label="Interest"
-          any="Any interest"
-          value={filters.interest}
-          options={options.interest}
-          onChange={(v) => setFilter("interest", v)}
-        />
+      <div className="mt-3 flex gap-2">
+        <label className="relative block min-w-0 flex-1">
+          <span className="sr-only">Search</span>
+          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search names or majors"
+            className="block h-11 w-full rounded-xl border border-transparent bg-surface pl-10 pr-3 text-[17px] outline-none placeholder:text-muted focus:border-accent focus:bg-background"
+          />
+        </label>
+        <button
+          type="button"
+          onClick={() => setPanelOpen(!panelOpen)}
+          aria-expanded={panelOpen}
+          aria-controls="people-filters"
+          aria-label={picked ? `Filters, ${picked} on` : "Filters"}
+          className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors ${
+            picked || panelOpen ? "bg-navy text-white" : "bg-surface text-foreground"
+          }`}
+        >
+          <FilterIcon className="h-5 w-5" />
+          {picked > 0 && (
+            <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-background bg-accent px-1 text-[11px] font-bold leading-none text-white">
+              {picked}
+            </span>
+          )}
+        </button>
       </div>
 
-      {(filtering || q) && (
+      {panelOpen && (
+        <div id="people-filters" className={`${card} mt-3 space-y-5 p-4`}>
+          <Choices
+            title="Major"
+            options={options.major}
+            picked={filters.majors}
+            empty="Nobody here has added a major yet."
+            onToggle={(k) => change({ ...filters, majors: toggle(filters.majors, k) })}
+          />
+          <Choices
+            title="Graduation year"
+            options={options.year}
+            picked={filters.years}
+            empty="Nobody here has added a graduation year yet."
+            onToggle={(k) => change({ ...filters, years: toggle(filters.years, k) })}
+          />
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => change(NO_FILTERS)}
+              disabled={!picked}
+              className="h-10 font-semibold text-accent disabled:text-muted disabled:opacity-60"
+            >
+              Clear all
+            </button>
+            <button
+              type="button"
+              onClick={() => setPanelOpen(false)}
+              className="h-10 rounded-xl bg-navy px-5 font-semibold text-white transition active:opacity-80"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+
+      {(picked > 0 || q) && (
         <p className="mt-2 text-[15px] text-muted" aria-live="polite">
           {shown.length} of {inGroup.length} {group.noun}
-          {missing > 0 && <> · {missing} haven&apos;t filled in their profile yet, so they can&apos;t show up</>}
+          {picked > 0 && !panelOpen && (
+            <>
+              {" · "}
+              <button type="button" onClick={() => change(NO_FILTERS)} className="font-semibold text-accent">
+                Clear filters
+              </button>
+            </>
+          )}
         </p>
       )}
 
       {shown.length === 0 ? (
         <div className="mt-6 text-muted">
           <p>
-            {filtering
+            {picked > 0
               ? `No ${group.noun} match ${q ? "this search and these filters" : "these filters"}.`
               : q
                 ? `No ${group.noun} match "${query}".`
                 : `No ${group.noun} yet.`}
           </p>
-          {!q && !filtering && isBoard && (group.key === "alumni" || group.key === "pledges") && (
+          {!q && !picked && isBoard && (group.key === "alumni" || group.key === "pledges") && (
             <p className="mt-2 text-[15px]">
               To add them, set Status to {group.key === "alumni" ? "Alumni" : "Pledge"} in the roster
               sheet and run the roster import again.
@@ -208,7 +236,10 @@ export default function PeopleView({
         <ul className="mt-3 divide-y divide-line">
           {shown.map((p) => {
             // Filtering by a subject they minor in: say so, or the match looks wrong.
-            const viaMinor = !!filters.major && !majorsOf(p).has(filters.major) && minorsOf(p).has(filters.major);
+            const mine = majorsOf(p);
+            const viaMinor = filters.majors.some((m) => mine.has(m))
+              ? []
+              : filters.majors.filter((m) => minorsOf(p).has(m));
             return (
               <li key={p.id}>
                 <Link href={`/people/${p.id}`} className="flex items-center gap-3 py-3 transition active:opacity-70">
@@ -233,9 +264,9 @@ export default function PeopleView({
                         {[p.major, p.year].filter(Boolean).join(" · ")}
                       </span>
                     )}
-                    {viaMinor && (
+                    {viaMinor.length > 0 && (
                       <span className="block truncate text-[15px] text-muted">
-                        Minor in {options.major.find((o) => o.key === filters.major)?.label ?? subjectName(filters.major)}
+                        Minor in {viaMinor.map(majorLabel).join(", ")}
                       </span>
                     )}
                   </span>
