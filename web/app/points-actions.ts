@@ -372,16 +372,18 @@ export async function setDues(memberId: string, paid: boolean): Promise<{ ok: tr
 }
 
 /** Points that don't come from a check-in, like a service event off campus. */
+/** Board: the same points for one or more brothers, like everyone at a fundraiser. */
 export async function addPoints(input: {
-  memberId: string;
+  memberIds: string[];
   category: string;
   points: number;
   note: string;
-}): Promise<{ ok: true } | Fail> {
+}): Promise<{ ok: true; added: number } | Fail> {
   const viewer = await boardOnly();
   if (!viewer) return fail("Only the board can add points.");
-  const memberId = input?.memberId;
-  if (typeof memberId !== "string" || !UUID.test(memberId)) return fail("Pick a brother.");
+  const ids = Array.isArray(input?.memberIds) ? [...new Set(input.memberIds)] : [];
+  if (ids.length === 0) return fail("Pick at least one brother.");
+  if (ids.length > 300 || ids.some((id) => typeof id !== "string" || !UUID.test(id))) return fail("Pick brothers from the list.");
   const category = input?.category;
   if (!isCategory(category) || category === "dues") return fail("Pick a requirement.");
   const points = Number(input?.points);
@@ -392,18 +394,15 @@ export async function addPoints(input: {
   if (!note) return fail("Add what it's for, like the event's name.");
   if (note.length > 120) return fail("Keep the note under 120 characters.");
 
-  const { error } = await db().from("points").insert({
-    member_id: memberId,
-    quarter: quarterOf(new Date()),
-    category,
-    points,
-    note,
-    created_by: viewer.memberId,
-  });
+  const quarter = quarterOf(new Date());
+  // All or nothing: one insert, so nobody gets points if any row fails.
+  const { error } = await db()
+    .from("points")
+    .insert(ids.map((id) => ({ member_id: id, quarter, category, points, note, created_by: viewer.memberId })));
   if (error) {
     console.error("addPoints failed:", error.message);
     return fail("The points couldn't be saved. Try again.");
   }
   refresh();
-  return { ok: true };
+  return { ok: true, added: ids.length };
 }
