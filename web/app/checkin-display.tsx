@@ -1,10 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { spacedCode } from "@/lib/scan";
 import { clockTime, timeAgo } from "@/lib/time";
 import Avatar from "./avatar";
-import { checkinStatus, endCheckin, removePoints, type CheckinStatus } from "./points-actions";
+import { checkinStatus, deleteCheckin, endCheckin, removePoints, type CheckinStatus } from "./points-actions";
 import ShareCode from "./share-code";
 import { Spinner } from "./spinner";
 import { card, secondaryButton, sectionTitle } from "./ui";
@@ -16,11 +17,16 @@ export default function CheckinDisplay({
   id,
   canRemove,
   canEnd,
+  canDelete = false,
 }: {
   id: string;
   canRemove: boolean;
   canEnd: boolean;
+  canDelete?: boolean; // the board: delete the whole check-in, like a test
 }) {
+  const router = useRouter();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [status, setStatus] = useState<CheckinStatus | null>(null);
   const [now, setNow] = useState(() => new Date());
   const [reload, setReload] = useState(0);
@@ -163,6 +169,54 @@ export default function CheckinDisplay({
           ) : (
             <button type="button" className={secondaryButton} onClick={() => setConfirmEnd(true)}>
               End check-in now
+            </button>
+          )}
+        </div>
+      )}
+
+      {canDelete && (
+        <div className="mt-8">
+          {confirmDelete ? (
+            <div className={card}>
+              <p className="font-semibold">Delete this check-in?</p>
+              <p className="mt-1 text-[15px] text-muted">
+                It comes off the list
+                {status.attendees.length > 0 &&
+                  `, and the ${status.attendees.length} ${
+                    status.attendees.length === 1 ? "brother who checked in loses" : "brothers who checked in lose"
+                  } its points`}
+                . This can&apos;t be undone.
+              </p>
+              {deleteError && (
+                <p role="alert" className="mt-2 text-[15px] text-red-700 dark:text-red-300">
+                  {deleteError}
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() =>
+                  startTransition(async () => {
+                    const r = await deleteCheckin(id);
+                    if (r.ok) router.replace("/points");
+                    else setDeleteError(r.error);
+                  })
+                }
+                className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 font-semibold text-white transition active:opacity-80 disabled:opacity-60"
+              >
+                {pending && <Spinner />} Delete check-in
+              </button>
+              <button type="button" className={secondaryButton} onClick={() => setConfirmDelete(false)}>
+                Keep it
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="h-11 font-semibold text-red-600 dark:text-red-400"
+            >
+              Delete check-in
             </button>
           )}
         </div>

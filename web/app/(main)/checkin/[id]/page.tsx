@@ -51,7 +51,7 @@ async function CodeContent({ params }: Pick<PageProps<"/checkin/[id]">, "params"
   return (
     <>
       <Heading title={c.title as string} category={c.category as Category} points={c.points as number} />
-      <CheckinDisplay id={id} canRemove={viewer.role === "board"} canEnd />
+      <CheckinDisplay id={id} canRemove={viewer.role === "board"} canEnd canDelete={viewer.role === "board"} />
     </>
   );
 }

@@ -81,7 +81,7 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
           <Requirements tally={s.mine} />
         </>
       )}
-      <Leaderboard leaders={s.leaders} myRank={s.myRank} />
+      <Leaderboard leaders={s.leaders} myRank={s.myRank} manage={viewer.role === "board" && isCurrent} />
       {s.mine && (
         <History
           items={s.history}
@@ -107,7 +107,7 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
           )}
           {viewer.role === "board" && isCurrent && (
             <Link href="/points/manage" className={secondaryButton}>
-              Dues and other points
+              Dues and brothers&apos; points
             </Link>
           )}
           {checkins.length > 0 && (

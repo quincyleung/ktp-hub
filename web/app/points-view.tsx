@@ -129,9 +129,9 @@ export function Requirements({ tally }: { tally: Tally }) {
   );
 }
 
-function LeaderItem({ row, me }: { row: LeaderRow; me: boolean }) {
-  return (
-    <li className={`flex items-center gap-3 rounded-xl px-2 py-2 ${me ? "bg-accent/10" : ""}`}>
+function LeaderItem({ row, me, manage }: { row: LeaderRow; me: boolean; manage: boolean }) {
+  const content = (
+    <>
       <span
         className={`w-6 shrink-0 text-center font-bold tabular-nums ${row.rank <= 3 ? "text-accent" : "text-muted"}`}
       >
@@ -143,12 +143,34 @@ function LeaderItem({ row, me }: { row: LeaderRow; me: boolean }) {
         {me && row.name !== "You" && <span className="font-normal text-muted"> (you)</span>}
       </span>
       <span className="shrink-0 font-bold tabular-nums">{row.total}</span>
+    </>
+  );
+  const look = `flex items-center gap-3 rounded-xl px-2 py-2 ${me ? "bg-accent/10" : ""}`;
+  return (
+    <li>
+      {manage ? (
+        // The board: tap a name to see (and fix) what adds up to it.
+        <Link href={`/points/manage?brother=${row.id}`} className={`${look} transition active:opacity-70`}>
+          {content}
+          <ChevronRight className="-ml-1 h-4 w-4 shrink-0 text-muted" />
+        </Link>
+      ) : (
+        <div className={look}>{content}</div>
+      )}
     </li>
   );
 }
 
 /** The top 10, plus your own place if you're not in it. */
-export function Leaderboard({ leaders, myRank }: { leaders: LeaderRow[]; myRank: LeaderRow | null }) {
+export function Leaderboard({
+  leaders,
+  myRank,
+  manage = false,
+}: {
+  leaders: LeaderRow[];
+  myRank: LeaderRow | null;
+  manage?: boolean; // the board, this quarter: names open that brother's points
+}) {
   const inTop = myRank && leaders.some((l) => l.id === myRank.id);
   return (
     <section className="mt-6">
@@ -158,14 +180,14 @@ export function Leaderboard({ leaders, myRank }: { leaders: LeaderRow[]; myRank:
       ) : (
         <ol className={`${card} mt-3 space-y-0.5 p-2`}>
           {leaders.map((row) => (
-            <LeaderItem key={row.id} row={row} me={row.id === myRank?.id} />
+            <LeaderItem key={row.id} row={row} me={row.id === myRank?.id} manage={manage} />
           ))}
           {myRank && !inTop && (
             <>
               <li aria-hidden="true" className="py-0.5 text-center text-muted">
                 ⋯
               </li>
-              <LeaderItem row={myRank} me />
+              <LeaderItem row={myRank} me manage={manage} />
             </>
           )}
         </ol>
