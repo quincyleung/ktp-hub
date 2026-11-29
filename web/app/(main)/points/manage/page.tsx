@@ -5,35 +5,28 @@ import { quarterLabel } from "@/lib/quarters";
 import { getViewer } from "@/lib/viewer";
 import BackButton from "../../../back-button";
 import PageHeader from "../../../page-header";
-import { memberPoints } from "../../../points-actions";
-import { AddPoints, BrotherPoints, DuesList } from "../../../points-manage";
+import { AddPoints, BrotherPicker, DuesList } from "../../../points-manage";
 import { PageSuspense } from "../../../spinner";
 
 export const metadata: Metadata = { title: "Dues and points · KTP Hub" };
 
-// Board only, this quarter: any brother's points (to remove what shouldn't
-// count), dues, and points that don't come from a check-in.
-// ?brother=<id> opens with that brother picked (the leaderboard links here).
-export default function ManagePointsPage({ searchParams }: PageProps<"/points/manage">) {
+// Board only, this quarter: open any brother's points (to remove what
+// shouldn't count), dues, and points that don't come from a check-in.
+export default function ManagePointsPage() {
   return (
     <PageSuspense>
       <BackButton />
-      <ManageContent searchParams={searchParams} />
+      <ManageContent />
     </PageSuspense>
   );
 }
 
-async function ManageContent({ searchParams }: Pick<PageProps<"/points/manage">, "searchParams">) {
+async function ManageContent() {
   const viewer = await getViewer();
   if (!viewer) redirect("/");
   if (viewer.role !== "board") redirect("/points");
   const quarter = await currentQuarter();
-  const brother = (await searchParams).brother;
-  const [{ people, failed }, entries, picked] = await Promise.all([
-    getDues(quarter),
-    getBoardEntries(quarter),
-    typeof brother === "string" ? memberPoints(brother) : null,
-  ]);
+  const [{ people, failed }, entries] = await Promise.all([getDues(quarter), getBoardEntries(quarter)]);
   const roster = people.map((p) => ({ id: p.id, name: p.name }));
   return (
     <>
@@ -44,10 +37,7 @@ async function ManageContent({ searchParams }: Pick<PageProps<"/points/manage">,
           The roster couldn&apos;t load. Close and reopen the app to try again.
         </p>
       )}
-      <BrotherPoints
-        people={roster}
-        initial={picked?.ok && typeof brother === "string" ? { id: brother, ...picked } : null}
-      />
+      <BrotherPicker people={roster} />
       <DuesList people={people} />
       <AddPoints people={roster} entries={entries} />
     </>

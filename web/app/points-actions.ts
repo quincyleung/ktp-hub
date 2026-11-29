@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import QRCode from "qrcode";
 import { checkinUrl, isOpen } from "@/lib/checkin";
 import { getGoogleEvents } from "@/lib/gcal";
-import { isCategory, requirement, tally, type Category } from "@/lib/points";
+import { isCategory, requirement, type Category } from "@/lib/points";
 import { getTotal } from "@/lib/points-data";
 import { UUID } from "@/lib/posts";
 import { quarterOf } from "@/lib/quarters";
@@ -314,40 +314,6 @@ const boardOnly = async () => {
   const viewer = await getViewer();
   return viewer && viewer.role === "board" && viewer.memberId ? viewer : null;
 };
-
-export type Source = "checkin" | "sheet" | "dues" | "board";
-export type MemberEntry = { id: string; category: Category; points: number; note: string | null; at: string; source: Source };
-
-/**
- * Board: every entry a brother has this quarter, wherever it came from (a
- * check-in, the sheet import, dues, or added by hand), so any of them can be removed.
- */
-export async function memberPoints(
-  memberId: string,
-): Promise<{ ok: true; entries: MemberEntry[]; total: number } | Fail> {
-  const viewer = await boardOnly();
-  if (!viewer) return fail("Only the board can see a brother's points.");
-  if (typeof memberId !== "string" || !UUID.test(memberId)) return fail("Pick a brother.");
-  const { data, error } = await db()
-    .from("points")
-    .select("id, category, points, note, created_at, checkin_id, created_by")
-    .eq("member_id", memberId)
-    .eq("quarter", quarterOf(new Date()))
-    .order("created_at", { ascending: false });
-  if (error) {
-    console.error("memberPoints failed:", error.message);
-    return fail("Their points couldn't load. Try again.");
-  }
-  const entries: MemberEntry[] = (data ?? []).map((r) => ({
-    id: r.id as string,
-    category: r.category as Category,
-    points: r.points as number,
-    note: (r.note as string | null) ?? null,
-    at: r.created_at as string,
-    source: r.checkin_id ? "checkin" : r.created_by === null ? "sheet" : r.category === "dues" ? "dues" : "board",
-  }));
-  return { ok: true, entries, total: tally(entries).total };
-}
 
 /**
  * Board: deletes a whole check-in (say, a test) and every point it gave.

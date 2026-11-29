@@ -1,19 +1,13 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { CHECKIN_CATEGORIES, GOAL, requirement, type Category } from "@/lib/points";
-import type { BoardEntry, DuesRow } from "@/lib/points-data";
+import { CHECKIN_CATEGORIES, requirement, type Category } from "@/lib/points";
+import type { BoardEntry, DuesRow, HistoryItem, Source } from "@/lib/points-data";
 import Avatar from "./avatar";
 import { SearchIcon } from "./icons";
 import { timeAgo } from "@/lib/time";
-import {
-  addPoints,
-  memberPoints,
-  removePoints,
-  setDues,
-  type MemberEntry,
-  type Source,
-} from "./points-actions";
+import { addPoints, removePoints, setDues } from "./points-actions";
 import { Spinner } from "./spinner";
 import { card, field, primaryButton, sectionTitle } from "./ui";
 
@@ -24,48 +18,20 @@ const SOURCE: Record<Source, string> = {
   board: "Added by the board",
 };
 
-// Board: pick a brother to see every entry behind their points this quarter
-// (check-ins, the sheet import, dues, added by hand) and remove any of them.
-export function BrotherPoints({
-  people,
-  initial,
-}: {
-  people: { id: string; name: string }[];
-  initial: { id: string; entries: MemberEntry[]; total: number } | null; // opened from the leaderboard
-}) {
-  const [memberId, setMemberId] = useState(initial?.id ?? "");
-  const [data, setData] = useState<{ entries: MemberEntry[]; total: number } | null>(initial);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, startLoading] = useTransition();
-
-  function load(id: string) {
-    setError(null);
-    if (!id) {
-      setData(null);
-      return;
-    }
-    startLoading(async () => {
-      const r = await memberPoints(id);
-      if (r.ok) setData({ entries: r.entries, total: r.total });
-      else setError(r.error);
-    });
-  }
-  const name = people.find((p) => p.id === memberId)?.name;
+// Board: pick any brother to open their points (the leaderboard only shows the top 10).
+export function BrotherPicker({ people }: { people: { id: string; name: string }[] }) {
+  const router = useRouter();
   return (
     <section className="mt-4">
       <h2 className={sectionTitle}>A brother&apos;s points</h2>
       <p className="mt-1 text-[15px] text-muted">
-        Everything that adds up to their points this quarter. Remove anything that shouldn&apos;t count, like a test
-        check-in.
+        See what adds up to anyone&apos;s points, and remove what shouldn&apos;t count, like a test check-in.
       </p>
       <label className="mt-3 block">
         <span className="sr-only">Brother</span>
         <select
-          value={memberId}
-          onChange={(e) => {
-            setMemberId(e.target.value);
-            load(e.target.value);
-          }}
+          defaultValue=""
+          onChange={(e) => e.target.value && router.push(`/points/${e.target.value}`)}
           className={field}
         >
           <option value="">Pick a brother</option>
@@ -76,42 +42,34 @@ export function BrotherPoints({
           ))}
         </select>
       </label>
-      {error && (
-        <p role="alert" className="mt-2 text-[15px] text-red-700 dark:text-red-300">
-          {error}
-        </p>
-      )}
-      {memberId && loading && !data && (
-        <p className="mt-3 flex items-center gap-2 text-muted">
-          <Spinner className="h-5 w-5" /> Loading…
-        </p>
-      )}
-      {memberId && data && (
-        <div className={`${card} mt-3 ${loading ? "opacity-60" : ""}`}>
-          <p className="font-bold">
-            {name}: {data.total} of {GOAL}
-          </p>
-          {data.entries.length === 0 ? (
-            <p className="mt-1 text-muted">No points yet this quarter.</p>
-          ) : (
-            <ul className="mt-1 divide-y divide-line">
-              {data.entries.map((e) => (
-                <EntryItem
-                  key={e.id}
-                  title={e.note || requirement(e.category).label}
-                  detail={`${requirement(e.category).label} · ${SOURCE[e.source]} · ${timeAgo(new Date(e.at), new Date())}`}
-                  points={e.points}
-                  label={`Remove ${e.points} ${requirement(e.category).label} points (${e.note ?? SOURCE[e.source]})`}
-                  onRemove={async () => {
-                    const r = await removePoints(e.id);
-                    if (r.ok) load(memberId);
-                    else setError(r.error);
-                  }}
-                />
-              ))}
-            </ul>
-          )}
-        </div>
+    </section>
+  );
+}
+
+/** Board, on a brother's points: every entry, where it came from, and Remove. */
+export function BrotherHistory({ items, now, name }: { items: HistoryItem[]; now: string; name: string }) {
+  const at = new Date(now);
+  return (
+    <section className="mt-6">
+      <h2 className={sectionTitle}>{name}&apos;s points</h2>
+      {items.length === 0 ? (
+        <p className="mt-2 text-muted">No points this quarter.</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-line">
+          {items.map((e) => {
+            const label = requirement(e.category).label;
+            return (
+              <EntryItem
+                key={e.id}
+                title={e.note || label}
+                detail={[label, e.source && SOURCE[e.source], timeAgo(new Date(e.at), at)].filter(Boolean).join(" · ")}
+                points={e.points}
+                label={`Remove ${e.points} ${label} points (${e.note ?? label})`}
+                onRemove={() => removePoints(e.id)}
+              />
+            );
+          })}
+        </ul>
       )}
     </section>
   );

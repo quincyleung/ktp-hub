@@ -8,7 +8,17 @@ import { memberType } from "./roles";
 import { db } from "./supabase";
 import { dayKey } from "./time";
 
-export type HistoryItem = { id: string; category: Category; points: number; note: string | null; at: string };
+/** Where an entry came from: a check-in, the sheet import, dues marked paid, or added by the board. */
+export type Source = "checkin" | "sheet" | "dues" | "board";
+
+export type HistoryItem = {
+  id: string;
+  category: Category;
+  points: number;
+  note: string | null;
+  at: string;
+  source?: Source;
+};
 
 export type Standings = {
   mine: Tally | null; // null for someone not on the roster
@@ -37,6 +47,7 @@ type PointRow = {
   note: string | null;
   created_at: string;
   checkin_id?: string | null;
+  created_by?: string | null;
 };
 
 export async function currentQuarter(): Promise<string> {
@@ -58,7 +69,7 @@ export async function getStandings(quarter: string, memberId: string | null): Pr
   const [points, members] = await Promise.all([
     db()
       .from("points")
-      .select("id, member_id, category, points, note, created_at")
+      .select("id, member_id, category, points, note, created_at, checkin_id, created_by")
       .eq("quarter", quarter)
       .order("created_at", { ascending: false })
       .limit(10000),
@@ -99,6 +110,8 @@ const toHistory = (r: PointRow): HistoryItem => ({
   points: r.points,
   note: r.note,
   at: r.created_at,
+  // The sheet import is the only thing with no one behind it.
+  source: r.checkin_id ? "checkin" : !r.created_by ? "sheet" : r.category === "dues" ? "dues" : "board",
 });
 
 /** One member's total for a quarter (shown right after they check in). */

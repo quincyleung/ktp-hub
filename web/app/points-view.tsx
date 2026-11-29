@@ -11,7 +11,15 @@ import { card, sectionTitle } from "./ui";
 // top 10, and every check-in or entry that added up to it.
 
 /** Arrows to step between quarters, when there's more than one. */
-export function QuarterSwitcher({ quarter, quarters }: { quarter: string; quarters: string[] }) {
+export function QuarterSwitcher({
+  quarter,
+  quarters,
+  base = "/points",
+}: {
+  quarter: string;
+  quarters: string[];
+  base?: string; // a brother's points page steps through their quarters
+}) {
   const i = quarters.indexOf(quarter);
   const prev = i > 0 ? quarters[i - 1] : null;
   const next = i >= 0 && i < quarters.length - 1 ? quarters[i + 1] : null;
@@ -20,7 +28,7 @@ export function QuarterSwitcher({ quarter, quarters }: { quarter: string; quarte
   return (
     <div className="flex items-center">
       {prev ? (
-        <Link href={`/points?q=${prev}`} aria-label={`Back to ${quarterLabel(prev)}`} className={arrow}>
+        <Link href={`${base}?q=${prev}`} aria-label={`Back to ${quarterLabel(prev)}`} className={arrow}>
           <ChevronLeft className="h-5 w-5" />
         </Link>
       ) : (
@@ -30,7 +38,7 @@ export function QuarterSwitcher({ quarter, quarters }: { quarter: string; quarte
       )}
       <span className="text-[15px] font-semibold">{quarterLabel(quarter)}</span>
       {next ? (
-        <Link href={`/points?q=${next}`} aria-label={`On to ${quarterLabel(next)}`} className={arrow}>
+        <Link href={`${base}?q=${next}`} aria-label={`On to ${quarterLabel(next)}`} className={arrow}>
           <ChevronRight className="h-5 w-5" />
         </Link>
       ) : (
@@ -45,11 +53,11 @@ export function QuarterSwitcher({ quarter, quarters }: { quarter: string; quarte
 const RADIUS = 42;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-/** The big ring: points so far out of 100. */
-export function Summary({ tally, isCurrent }: { tally: Tally; isCurrent: boolean }) {
+/** The big ring: points so far out of 100. `name`: someone else's (the board looking). */
+export function Summary({ tally, isCurrent, name }: { tally: Tally; isCurrent: boolean; name?: string }) {
   const filled = Math.min(tally.total, GOAL) / GOAL;
   return (
-    <section className={`${card} mt-4 flex items-center gap-5`} aria-label="Your points">
+    <section className={`${card} mt-4 flex items-center gap-5`} aria-label={name ? `${name}'s points` : "Your points"}>
       <div className="relative h-32 w-32 shrink-0">
         <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
           <circle cx="50" cy="50" r={RADIUS} fill="none" strokeWidth="9" className="stroke-line" />
@@ -71,7 +79,7 @@ export function Summary({ tally, isCurrent }: { tally: Tally; isCurrent: boolean
       </div>
       <div className="min-w-0">
         <p className="text-xl font-bold leading-tight tracking-tight">
-          {tally.toGo === 0 ? "You hit 100" : `${tally.toGo} to go`}
+          {tally.toGo === 0 ? `${name ?? "You"} hit 100` : `${tally.toGo} to go`}
         </p>
         <p className="mt-1 text-[15px] text-muted">
           {isCurrent ? `${GOAL} points needed this quarter` : `${GOAL} points were needed`}
@@ -129,7 +137,7 @@ export function Requirements({ tally }: { tally: Tally }) {
   );
 }
 
-function LeaderItem({ row, me, manage }: { row: LeaderRow; me: boolean; manage: boolean }) {
+function LeaderItem({ row, me, href }: { row: LeaderRow; me: boolean; href: string | null }) {
   const content = (
     <>
       <span
@@ -148,9 +156,9 @@ function LeaderItem({ row, me, manage }: { row: LeaderRow; me: boolean; manage: 
   const look = `flex items-center gap-3 rounded-xl px-2 py-2 ${me ? "bg-accent/10" : ""}`;
   return (
     <li>
-      {manage ? (
-        // The board: tap a name to see (and fix) what adds up to it.
-        <Link href={`/points/manage?brother=${row.id}`} className={`${look} transition active:opacity-70`}>
+      {href ? (
+        // The board: tap a name to open that brother's points.
+        <Link href={href} className={`${look} transition active:opacity-70`}>
           {content}
           <ChevronRight className="-ml-1 h-4 w-4 shrink-0 text-muted" />
         </Link>
@@ -165,13 +173,15 @@ function LeaderItem({ row, me, manage }: { row: LeaderRow; me: boolean; manage: 
 export function Leaderboard({
   leaders,
   myRank,
-  manage = false,
+  linkQuarter = null,
 }: {
   leaders: LeaderRow[];
   myRank: LeaderRow | null;
-  manage?: boolean; // the board, this quarter: names open that brother's points
+  linkQuarter?: string | null; // the board: names open that brother's points for this quarter
 }) {
   const inTop = myRank && leaders.some((l) => l.id === myRank.id);
+  const hrefFor = (row: LeaderRow) =>
+    linkQuarter && row.id !== myRank?.id ? `/points/${row.id}?q=${linkQuarter}` : null;
   return (
     <section className="mt-6">
       <h2 className={sectionTitle}>Leaderboard</h2>
@@ -180,14 +190,14 @@ export function Leaderboard({
       ) : (
         <ol className={`${card} mt-3 space-y-0.5 p-2`}>
           {leaders.map((row) => (
-            <LeaderItem key={row.id} row={row} me={row.id === myRank?.id} manage={manage} />
+            <LeaderItem key={row.id} row={row} me={row.id === myRank?.id} href={hrefFor(row)} />
           ))}
           {myRank && !inTop && (
             <>
               <li aria-hidden="true" className="py-0.5 text-center text-muted">
                 ⋯
               </li>
-              <LeaderItem row={myRank} me manage={manage} />
+              <LeaderItem row={myRank} me href={null} />
             </>
           )}
         </ol>
