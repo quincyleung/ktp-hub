@@ -6,7 +6,7 @@ import { card } from "./ui";
 
 // Board only, on a brother's points: inactive this quarter takes them off the
 // leaderboard, and the 100-point requirement doesn't apply to them.
-export default function InactiveToggle({ memberId, name, inactive }: { memberId: string; name: string; inactive: boolean }) {
+export default function InactiveToggle({ memberId, inactive }: { memberId: string; inactive: boolean }) {
   const [on, setOn] = useState(inactive);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -25,12 +25,7 @@ export default function InactiveToggle({ memberId, name, inactive }: { memberId:
   return (
     <div className={`${card} mt-6`}>
       <div className="flex items-center gap-3">
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold">Inactive this quarter</span>
-          <span className="block text-[15px] text-muted">
-            {name} won&apos;t be on the leaderboard, and 100 points isn&apos;t required.
-          </span>
-        </span>
+        <span className="min-w-0 flex-1 font-semibold">Inactive this quarter</span>
         <button
           type="button"
           role="switch"

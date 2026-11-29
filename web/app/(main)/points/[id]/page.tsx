@@ -8,6 +8,7 @@ import { db } from "@/lib/supabase";
 import { getViewer } from "@/lib/viewer";
 import Avatar from "../../../avatar";
 import BackButton from "../../../back-button";
+import InactivePill from "../../../inactive-pill";
 import InactiveToggle from "../../../inactive-toggle";
 import { BrotherHistory } from "../../../points-manage";
 import { QuarterSwitcher, Requirements, Summary } from "../../../points-view";
@@ -54,7 +55,10 @@ async function BrotherContent({ params, searchParams }: Pick<PageProps<"/points/
       <div className="flex items-center gap-3">
         <Avatar name={name} imageUrl={(member.image_url as string | null) ?? null} size={56} />
         <div className="min-w-0">
-          <h1 className={`${pageTitle} truncate`}>{name}</h1>
+          <div className="flex items-center gap-2">
+            <h1 className={`${pageTitle} truncate`}>{name}</h1>
+            {s.inactive && <InactivePill />}
+          </div>
           <QuarterSwitcher quarter={quarter} quarters={quarters} base={`/points/${id}`} />
         </div>
       </div>
@@ -63,21 +67,15 @@ async function BrotherContent({ params, searchParams }: Pick<PageProps<"/points/
           Points couldn&apos;t load. Close and reopen the app to try again.
         </p>
       )}
-      {s.inactive && (
-        <p className="mt-4 rounded-lg bg-accent/10 px-3 py-2 text-[15px] text-accent">
-          {first} {isCurrent ? "is" : "was"} inactive {isCurrent ? "this" : "that"} quarter, so 100 points isn&apos;t
-          required and they&apos;re not on the leaderboard.
-        </p>
-      )}
       {s.mine && (
         <>
-          <Summary tally={s.mine} isCurrent={isCurrent} name={first} />
+          <Summary tally={s.mine} isCurrent={isCurrent} name={first} inactive={s.inactive} />
           {s.myRank && (
             <p className="mt-2 text-[15px] text-muted">
               #{s.myRank.rank} on the leaderboard {isCurrent ? "this quarter" : "that quarter"}
             </p>
           )}
-          <Requirements tally={s.mine} />
+          {!s.inactive && <Requirements tally={s.mine} />}
         </>
       )}
       <BrotherHistory items={s.history} now={now.toISOString()} name={first} />
@@ -86,7 +84,7 @@ async function BrotherContent({ params, searchParams }: Pick<PageProps<"/points/
           <Link href={`/points/manage?add=${id}`} className={secondaryButton}>
             Add points or dues for {first}
           </Link>
-          <InactiveToggle memberId={id} name={first} inactive={s.inactive} />
+          <InactiveToggle memberId={id} inactive={s.inactive} />
         </>
       )}
     </>

@@ -54,44 +54,67 @@ const RADIUS = 42;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 /** The big ring: points so far out of 100. `name`: someone else's (the board looking). */
-export function Summary({ tally, isCurrent, name }: { tally: Tally; isCurrent: boolean; name?: string }) {
-  const filled = Math.min(tally.total, GOAL) / GOAL;
+// `inactive`: no requirements that quarter (dues included), so no goal or dues status.
+export function Summary({
+  tally,
+  isCurrent,
+  name,
+  inactive = false,
+}: {
+  tally: Tally;
+  isCurrent: boolean;
+  name?: string;
+  inactive?: boolean;
+}) {
+  const filled = inactive ? 0 : Math.min(tally.total, GOAL) / GOAL;
   return (
     <section className={`${card} mt-4 flex items-center gap-5`} aria-label={name ? `${name}'s points` : "Your points"}>
       <div className="relative h-32 w-32 shrink-0">
         <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
           <circle cx="50" cy="50" r={RADIUS} fill="none" strokeWidth="9" className="stroke-line" />
-          <circle
-            cx="50"
-            cy="50"
-            r={RADIUS}
-            fill="none"
-            strokeWidth="9"
-            strokeLinecap="round"
-            strokeDasharray={`${filled * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
-            className="stroke-accent transition-[stroke-dasharray] duration-700"
-          />
+          {/* At 0, the round end would still draw a dot. */}
+          {filled > 0 && (
+            <circle
+              cx="50"
+              cy="50"
+              r={RADIUS}
+              fill="none"
+              strokeWidth="9"
+              strokeLinecap="round"
+              strokeDasharray={`${filled * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
+              className="stroke-accent transition-[stroke-dasharray] duration-700"
+            />
+          )}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-[34px] font-extrabold leading-none tracking-tight">{tally.total}</span>
-          <span className="mt-1 text-[13px] font-semibold text-muted">of {GOAL}</span>
+          <span className="mt-1 text-[13px] font-semibold text-muted">{inactive ? "points" : `of ${GOAL}`}</span>
         </div>
       </div>
-      <div className="min-w-0">
-        <p className="text-xl font-bold leading-tight tracking-tight">
-          {tally.toGo === 0 ? `${name ?? "You"} hit 100` : `${tally.toGo} to go`}
-        </p>
-        <p className="mt-1 text-[15px] text-muted">
-          {isCurrent ? `${GOAL} points needed this quarter` : `${GOAL} points were needed`}
-        </p>
-        <p
-          className={`mt-3 inline-flex rounded-full px-2.5 py-0.5 text-sm font-bold ${
-            tally.duesPaid ? "bg-accent/10 text-accent" : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
-          }`}
-        >
-          {tally.duesPaid ? "Dues paid" : "Dues not paid yet"}
-        </p>
-      </div>
+      {inactive ? (
+        <div className="min-w-0">
+          <p className="text-xl font-bold leading-tight tracking-tight">
+            Inactive {isCurrent ? "this" : "that"} quarter
+          </p>
+          <p className="mt-1 text-[15px] text-muted">No requirements.</p>
+        </div>
+      ) : (
+        <div className="min-w-0">
+          <p className="text-xl font-bold leading-tight tracking-tight">
+            {tally.toGo === 0 ? `${name ?? "You"} hit 100` : `${tally.toGo} to go`}
+          </p>
+          <p className="mt-1 text-[15px] text-muted">
+            {isCurrent ? `${GOAL} points needed this quarter` : `${GOAL} points were needed`}
+          </p>
+          <p
+            className={`mt-3 inline-flex rounded-full px-2.5 py-0.5 text-sm font-bold ${
+              tally.duesPaid ? "bg-accent/10 text-accent" : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+            }`}
+          >
+            {tally.duesPaid ? "Dues paid" : "Dues not paid yet"}
+          </p>
+        </div>
+      )}
     </section>
   );
 }

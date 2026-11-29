@@ -7,6 +7,7 @@ import type { BoardEntry, BrotherRow, HistoryItem, Source } from "@/lib/points-d
 import { timeAgo } from "@/lib/time";
 import Avatar from "./avatar";
 import { CheckIcon, ChevronRight, SearchIcon, XIcon } from "./icons";
+import InactivePill from "./inactive-pill";
 import { addPoints, removePoints } from "./points-actions";
 import { Spinner } from "./spinner";
 import { card, chip, field, primaryButton, sectionTitle } from "./ui";
@@ -164,7 +165,7 @@ function BrotherRows({ people, myId }: { people: BrotherRow[]; myId: string | nu
   return (
     <ul className="mt-2 divide-y divide-line">
       {people.map((p) => {
-        const met = p.total >= GOAL;
+        const met = !p.inactive && p.total >= GOAL;
         return (
           <li key={p.id}>
             <Link
@@ -177,18 +178,22 @@ function BrotherRows({ people, myId }: { people: BrotherRow[]; myId: string | nu
                   {p.name}
                   {p.id === myId && <span className="font-normal text-muted"> (you)</span>}
                 </span>
-                <span
-                  className={`block text-sm ${p.paid || p.inactive ? "text-muted" : "text-red-700 dark:text-red-300"}`}
-                >
-                  {p.inactive ? "Inactive" : p.paid ? "Dues paid" : "Dues not paid"}
-                </span>
+                {p.inactive ? (
+                  <span className="mt-0.5 block">
+                    <InactivePill />
+                  </span>
+                ) : (
+                  <span className={`block text-sm ${p.paid ? "text-muted" : "text-red-700 dark:text-red-300"}`}>
+                    {p.paid ? "Dues paid" : "Dues not paid"}
+                  </span>
+                )}
               </span>
               <span className="shrink-0 text-right">
                 <span className={`block font-bold tabular-nums ${met ? "text-accent" : ""}`}>
                   {met && <CheckIcon className="mr-1 inline h-4 w-4 [stroke-width:3]" />}
                   {p.total}
                 </span>
-                <span className="block text-xs text-muted">of {GOAL}</span>
+                <span className="block text-xs text-muted">{p.inactive ? "points" : `of ${GOAL}`}</span>
               </span>
               <ChevronRight className="h-5 w-5 shrink-0 text-muted" />
             </Link>
