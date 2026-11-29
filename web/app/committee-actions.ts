@@ -76,6 +76,33 @@ export async function removeCommittee(id: string): Promise<Result> {
   return { ok: true };
 }
 
+/**
+ * Board: makes a brother one of a committee's leads (or not). Leads can send
+ * announcements to their committee and add its meetings to the calendar. A
+ * new lead also gets the committee lead role, so they can run check-ins.
+ */
+export async function setLeadOf(committeeId: string, memberId: string, lead: boolean): Promise<Result> {
+  const viewer = await boardOnly();
+  if (!viewer) return fail("Only the board can pick leads.");
+  if (![committeeId, memberId].every((id) => typeof id === "string" && UUID.test(id)) || typeof lead !== "boolean") {
+    return fail("That didn't look right.");
+  }
+  const leads = db().from("committee_leads");
+  const { error } = lead
+    ? await leads.upsert({ committee_id: committeeId, member_id: memberId }, { onConflict: "committee_id,member_id", ignoreDuplicates: true })
+    : await leads.delete().eq("committee_id", committeeId).eq("member_id", memberId);
+  if (error) {
+    console.error("setLeadOf failed:", error.message);
+    return fail("That didn't save. Try again.");
+  }
+  if (lead) {
+    const { error: roleError } = await db().from("members").update({ role: "lead" }).eq("id", memberId).eq("role", "member");
+    if (roleError) console.error("Making them a committee lead failed:", roleError.message);
+  }
+  refresh();
+  return { ok: true };
+}
+
 /** Joins (true) or leaves (false) a committee this quarter. */
 export async function joinCommittee(id: string, join: boolean): Promise<Result> {
   const viewer = await getViewer();
@@ -99,7 +126,7 @@ export async function joinCommittee(id: string, join: boolean): Promise<Result> 
     .maybeSingle();
   if (!committee) return fail("That committee isn't running this quarter.");
   const { error } = await members.upsert(
-    { committee_id: id, user_id: viewer.userId, member_id: viewer.memberId },
+    { committee_id: id, user_id: viewer.userId, member_id: viewer.memberId, email: viewer.email },
     { onConflict: "committee_id,user_id", ignoreDuplicates: true },
   );
   if (error) {

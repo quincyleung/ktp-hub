@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { audienceOptions } from "@/lib/audience";
 import { getViewer } from "@/lib/viewer";
 import BackButton from "../../back-button";
 import PostForm from "../../post-form";
@@ -8,7 +9,8 @@ import { PageSuspense } from "../../spinner";
 
 export const metadata: Metadata = { title: "New announcement · KTP Hub" };
 
-// Board only: the + button next to Announcements on Home opens this.
+// The + button next to Announcements on Home opens this. The board can post to
+// anyone; committee leads only to the committees they lead.
 export default function NewPostPage() {
   return (
     <PageSuspense>
@@ -22,8 +24,14 @@ export default function NewPostPage() {
 async function NewPost() {
   const viewer = await getViewer();
   if (!viewer) redirect("/");
-  if (viewer.role !== "board") {
-    return <p className="mt-4">Only board members can post.</p>;
+  const audiences = await audienceOptions(viewer);
+  if (audiences.length === 0) {
+    return (
+      <p className="mt-4">
+        Only the board and committee leads can post. Leads: ask the board to add you as your committee&apos;s lead on
+        the Committees page.
+      </p>
+    );
   }
-  return <PostForm />;
+  return <PostForm audiences={audiences} />;
 }

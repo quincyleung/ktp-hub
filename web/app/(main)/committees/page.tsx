@@ -5,7 +5,9 @@ import { notOver } from "@/lib/calendar-feed";
 import { getGoogleEvents } from "@/lib/gcal";
 import { quarterLabel, quarterOf } from "@/lib/quarters";
 import { committeeCore, withoutCommittee } from "@/lib/rsvp";
+import { memberType } from "@/lib/roles";
 import { committeeOf, getCommittees } from "@/lib/rsvp-data";
+import { db } from "@/lib/supabase";
 import { clockTime, dayLabel } from "@/lib/time";
 import { getViewer } from "@/lib/viewer";
 import BackButton from "../../back-button";
@@ -32,10 +34,20 @@ export default function CommitteesPage() {
 async function CommitteesContent() {
   const viewer = await getViewer();
   if (!viewer) redirect("/");
-  const [{ committees, failed }, events] = await Promise.all([getCommittees(viewer), getGoogleEvents()]);
+  const isBoard = viewer.role === "board";
+  const [{ committees, failed }, events, roster] = await Promise.all([
+    getCommittees(viewer),
+    getGoogleEvents(),
+    // The board picks leads from the roster (not alumni).
+    isBoard
+      ? db().from("members").select("id, name, role, status").order("name")
+      : Promise.resolve({ data: [] as { id: string; name: string; role: string; status: string | null }[] }),
+  ]);
+  const people = (roster.data ?? [])
+    .filter((m) => memberType(m.role as string, m.status as string | null) !== "alumni")
+    .map((m) => ({ id: m.id as string, name: m.name as string }));
   const now = new Date(); // getCommittees waited for the request, so the time is real
   const quarter = quarterOf(now);
-  const isBoard = viewer.role === "board";
   const isGuest = viewer.role === "guest";
 
   // Each committee's next meeting on the calendar.
@@ -87,6 +99,7 @@ async function CommitteesContent() {
                     <h2 className="text-lg font-bold leading-snug">{c.name}</h2>
                     <p className="text-[15px] text-muted">
                       {c.count} {c.count === 1 ? "member" : "members"}
+                      {c.leads.length > 0 && <> · Led by {c.leads.map((l) => l.name.split(" ")[0]).join(" & ")}</>}
                     </p>
                   </div>
                   <JoinButton id={c.id} name={c.name} joined={c.mine} />
@@ -104,7 +117,9 @@ async function CommitteesContent() {
                   </p>
                 )}
                 {c.members.length > 0 && <PeopleStack title={`See who's on it (${c.members.length})`} people={c.members} />}
-                {isBoard && <CommitteeEditor id={c.id} name={c.name} aliases={c.aliases} />}
+                {isBoard && (
+                  <CommitteeEditor id={c.id} name={c.name} aliases={c.aliases} leads={c.leads} people={people} />
+                )}
               </li>
             );
           })}

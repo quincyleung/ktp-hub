@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { getExtras, NO_EXTRAS, type Extras } from "@/lib/post-extras";
-import { getHomeFeed, type Post } from "@/lib/posts";
+import { getScope } from "@/lib/audience";
+import { getHomeFeed, groupLabel, type Post } from "@/lib/posts";
 import { withRsvps } from "@/lib/rsvp-data";
 import type { Viewer } from "@/lib/viewer";
 import { timeAgo } from "@/lib/time";
 import EventCard from "./event-card";
+import GroupTag from "./group-tag";
 import { ChevronRight, LinkIcon, MegaphoneIcon, PaperclipIcon, PhotoIcon, PlusIcon, PollIcon } from "./icons";
 import { sectionTitle, tappable } from "./ui";
 
@@ -44,6 +46,7 @@ function AnnouncementCard({ post, extras, now }: { post: Post; extras: Extras; n
         <MegaphoneIcon className="h-5 w-5" />
       </span>
       <div className="min-w-0 flex-1">
+        <GroupTag label={groupLabel(post)} className="mb-1" />
         <h3 className="font-semibold leading-snug">{post.title}</h3>
         {post.body && <p className="mt-1 line-clamp-3 whitespace-pre-line break-words">{post.body}</p>}
         <Attached extras={extras} />
@@ -77,8 +80,10 @@ function AddButton({ href, label }: { href: string; label: string }) {
 // Home: announcements first, then the next few events (from the chapter's
 // Google Calendar). Board members get a + button to post an announcement.
 export default async function HomeFeed({ viewer }: { viewer: Viewer }) {
-  const isBoard = viewer.role === "board";
-  const feed = await getHomeFeed();
+  const scope = await getScope(viewer);
+  // The board posts to anyone; committee leads to the committees they lead.
+  const canPost = scope.board || scope.leads.length > 0;
+  const feed = await getHomeFeed(scope);
   const { now, announcements, failed } = feed;
   const [extras, upcoming] = await Promise.all([
     getExtras(announcements, viewer.userId, { fileLinks: false }),
@@ -101,7 +106,7 @@ export default async function HomeFeed({ viewer }: { viewer: Viewer }) {
           <h2 id="announcements-heading" className={sectionTitle}>
             Announcements
           </h2>
-          {isBoard && <AddButton href="/new" label="Post an announcement" />}
+          {canPost && <AddButton href="/new" label="Post an announcement" />}
         </div>
         {announcements.length === 0 ? (
           <p className="mt-2 text-muted">No announcements yet.</p>

@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getExtras, NO_EXTRAS, type Extras } from "@/lib/post-extras";
-import { getReminders, getUpdates, type Reminder, type Update } from "@/lib/posts";
+import { getScope } from "@/lib/audience";
+import { getReminders, groupLabel, getUpdates, type Reminder, type Update } from "@/lib/posts";
 import { BADGE } from "@/lib/roles";
 import { fullDateTime, timeAgo, timeUntil } from "@/lib/time";
 import { getViewer } from "@/lib/viewer";
 import Avatar from "../../avatar";
+import GroupTag from "../../group-tag";
 import { MarkNotificationsSeen } from "../../bell";
 import { ChevronRight, ClockIcon, SettingsIcon } from "../../icons";
 import LikeButton from "../../like-button";
@@ -76,6 +78,7 @@ function UpdateCard({
         <div className="flex items-center gap-3">{who}</div>
       )}
       <Link href={`/posts/${update.id}`} className="mt-3 block">
+        <GroupTag label={groupLabel(update)} className="mb-1" />
         <h2 className="text-lg font-bold leading-snug tracking-tight">{update.title}</h2>
         {start && (
           <p className="text-[15px] font-semibold text-accent">
@@ -131,7 +134,7 @@ function ReminderCard({ reminder, now }: { reminder: Reminder; now: Date }) {
 async function NotificationsContent() {
   const viewer = await getViewer();
   if (!viewer) redirect("/");
-  const [{ now, updates, failed }, { reminders }] = await Promise.all([getUpdates(viewer.userId), getReminders()]);
+  const [{ now, updates, failed }, { reminders }] = await Promise.all([getUpdates(viewer.userId, await getScope(viewer)), getReminders()]);
   const extras = await getExtras(updates, viewer.userId);
 
   // One feed, newest first: board posts and event reminders together.

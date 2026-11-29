@@ -65,8 +65,13 @@ const removeButton =
 // The board's form for a new announcement (the + button on Home), with
 // photos, files, links and a poll if they want. Events go on the chapter's
 // Google Calendar instead.
-export default function PostForm() {
+// `audiences`: who this person can send to. The board: everyone, the board,
+// committee leads, or a committee. A committee lead: their committees only.
+export default function PostForm({ audiences }: { audiences: { value: string; label: string }[] }) {
   const router = useRouter();
+  const [sendTo, setSendTo] = useState(audiences[0]?.value ?? "chapter");
+  const toLabel = audiences.find((a) => a.value === sendTo)?.label ?? "Everyone";
+  const toEveryone = sendTo === "chapter";
   const [result, setResult] = useState<PostResult | null>(null);
   const [pending, startTransition] = useTransition();
   const [uploads, setUploads] = useState<Upload[]>([]);
@@ -210,6 +215,29 @@ export default function PostForm() {
       <p className="text-[15px] text-muted">
         Adding an event? Put it on the chapter&apos;s Google Calendar. It shows up in the app on its own.
       </p>
+
+      {audiences.length > 1 ? (
+        <label className="block">
+          <span className="font-semibold">Send to</span>
+          <select name="audience" value={sendTo} onChange={(e) => setSendTo(e.target.value)} className={`mt-1 ${field}`}>
+            {audiences.map((a) => (
+              <option key={a.value} value={a.value}>
+                {a.label}
+              </option>
+            ))}
+          </select>
+          {!toEveryone && (
+            <span className="mt-1 block text-sm text-muted">
+              Only {toLabel} will see it, plus the board. Everyone else won&apos;t.
+            </span>
+          )}
+        </label>
+      ) : (
+        <p className="text-[15px]">
+          <input type="hidden" name="audience" value={sendTo} />
+          <span className="font-semibold">Send to:</span> {toLabel}. Only they and the board will see it.
+        </p>
+      )}
 
       <label className="block">
         <span className="font-semibold">Title</span>
@@ -421,10 +449,10 @@ export default function PostForm() {
       <label className="flex items-start gap-3">
         <input name="notify" type="checkbox" defaultChecked className="mt-1 h-5 w-5 shrink-0 accent-navy" />
         <span>
-          <span className="font-semibold">Notify everyone</span>
+          <span className="font-semibold">{toEveryone ? "Notify everyone" : `Notify ${toLabel}`}</span>
           <span className="block text-[15px] text-muted">
-            Sends a notification to every member&apos;s phone. Uncheck for small updates; the post
-            still shows in the app.
+            {toEveryone ? "Sends a notification to every member's phone." : `Sends a notification to ${toLabel} only.`}{" "}
+            Uncheck for small updates; the post still shows in the app.
           </span>
         </span>
       </label>

@@ -16,16 +16,31 @@ import {
   type Upload,
   type UploadKind,
 } from "@/lib/attachments";
+import { audienceEmails, audienceOptions, canSee, getScope, type Audience } from "@/lib/audience";
 import { BUCKET } from "@/lib/post-extras";
 import { notifyChapter, UUID } from "@/lib/posts";
 import { db } from "@/lib/supabase";
-import { getViewer } from "@/lib/viewer";
+import { getViewer, type Viewer } from "@/lib/viewer";
 
 export type PostResult = { ok: true; message: string } | { ok: false; error: string };
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 
 const folderFor = (userId: string) => `uploads/${userId.replace(/[^\w-]/g, "")}/`;
+
+/** The board, and committee leads who lead a committee, can post. */
+async function poster(): Promise<Viewer | null> {
+  const viewer = await getViewer();
+  if (!viewer || viewer.role === "guest") return null;
+  const scope = await getScope(viewer);
+  return scope.board || scope.leads.length > 0 ? viewer : null;
+}
+
+/** Can the person looking see this post? For likes and votes. */
+async function seesPost(viewer: Viewer, postId: string): Promise<boolean> {
+  const { data } = await db().from("posts").select("audience, committee_id, author_email").eq("id", postId).maybeSingle();
+  return !!data && canSee(data, await getScope(viewer));
+}
 
 // ---------------------------------------------------------------------------
 // Uploading photos and files (board, while writing a post)
@@ -40,8 +55,8 @@ export type UploadTicket = { path: string; url: string };
 export async function prepareUploads(
   items: { kind: UploadKind; name: string; size: number; type: string }[],
 ): Promise<{ ok: true; tickets: UploadTicket[] } | { ok: false; error: string }> {
-  const viewer = await getViewer();
-  if (!viewer || viewer.role !== "board") return { ok: false, error: "Only board members can post." };
+  const viewer = await poster();
+  if (!viewer) return { ok: false, error: "Only the board and committee leads can post." };
   if (!Array.isArray(items) || items.length === 0 || items.length > MAX_PHOTOS + MAX_FILES) {
     return { ok: false, error: "That's too many files at once." };
   }
@@ -70,8 +85,8 @@ export async function prepareUploads(
 
 /** Board only: deletes photos or files they uploaded but took off the post before posting. */
 export async function discardUploads(paths: string[]): Promise<{ ok: boolean }> {
-  const viewer = await getViewer();
-  if (!viewer || viewer.role !== "board" || !Array.isArray(paths)) return { ok: false };
+  const viewer = await poster();
+  if (!viewer || !Array.isArray(paths)) return { ok: false };
   const folder = folderFor(viewer.userId);
   const mine = paths.filter((p) => typeof p === "string" && p.startsWith(folder) && !p.includes("..")).slice(0, 20);
   if (mine.length === 0) return { ok: true };
@@ -132,12 +147,21 @@ function readExtras(form: FormData): Extras | string {
 // Events aren't posted here: the board adds them to the chapter's Google
 // Calendar, and the app shows them from there.
 export async function createPost(form: FormData): Promise<PostResult> {
-  const viewer = await getViewer();
-  if (!viewer || viewer.role !== "board") return { ok: false, error: "Only board members can post." };
+  const viewer = await poster();
+  if (!viewer) return { ok: false, error: "Only the board and committee leads can post." };
 
   const title = text(form, "title");
   const body = text(form, "body");
   const notify = form.get("notify") === "on";
+
+  // Who it's for: only a choice the form offered this person (leads: their committees).
+  const sendTo = text(form, "audience") || "chapter";
+  const options = await audienceOptions(viewer);
+  const picked = options.find((o) => o.value === sendTo);
+  if (!picked) return { ok: false, error: "Pick who it's for." };
+  const [audience, committeeId] = sendTo.startsWith("committee:")
+    ? (["committee", sendTo.slice("committee:".length)] as const)
+    : ([sendTo as Audience, null] as const);
 
   if (!title) return { ok: false, error: "Add a title." };
   if (title.length > 120) return { ok: false, error: "Keep the title under 120 characters." };
@@ -172,7 +196,8 @@ export async function createPost(form: FormData): Promise<PostResult> {
   const { data, error } = await db()
     .from("posts")
     .insert({
-      audience: "chapter",
+      audience,
+      committee_id: committeeId,
       kind: "announcement",
       title,
       body: body || null,
@@ -208,18 +233,22 @@ export async function createPost(form: FormData): Promise<PostResult> {
   let message = "Posted without a notification.";
   if (notify) {
     const url = `/posts/${data.id}`;
+    const from = audience === "committee" ? `for ${picked.label}` : "from the board";
     const fallback = extras.poll.length
-      ? "Vote in the board's poll"
+      ? "Vote in the new poll"
       : attachments.some((a) => a.kind === "photo")
-        ? "New photos from the board"
-        : "New announcement from the board";
+        ? `New photos ${from}`
+        : `New announcement ${from}`;
     const payload = { title, body: body ? (body.length > 140 ? `${body.slice(0, 139)}…` : body) : fallback, url };
     try {
-      const { people, failed } = await notifyChapter(payload);
+      // A group's announcement only goes to that group's phones.
+      const only = audience === "chapter" ? undefined : await audienceEmails(audience, committeeId);
+      const { people, failed } = await notifyChapter(payload, "announcement", new Set(), only);
+      const to = audience === "chapter" ? "" : ` to ${picked.label}`;
       message =
         people === 0
-          ? "Posted. Nobody has notifications on yet, so no one was notified."
-          : `Posted and sent to ${people} ${people === 1 ? "person" : "people"}.`;
+          ? `Posted${to}. Nobody there has notifications on yet, so no one was notified.`
+          : `Posted${to} and sent to ${people} ${people === 1 ? "person" : "people"}.`;
       if (failed > 0) message += ` ${failed} ${failed === 1 ? "phone" : "phones"} didn't get it.`;
     } catch (err) {
       console.error("notifyChapter failed:", err);
@@ -231,14 +260,18 @@ export async function createPost(form: FormData): Promise<PostResult> {
   return { ok: true, message };
 }
 
-// Board only: removes a chapter post from the homepage, with its photos and files.
+// The board, or whoever posted it: removes a post, with its photos and files.
 export async function deletePost(id: string): Promise<PostResult> {
   const viewer = await getViewer();
-  if (!viewer || viewer.role !== "board") return { ok: false, error: "Only board members can delete posts." };
+  if (!viewer) return { ok: false, error: "Sign in first." };
   if (typeof id !== "string" || !UUID.test(id)) return { ok: false, error: "That post doesn't exist." };
+  const { data: post } = await db().from("posts").select("author_email, audience").eq("id", id).maybeSingle();
+  if (!post || post.audience === "demo") return { ok: false, error: "That post doesn't exist." };
+  const mine = (post.author_email as string | null)?.toLowerCase() === viewer.email;
+  if (viewer.role !== "board" && !mine) return { ok: false, error: "Only the board or whoever posted it can delete it." };
 
   const { data: files } = await db().from("post_attachments").select("path").eq("post_id", id);
-  const { error } = await db().from("posts").delete().eq("id", id).eq("audience", "chapter");
+  const { error } = await db().from("posts").delete().eq("id", id);
   if (error) {
     console.error("deletePost failed:", error.message);
     return { ok: false, error: "The post couldn't be deleted. Try again." };
@@ -256,6 +289,7 @@ export async function deletePost(id: string): Promise<PostResult> {
 export async function setLike(postId: string, like: boolean): Promise<{ ok: boolean }> {
   const viewer = await getViewer();
   if (!viewer || typeof postId !== "string" || !UUID.test(postId)) return { ok: false };
+  if (!(await seesPost(viewer, postId))) return { ok: false };
   const likes = db().from("post_likes");
   const { error } = like
     ? await likes.upsert({ post_id: postId, user_id: viewer.userId }, { ignoreDuplicates: true })
@@ -271,6 +305,7 @@ export async function setLike(postId: string, like: boolean): Promise<{ ok: bool
 export async function votePoll(postId: string, optionId: string | null): Promise<{ ok: boolean }> {
   const viewer = await getViewer();
   if (!viewer || typeof postId !== "string" || !UUID.test(postId)) return { ok: false };
+  if (!(await seesPost(viewer, postId))) return { ok: false };
   const votes = db().from("poll_votes");
   if (optionId === null) {
     const { error } = await votes.delete().eq("post_id", postId).eq("user_id", viewer.userId);

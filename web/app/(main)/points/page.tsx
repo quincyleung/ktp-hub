@@ -75,6 +75,12 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
           Points couldn&apos;t load. Close and reopen the app to try again.
         </p>
       )}
+      {s.inactive && (
+        <p className="mt-4 rounded-lg bg-accent/10 px-3 py-2 text-[15px] text-accent">
+          You&apos;re inactive {isCurrent ? "this" : "that"} quarter, so 100 points isn&apos;t required and you&apos;re
+          not on the leaderboard.
+        </p>
+      )}
       {s.mine && (
         <>
           <Summary tally={s.mine} isCurrent={isCurrent} />

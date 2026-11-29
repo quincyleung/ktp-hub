@@ -22,6 +22,7 @@ export type HistoryItem = {
 
 export type Standings = {
   mine: Tally | null; // null for someone not on the roster
+  inactive: boolean; // they're inactive this quarter: not ranked, and 100 points isn't required
   history: HistoryItem[];
   leaders: LeaderRow[]; // the top 10
   myRank: LeaderRow | null;
@@ -65,8 +66,15 @@ export async function getQuarters(): Promise<string[]> {
 }
 
 /** Everyone's totals for a quarter, the top 10, and one member's own points. */
+/** Who the board marked inactive for a quarter. */
+export async function getInactive(quarter: string): Promise<Set<string>> {
+  const { data, error } = await db().from("inactive_members").select("member_id").eq("quarter", quarter);
+  if (error) console.error("Loading inactive members failed:", error.message);
+  return new Set((data ?? []).map((r) => r.member_id as string));
+}
+
 export async function getStandings(quarter: string, memberId: string | null): Promise<Standings> {
-  const [points, members] = await Promise.all([
+  const [points, members, inactive] = await Promise.all([
     db()
       .from("points")
       .select("id, member_id, category, points, note, created_at, checkin_id, created_by")
@@ -74,6 +82,7 @@ export async function getStandings(quarter: string, memberId: string | null): Pr
       .order("created_at", { ascending: false })
       .limit(10000),
     db().from("members").select("id, name, image_url, role, status"),
+    getInactive(quarter),
   ]);
   if (points.error) console.error("Loading points failed:", points.error.message);
   if (members.error) console.error("Loading members failed:", members.error.message);
@@ -82,10 +91,10 @@ export async function getStandings(quarter: string, memberId: string | null): Pr
   const byMember = new Map<string, PointRow[]>();
   for (const r of rows) byMember.set(r.member_id, [...(byMember.get(r.member_id) ?? []), r]);
 
-  // Alumni aren't ranked.
+  // Alumni and brothers inactive this quarter aren't ranked.
   const ranked = rank(
     (members.data ?? [])
-      .filter((m) => memberType(m.role as string, m.status as string | null) !== "alumni")
+      .filter((m) => memberType(m.role as string, m.status as string | null) !== "alumni" && !inactive.has(m.id as string))
       .map((m) => ({
         id: m.id as string,
         name: m.name as string,
@@ -97,6 +106,7 @@ export async function getStandings(quarter: string, memberId: string | null): Pr
   const mine = memberId ? byMember.get(memberId) ?? [] : null;
   return {
     mine: mine ? tally(mine) : null,
+    inactive: !!memberId && inactive.has(memberId),
     history: (mine ?? []).filter((r) => isCategory(r.category)).map(toHistory),
     leaders: ranked.slice(0, 10),
     myRank: ranked.find((r) => r.id === memberId) ?? null,
@@ -158,13 +168,21 @@ export async function getTodaysEvents(): Promise<CalendarItem[]> {
   return events.filter((e) => !e.allDay && e.end && e.day === today && notOver(e, now));
 }
 
-export type BrotherRow = { id: string; name: string; imageUrl: string | null; total: number; paid: boolean };
+export type BrotherRow = {
+  id: string;
+  name: string;
+  imageUrl: string | null;
+  total: number;
+  paid: boolean;
+  inactive: boolean; // this quarter
+};
 
 /** Board: every brother (not alumni) A to Z, with this quarter's total and whether they've paid dues. */
 export async function getBrothers(quarter: string): Promise<{ people: BrotherRow[]; failed: boolean }> {
-  const [members, points] = await Promise.all([
+  const [members, points, inactive] = await Promise.all([
     db().from("members").select("id, name, image_url, role, status").order("name", { ascending: true }),
     db().from("points").select("member_id, category, points").eq("quarter", quarter).limit(10000),
+    getInactive(quarter),
   ]);
   if (members.error) console.error("Loading members failed:", members.error.message);
   if (points.error) console.error("Loading points failed:", points.error.message);
@@ -184,6 +202,7 @@ export async function getBrothers(quarter: string): Promise<{ people: BrotherRow
           imageUrl: (m.image_url as string | null) ?? null,
           total: tally(mine).total,
           paid: mine.some((r) => r.category === "dues"),
+          inactive: inactive.has(m.id as string),
         };
       }),
     failed: !!(members.error || points.error),

@@ -1,13 +1,15 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { getScope } from "@/lib/audience";
 import { mapsUrl } from "@/lib/chapter";
 import { googleCalendarLink } from "@/lib/ics";
 import { getExtras, NO_EXTRAS } from "@/lib/post-extras";
-import { getPost } from "@/lib/posts";
+import { getPost, groupLabel } from "@/lib/posts";
 import { clockTime, longDate, timeAgo } from "@/lib/time";
 import { getViewer } from "@/lib/viewer";
 import BackButton from "../../../back-button";
 import DeletePost from "../../../delete-post";
+import GroupTag from "../../../group-tag";
 import { ClockIcon, PinIcon } from "../../../icons";
 import Linkified from "../../../linkified";
 import PostExtrasView from "../../../post-extras-view";
@@ -31,7 +33,8 @@ async function PostView({ params }: Pick<PageProps<"/posts/[id]">, "params">) {
   const { id } = await params;
   const viewer = await getViewer();
   if (!viewer) redirect("/");
-  const post = await getPost(id);
+  const scope = await getScope(viewer);
+  const post = await getPost(id, scope);
   if (!post) notFound();
   const extras = (await getExtras([post], viewer.userId)).get(post.id) ?? NO_EXTRAS;
 
@@ -50,8 +53,9 @@ async function PostView({ params }: Pick<PageProps<"/posts/[id]">, "params">) {
 
   return (
     <article>
-      <p className="text-[13px] font-bold uppercase tracking-[0.08em] text-accent">
+      <p className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-[0.08em] text-accent">
         {start ? "Event" : "Announcement"}
+        <GroupTag label={groupLabel(post)} className="normal-case tracking-normal" />
       </p>
       <h1 className={`${pageTitle} mt-1`}>{post.title}</h1>
 
@@ -110,7 +114,7 @@ async function PostView({ params }: Pick<PageProps<"/posts/[id]">, "params">) {
       <p className="mt-6 text-sm text-muted">
         Posted by {post.created_by.split(" ")[0]} · {timeAgo(new Date(post.created_at), now)}
       </p>
-      {viewer.role === "board" && <DeletePost id={post.id} redirectTo="/" />}
+      {(scope.board || post.author_email === viewer.email) && <DeletePost id={post.id} redirectTo="/" />}
     </article>
   );
 }

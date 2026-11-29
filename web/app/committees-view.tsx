@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { addCommittee, joinCommittee, removeCommittee, updateCommittee } from "./committee-actions";
-import { CheckIcon, PlusIcon } from "./icons";
+import type { RsvpPerson } from "@/lib/rsvp";
+import { addCommittee, joinCommittee, removeCommittee, setLeadOf, updateCommittee } from "./committee-actions";
+import { CheckIcon, PlusIcon, XIcon } from "./icons";
 import { Spinner } from "./spinner";
 import { field, primaryButton, sectionTitle } from "./ui";
 
@@ -92,8 +93,78 @@ function NamesFields({
   );
 }
 
-/** Board: rename, change the other names, or remove (two taps). */
-export function CommitteeEditor({ id, name, aliases }: { id: string; name: string; aliases: string[] }) {
+/** Board: who leads the committee. They can post to it and add its meetings. */
+function LeadsPicker({ id, leads, people }: { id: string; leads: RsvpPerson[]; people: { id: string; name: string }[] }) {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const set = (memberId: string, lead: boolean) => {
+    setError(null);
+    startTransition(async () => {
+      const r = await setLeadOf(id, memberId, lead);
+      if (!r.ok) setError(r.error);
+    });
+  };
+  const picked = new Set(leads.map((l) => l.id));
+  return (
+    <div>
+      <span className="font-semibold">Leads</span>
+      <span className="block text-sm text-muted">
+        They can send announcements to this committee and add its meetings to the calendar.
+      </span>
+      {leads.length > 0 && (
+        <ul className="mt-2 flex flex-wrap gap-1.5">
+          {leads.map((l) => (
+            <li key={l.id}>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => set(l.id, false)}
+                aria-label={`Remove ${l.name} as a lead`}
+                className="inline-flex h-8 items-center gap-1 rounded-full bg-navy pl-3 pr-2 text-sm font-semibold text-white disabled:opacity-60"
+              >
+                {l.name} <XIcon className="h-4 w-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <label className="mt-2 block">
+        <span className="sr-only">Add a lead</span>
+        <select
+          value=""
+          disabled={pending}
+          onChange={(e) => e.target.value && set(e.target.value, true)}
+          className={field}
+        >
+          <option value="">{pending ? "Saving…" : "Add a lead"}</option>
+          {people
+            .filter((p) => !picked.has(p.id))
+            .map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+        </select>
+      </label>
+      {error && <p role="alert" className={errorText}>{error}</p>}
+    </div>
+  );
+}
+
+/** Board: leads, rename, change the other names, or remove (two taps). */
+export function CommitteeEditor({
+  id,
+  name,
+  aliases,
+  leads,
+  people,
+}: {
+  id: string;
+  name: string;
+  aliases: string[];
+  leads: RsvpPerson[];
+  people: { id: string; name: string }[];
+}) {
   const [newName, setNewName] = useState(name);
   const [other, setOther] = useState(aliases.join(", "));
   const [confirm, setConfirm] = useState(false);
@@ -113,8 +184,11 @@ export function CommitteeEditor({ id, name, aliases }: { id: string; name: strin
         <span className="group-open/edit:hidden">Edit</span>
         <span className="hidden group-open/edit:inline">Close</span>
       </summary>
+      <div className="mt-2">
+        <LeadsPicker id={id} leads={leads} people={people} />
+      </div>
       <form
-        className="mt-2 space-y-3"
+        className="mt-4 space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
           run(() => updateCommittee(id, newName, other), "Saved.");

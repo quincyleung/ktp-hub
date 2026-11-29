@@ -57,6 +57,7 @@ export function sampleStandings(checkedIn: boolean, at: string | null): Standing
     history,
     leaders: ranked.slice(0, 10),
     myRank: ranked.find((r) => r.id === "you") ?? null,
+    inactive: false,
     failed: false,
   };
 }

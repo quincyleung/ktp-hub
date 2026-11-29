@@ -58,6 +58,7 @@ export type Committee = {
   id: string;
   name: string;
   aliases: string[]; // other names it goes by on the calendar
+  leads: RsvpPerson[]; // who leads it (the board picks them); empty for guests
   members: RsvpPerson[]; // empty for guests
   count: number; // members, plus you if you're a guest who joined
   mine: boolean;
@@ -70,7 +71,7 @@ export async function getCommittees(viewer: Viewer, at?: Date): Promise<{ commit
   const { data, error } = await db()
     .from("committees")
     .select(
-      "id, name, aliases, committee_members(user_id, member_id, members!committee_members_member_id_fkey(name, image_url))",
+      "id, name, aliases, committee_members(user_id, member_id, members!committee_members_member_id_fkey(name, image_url)), committee_leads(member_id, members!committee_leads_member_id_fkey(name, image_url))",
     )
     .eq("quarter", quarterOf(now))
     .order("name");
@@ -79,6 +80,7 @@ export async function getCommittees(viewer: Viewer, at?: Date): Promise<{ commit
     id: string;
     name: string;
     aliases: string[] | null;
+    committee_leads: { member_id: string; members: { name: string; image_url: string | null } | null }[];
     committee_members: { user_id: string; member_id: string | null; members: { name: string; image_url: string | null } | null }[];
   };
   const guest = viewer.role === "guest";
@@ -88,6 +90,11 @@ export async function getCommittees(viewer: Viewer, at?: Date): Promise<{ commit
       id: c.id,
       name: c.name,
       aliases: c.aliases ?? [],
+      leads: guest
+        ? []
+        : (c.committee_leads ?? [])
+            .map((l) => ({ id: l.member_id, name: l.members?.name ?? "Someone", imageUrl: l.members?.image_url ?? null }))
+            .sort((a, b) => a.name.localeCompare(b.name)),
       members: guest
         ? []
         : counted

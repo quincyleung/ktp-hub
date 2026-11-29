@@ -1,5 +1,6 @@
 import "server-only";
 import { connection } from "next/server";
+import { AUDIENCE_LABEL, canSee, visibleFilter, type Scope } from "./audience";
 import { mergeCalendar, type CalendarItem } from "./calendar-feed";
 import { getGoogleEvents } from "./gcal";
 import { getAuthors, type Person } from "./people";
@@ -18,9 +19,21 @@ export type Post = {
   created_by: string;
   created_at: string;
   links?: unknown; // labeled links, read with readLinks (lib/post-extras)
+  audience: string; // chapter, board, leads, or committee (lib/audience)
+  committee_id: string | null;
+  author_email: string | null;
+  committee?: { name: string } | null;
 };
 
-const COLUMNS = "id, kind, title, body, starts_at, location, created_by, created_at, links";
+const COLUMNS =
+  "id, kind, title, body, starts_at, location, created_by, created_at, links, audience, committee_id, author_email, committee:committees(name)";
+
+/** Who a post went to, for a tag on its card: null when it's for everyone. */
+export function groupLabel(p: Pick<Post, "audience" | "committee">): string | null {
+  if (p.audience === "board" || p.audience === "leads") return AUDIENCE_LABEL[p.audience];
+  if (p.audience === "committee") return `${p.committee?.name ?? "A"} committee`;
+  return null;
+}
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
@@ -32,6 +45,9 @@ export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 // Everyone who's signed in sees the chapter's posts, guests included (for now,
 // so graders can see the feed). Only roster members get notifications for them.
 const chapterPosts = () => db().from("posts").select(COLUMNS).eq("audience", "chapter");
+
+// Posts someone can see: the chapter's, their groups', and their own (the board sees all).
+const visiblePosts = (scope: Scope) => db().from("posts").select(COLUMNS).or(visibleFilter(scope));
 
 export function postToItem(p: Post): CalendarItem {
   const start = new Date(p.starts_at!);
@@ -51,7 +67,8 @@ export function postToItem(p: Post): CalendarItem {
 }
 
 /** Home: what's coming up (board posts plus the next 30 days of the Google Calendar) and announcements. */
-export async function getHomeFeed() {
+/** Home. `scope` decides which announcements show (without it, only the chapter's). */
+export async function getHomeFeed(scope?: Scope) {
   await connection();
   const now = new Date();
   const cutoff = now.getTime() - EVENT_GRACE_MS;
@@ -64,7 +81,10 @@ export async function getHomeFeed() {
       .gte("starts_at", new Date(cutoff).toISOString())
       .order("starts_at", { ascending: true })
       .limit(20),
-    chapterPosts().eq("kind", "announcement").order("created_at", { ascending: false }).limit(10),
+    (scope ? visiblePosts(scope) : chapterPosts())
+      .eq("kind", "announcement")
+      .order("created_at", { ascending: false })
+      .limit(10),
     getGoogleEvents(),
   ]);
   if (events.error) console.error("Loading events failed:", events.error.message);
@@ -76,8 +96,8 @@ export async function getHomeFeed() {
   });
   return {
     now,
-    upcoming: mergeCalendar(((events.data ?? []) as Post[]).map(postToItem), googleUpcoming).slice(0, 10),
-    announcements: (announcements.data ?? []) as Post[],
+    upcoming: mergeCalendar(((events.data ?? []) as unknown as Post[]).map(postToItem), googleUpcoming).slice(0, 10),
+    announcements: (announcements.data ?? []) as unknown as Post[],
     failed: !!(events.error || announcements.error),
   };
 }
@@ -97,16 +117,18 @@ export async function getCalendar() {
   if (events.error) console.error("Loading calendar events failed:", events.error.message);
   return {
     now,
-    items: mergeCalendar(((events.data ?? []) as Post[]).map(postToItem), google),
+    items: mergeCalendar(((events.data ?? []) as unknown as Post[]).map(postToItem), google),
     failed: !!events.error,
   };
 }
 
-export async function getPost(id: string): Promise<Post | null> {
+/** One post, if the person looking (their `scope`) can see it. */
+export async function getPost(id: string, scope: Scope): Promise<Post | null> {
   if (!UUID.test(id)) return null;
-  const { data, error } = await chapterPosts().eq("id", id).maybeSingle();
+  const { data, error } = await db().from("posts").select(COLUMNS).eq("id", id).maybeSingle();
   if (error) console.error("Loading a post failed:", error.message);
-  return (data as Post | null) ?? null;
+  const post = (data as unknown as Post | null) ?? null;
+  return post && canSee(post, scope) ? post : null;
 }
 
 export type Update = Post & {
@@ -115,18 +137,18 @@ export type Update = Post & {
   author: Person | null; // null if the poster isn't on the roster anymore
 };
 
-/** The notifications feed: every board post, newest first, with likes and who posted it. */
-export async function getUpdates(userId: string) {
+/** The notifications feed: every post they can see, newest first, with likes and who posted it. */
+export async function getUpdates(userId: string, scope: Scope) {
   await connection();
   const now = new Date();
   const { data, error } = await db()
     .from("posts")
-    .select(`${COLUMNS}, author_email, post_likes(count)`)
-    .eq("audience", "chapter")
+    .select(`${COLUMNS}, post_likes(count)`)
+    .or(visibleFilter(scope))
     .order("created_at", { ascending: false })
     .limit(50);
   if (error) console.error("Loading the feed failed:", error.message);
-  const rows = (data ?? []) as (Post & { author_email: string | null; post_likes: { count: number }[] })[];
+  const rows = (data ?? []) as unknown as (Post & { post_likes: { count: number }[] })[];
 
   const ids = rows.map((r) => r.id);
   const [mine, authors] = await Promise.all([
@@ -137,11 +159,11 @@ export async function getUpdates(userId: string) {
   ]);
   const liked = new Set((mine.data ?? []).map((l) => l.post_id as string));
 
-  const updates: Update[] = rows.map(({ author_email, post_likes, ...post }) => ({
+  const updates: Update[] = rows.map(({ post_likes, ...post }) => ({
     ...post,
     likes: post_likes?.[0]?.count ?? 0,
     liked: liked.has(post.id),
-    author: authors.get((author_email ?? "").toLowerCase()) ?? null,
+    author: authors.get((post.author_email ?? "").toLowerCase()) ?? null,
   }));
   return { now, updates, failed: !!error };
 }
@@ -197,13 +219,13 @@ export async function sendDueReminders() {
   return sent;
 }
 
-/** When the newest post or reminder went out (ms), for the bell's unread dot. */
-export async function getLatestPostAt(): Promise<number | null> {
+/** When the newest post they can see or reminder went out (ms), for the bell's unread dot. */
+export async function getLatestPostAt(scope: Scope): Promise<number | null> {
   const [{ data }, { reminders }] = await Promise.all([
     db()
       .from("posts")
       .select("created_at")
-      .eq("audience", "chapter")
+      .or(visibleFilter(scope))
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
@@ -222,17 +244,19 @@ async function inBatches(items: string[], run: (batch: string[]) => PromiseLike<
 // only those with Event reminders on). For the course, guests (like graders)
 // get them too; after it, switch back to "member_subscriptions" (roster members only).
 // `skip`: emails (lowercase) that don't get this one, like people who can't go to the event.
+// `only`: when set, just these emails (lowercase), like one committee.
 export async function notifyChapter(
   payload: PushPayload,
   kind: "announcement" | "reminders" = "announcement",
   skip: Set<string> = new Set(),
+  only?: Set<string>,
 ) {
   let query = db().from("push_subscriptions").select("endpoint, email, p256dh, auth");
   if (kind === "reminders") query = query.eq("reminders", true);
   const { data, error } = await query;
   if (error) throw new Error(error.message);
   const subs = ((data ?? []) as { endpoint: string; email: string; p256dh: string; auth: string }[]).filter(
-    (s) => !skip.has(s.email.toLowerCase()),
+    (s) => !skip.has(s.email.toLowerCase()) && (!only || only.has(s.email.toLowerCase())),
   );
 
   const results = await Promise.all(

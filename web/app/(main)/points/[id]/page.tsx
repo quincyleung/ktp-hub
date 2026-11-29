@@ -8,6 +8,7 @@ import { db } from "@/lib/supabase";
 import { getViewer } from "@/lib/viewer";
 import Avatar from "../../../avatar";
 import BackButton from "../../../back-button";
+import InactiveToggle from "../../../inactive-toggle";
 import { BrotherHistory } from "../../../points-manage";
 import { QuarterSwitcher, Requirements, Summary } from "../../../points-view";
 import { PageSuspense } from "../../../spinner";
@@ -62,6 +63,12 @@ async function BrotherContent({ params, searchParams }: Pick<PageProps<"/points/
           Points couldn&apos;t load. Close and reopen the app to try again.
         </p>
       )}
+      {s.inactive && (
+        <p className="mt-4 rounded-lg bg-accent/10 px-3 py-2 text-[15px] text-accent">
+          {first} {isCurrent ? "is" : "was"} inactive {isCurrent ? "this" : "that"} quarter, so 100 points isn&apos;t
+          required and they&apos;re not on the leaderboard.
+        </p>
+      )}
       {s.mine && (
         <>
           <Summary tally={s.mine} isCurrent={isCurrent} name={first} />
@@ -75,9 +82,12 @@ async function BrotherContent({ params, searchParams }: Pick<PageProps<"/points/
       )}
       <BrotherHistory items={s.history} now={now.toISOString()} name={first} />
       {isCurrent && (
-        <Link href={`/points/manage?add=${id}`} className={secondaryButton}>
-          Add points or dues for {first}
-        </Link>
+        <>
+          <Link href={`/points/manage?add=${id}`} className={secondaryButton}>
+            Add points or dues for {first}
+          </Link>
+          <InactiveToggle memberId={id} name={first} inactive={s.inactive} />
+        </>
       )}
     </>
   );

@@ -1,3 +1,4 @@
+import { getScope } from "@/lib/audience";
 import { eventIcs } from "@/lib/ics";
 import { getPost } from "@/lib/posts";
 import { getViewer } from "@/lib/viewer";
@@ -8,7 +9,7 @@ export async function GET(request: Request, { params }: RouteContext<"/posts/[id
   if (!viewer) return new Response("Sign in first.", { status: 401 });
 
   const { id } = await params;
-  const post = await getPost(id);
+  const post = await getPost(id, await getScope(viewer));
   if (!post || post.kind !== "event" || !post.starts_at) {
     return new Response("That event doesn't exist.", { status: 404 });
   }

@@ -112,15 +112,20 @@ function BrothersList({ people, myId }: { people: BrotherRow[]; myId: string | n
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("name");
   const q = query.trim().toLowerCase();
-  const shown = (q ? people.filter((p) => p.name.toLowerCase().includes(q)) : [...people]).sort((a, b) =>
+  const matching = (q ? people.filter((p) => p.name.toLowerCase().includes(q)) : [...people]).sort((a, b) =>
     sort === "most" ? b.total - a.total : sort === "fewest" ? a.total - b.total : 0,
   );
-  const done = people.filter((p) => p.total >= GOAL).length;
-  const paid = people.filter((p) => p.paid).length;
+  const active = people.filter((p) => !p.inactive);
+  const done = active.filter((p) => p.total >= GOAL).length;
+  const paid = active.filter((p) => p.paid).length;
+  const inactiveCount = people.length - active.length;
+  const inactiveShown = matching.filter((p) => p.inactive);
   return (
     <section className="mt-4">
       <p className="text-[15px] text-muted">
-        {done} of {people.length} have {GOAL} points. {paid} paid dues. Tap a brother to see or remove their points.
+        {done} of {active.length} active brothers have {GOAL} points. {paid} paid dues.
+        {inactiveCount > 0 && ` ${inactiveCount} inactive.`} Tap a brother to see or remove their points, or to mark
+        them inactive.
       </p>
       <div className="mt-3">
         <SearchBox value={query} onChange={setQuery} placeholder={`Search ${people.length} brothers`} />
@@ -138,43 +143,59 @@ function BrothersList({ people, myId }: { people: BrotherRow[]; myId: string | n
           </button>
         ))}
       </div>
-      {shown.length === 0 ? (
+      {matching.length === 0 ? (
         <p className="mt-4 text-muted">Nobody matches &quot;{query}&quot;.</p>
       ) : (
-        <ul className="mt-2 divide-y divide-line">
-          {shown.map((p) => {
-            const met = p.total >= GOAL;
-            return (
-              <li key={p.id}>
-                <Link
-                  href={p.id === myId ? "/points" : `/points/${p.id}`}
-                  className="flex items-center gap-3 py-2.5 transition active:opacity-70"
-                >
-                  <Avatar name={p.name} imageUrl={p.imageUrl} size={40} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">
-                      {p.name}
-                      {p.id === myId && <span className="font-normal text-muted"> (you)</span>}
-                    </span>
-                    <span className={`block text-sm ${p.paid ? "text-muted" : "text-red-700 dark:text-red-300"}`}>
-                      {p.paid ? "Dues paid" : "Dues not paid"}
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-right">
-                    <span className={`block font-bold tabular-nums ${met ? "text-accent" : ""}`}>
-                      {met && <CheckIcon className="mr-1 inline h-4 w-4 [stroke-width:3]" />}
-                      {p.total}
-                    </span>
-                    <span className="block text-xs text-muted">of {GOAL}</span>
-                  </span>
-                  <ChevronRight className="h-5 w-5 shrink-0 text-muted" />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          <BrotherRows people={matching.filter((p) => !p.inactive)} myId={myId} />
+          {inactiveShown.length > 0 && (
+            <>
+              <h3 className="mt-6 font-bold">Inactive this quarter ({inactiveShown.length})</h3>
+              <BrotherRows people={inactiveShown} myId={myId} />
+            </>
+          )}
+        </>
       )}
     </section>
+  );
+}
+
+function BrotherRows({ people, myId }: { people: BrotherRow[]; myId: string | null }) {
+  return (
+    <ul className="mt-2 divide-y divide-line">
+      {people.map((p) => {
+        const met = p.total >= GOAL;
+        return (
+          <li key={p.id}>
+            <Link
+              href={p.id === myId ? "/points" : `/points/${p.id}`}
+              className="flex items-center gap-3 py-2.5 transition active:opacity-70"
+            >
+              <Avatar name={p.name} imageUrl={p.imageUrl} size={40} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">
+                  {p.name}
+                  {p.id === myId && <span className="font-normal text-muted"> (you)</span>}
+                </span>
+                <span
+                  className={`block text-sm ${p.paid || p.inactive ? "text-muted" : "text-red-700 dark:text-red-300"}`}
+                >
+                  {p.inactive ? "Inactive" : p.paid ? "Dues paid" : "Dues not paid"}
+                </span>
+              </span>
+              <span className="shrink-0 text-right">
+                <span className={`block font-bold tabular-nums ${met ? "text-accent" : ""}`}>
+                  {met && <CheckIcon className="mr-1 inline h-4 w-4 [stroke-width:3]" />}
+                  {p.total}
+                </span>
+                <span className="block text-xs text-muted">of {GOAL}</span>
+              </span>
+              <ChevronRight className="h-5 w-5 shrink-0 text-muted" />
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -286,7 +307,11 @@ function BrothersChecklist({
                   {on && <CheckIcon className="h-4 w-4 [stroke-width:3]" />}
                 </span>
                 <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                {dues && p.paid && <span className="shrink-0 text-sm text-muted">Already paid</span>}
+                {dues && p.paid ? (
+                  <span className="shrink-0 text-sm text-muted">Already paid</span>
+                ) : (
+                  p.inactive && <span className="shrink-0 text-sm text-muted">Inactive</span>
+                )}
               </label>
             </li>
           );

@@ -346,6 +346,27 @@ export async function removePoints(pointId: string): Promise<{ ok: true } | Fail
   return { ok: true };
 }
 
+/** Board: marks a brother inactive (or active again) this quarter. */
+export async function setInactive(memberId: string, inactive: boolean): Promise<{ ok: true } | Fail> {
+  const viewer = await boardOnly();
+  if (!viewer) return fail("Only the board can change this.");
+  if (typeof memberId !== "string" || !UUID.test(memberId) || typeof inactive !== "boolean") {
+    return fail("That didn't look right.");
+  }
+  const quarter = quarterOf(new Date());
+  const { error } = inactive
+    ? await db()
+        .from("inactive_members")
+        .upsert({ member_id: memberId, quarter, created_by: viewer.memberId }, { onConflict: "member_id,quarter", ignoreDuplicates: true })
+    : await db().from("inactive_members").delete().eq("member_id", memberId).eq("quarter", quarter);
+  if (error) {
+    console.error("setInactive failed:", error.message);
+    return fail("That didn't save. Try again.");
+  }
+  refresh();
+  return { ok: true };
+}
+
 /**
  * Board: the same points for one or more brothers, like everyone at a
  * fundraiser, or dues (always the full 20, once a quarter: anyone who

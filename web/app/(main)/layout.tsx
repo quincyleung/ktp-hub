@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
+import { getScope } from "@/lib/audience";
 import { getLatestPostAt } from "@/lib/posts";
+import { getViewer } from "@/lib/viewer";
 import { Bell } from "../bell";
 import { BrandMark } from "../page-header";
 import ProfileMenu from "../profile-menu";
@@ -50,5 +52,6 @@ async function Shell({ children }: { children: React.ReactNode }) {
 }
 
 async function BellWithDot() {
-  return <Bell latest={await getLatestPostAt()} />;
+  const viewer = await getViewer();
+  return <Bell latest={viewer ? await getLatestPostAt(await getScope(viewer)) : null} />;
 }
