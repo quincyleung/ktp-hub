@@ -89,14 +89,16 @@ export default function PeopleView({
   isBoard,
   myId,
   initialFilters = NO_FILTERS,
+  initialQuery = "",
 }: {
   people: DirectoryPerson[];
   isBoard: boolean;
   myId: string | null;
   initialFilters?: Filters;
+  initialQuery?: string; // ?q=, from tapping a class on a profile
 }) {
   const [groupKey, setGroupKey] = useState("brothers");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [filters, setFilters] = useState<Filters>(initialFilters);
   const group = GROUPS.find((g) => g.key === groupKey) ?? GROUPS[0];
 
@@ -142,8 +144,15 @@ export default function PeopleView({
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search names or majors"
+            onChange={(e) => {
+              setQuery(e.target.value);
+              // Keep ?q= in step, so a reload doesn't bring back an old search.
+              const url = new URL(window.location.href);
+              if (e.target.value) url.searchParams.set("q", e.target.value);
+              else url.searchParams.delete("q");
+              window.history.replaceState(null, "", url);
+            }}
+            placeholder="Search names, majors, classes"
             className="block h-11 w-full rounded-xl border border-transparent bg-surface pl-10 pr-3 text-[17px] outline-none placeholder:text-muted focus:border-accent focus:bg-background"
           />
         </label>

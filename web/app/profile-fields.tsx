@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MAX_LIST, MAX_NAME } from "@/lib/profile-fields";
+import { courseList, MAX_CLASS, MAX_LIST, MAX_NAME } from "@/lib/profile-fields";
 import { ChevronRight, XIcon } from "./icons";
 import { field } from "./ui";
 
@@ -102,6 +102,112 @@ export function ListInputs({
         <button type="button" onClick={add} className="mt-1 inline-flex h-11 items-center gap-1 font-semibold text-accent">
           + {items.length === 0 ? addFirst : addMore}
         </button>
+      )}
+    </fieldset>
+  );
+}
+
+// Classes as chips: type one and press return (or a comma) to add it; paste a
+// list with commas to add them all. Each chip is sent as its own form value.
+export function ClassesInput({
+  name,
+  label,
+  hint,
+  initial,
+  max,
+  placeholder,
+}: {
+  name: string;
+  label: string;
+  hint?: string;
+  initial: string[];
+  max: number;
+  placeholder?: string;
+}) {
+  const [items, setItems] = useState(initial);
+  const [draft, setDraft] = useState("");
+  const full = items.length >= max;
+
+  function add(text: string) {
+    if (!text.trim()) return;
+    setItems((xs) => courseList([...xs, text]).slice(0, max));
+    setDraft("");
+  }
+
+  return (
+    // min-w-0: a fieldset otherwise widens to fit a long class name.
+    <fieldset className="min-w-0">
+      <legend className="font-semibold">
+        {label} <span className="font-normal text-muted">(optional)</span>
+      </legend>
+      {hint && <p className="text-sm text-muted">{hint}</p>}
+      {items.length > 0 && (
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {items.map((c) => (
+            <li
+              key={c}
+              className="inline-flex max-w-full items-center gap-1 rounded-full bg-accent/10 py-1 pl-3 pr-1 text-[15px] font-semibold text-accent"
+            >
+              <span className="truncate">{c}</span>
+              <button
+                type="button"
+                onClick={() => setItems((xs) => xs.filter((x) => x !== c))}
+                aria-label={`Remove ${c}`}
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition active:bg-accent/20"
+              >
+                <XIcon className="h-4 w-4" />
+              </button>
+              <input type="hidden" name={name} value={c} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {/* Typed but not added yet still gets saved. */}
+      {draft.trim() && <input type="hidden" name={name} value={draft} />}
+      {full ? (
+        <p className="mt-2 text-sm text-muted">That&apos;s the most you can add.</p>
+      ) : (
+        <div className="mt-2 flex gap-2">
+          <input
+            value={draft}
+            onChange={(e) => {
+              const v = e.target.value;
+              // A comma or a pasted list adds what's before it.
+              if (/[,\n]/.test(v)) {
+                const parts = v.split(/[,\n]/);
+                const rest = parts.pop() ?? "";
+                setItems((xs) => courseList([...xs, ...parts]).slice(0, max));
+                setDraft(rest.trimStart());
+              } else setDraft(v);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault(); // add it, don't submit the form
+                add(draft);
+              }
+            }}
+            onBlur={() => add(draft)}
+            aria-label={`Add to ${label}`}
+            placeholder={placeholder}
+            maxLength={MAX_CLASS}
+            enterKeyHint="enter"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            className={field}
+          />
+          {draft.trim() && (
+            <button
+              type="button"
+              // Before the box loses focus, so the tap isn't swallowed.
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => add(draft)}
+              className="h-12 shrink-0 rounded-xl bg-navy px-4 font-semibold text-white transition active:opacity-80"
+            >
+              Add
+            </button>
+          )}
+        </div>
       )}
     </fieldset>
   );

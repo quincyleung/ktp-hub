@@ -1,8 +1,9 @@
 "use client";
 
 import { useUser } from "@clerk/nextjs";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Avatar from "./avatar";
+import PhotoCropper from "./photo-cropper";
 import { Spinner } from "./spinner";
 
 const MAX_SIDE = 800; // pixels; plenty for a profile circle
@@ -38,7 +39,15 @@ export default function PhotoPicker({
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<"upload" | "remove" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null); // object URL, while adjusting
   const imageUrl = user?.hasImage ? user.imageUrl : null;
+
+  const closeCropper = useCallback(() => {
+    setPicked((url) => {
+      if (url) URL.revokeObjectURL(url);
+      return null;
+    });
+  }, []);
 
   async function run(kind: "upload" | "remove", file: File | null) {
     if (!user) return;
@@ -61,7 +70,7 @@ export default function PhotoPicker({
     }
   }
 
-  function onPick(e: React.ChangeEvent<HTMLInputElement>) {
+  async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = ""; // so picking the same photo again still fires
     if (!file) return;
@@ -69,11 +78,33 @@ export default function PhotoPicker({
       setError("Choose a photo (JPG or PNG).");
       return;
     }
-    void run("upload", file);
+    setError(null);
+    // Adjust it first. If this browser can't show the photo (like HEIC on some
+    // computers), upload it as it is, the way it worked before.
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      setPicked(url);
+    } catch {
+      URL.revokeObjectURL(url);
+      void run("upload", file);
+    }
   }
 
   return (
     <div className="flex items-center gap-4">
+      {picked && (
+        <PhotoCropper
+          src={picked}
+          onCancel={closeCropper}
+          onDone={(file) => {
+            closeCropper();
+            void run("upload", file);
+          }}
+        />
+      )}
       <Avatar name={name} imageUrl={imageUrl} size={80} />
       <div>
         <input ref={input} type="file" accept="image/*" onChange={onPick} className="hidden" />

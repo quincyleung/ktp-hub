@@ -3,10 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { Profile } from "@/lib/people";
-import { splitList } from "@/lib/profile-fields";
+import { formatPhone, MAX_CLASSES_NOW, MAX_CLASSES_TAKEN, splitList } from "@/lib/profile-fields";
 import PhotoPicker from "./photo-picker";
 import { updateProfile } from "./profile-actions";
-import { GradYearSelect, ListInputs } from "./profile-fields";
+import { ClassesInput, GradYearSelect, ListInputs } from "./profile-fields";
 import { Spinner } from "./spinner";
 import { field, primaryButton, secondaryButton } from "./ui";
 
@@ -37,7 +37,15 @@ function Field({
   );
 }
 
-export default function ProfileForm({ profile, years }: { profile: Profile; years: string[] }) {
+export default function ProfileForm({
+  profile,
+  years,
+  quarter,
+}: {
+  profile: Profile;
+  years: string[];
+  quarter: string; // "Autumn 2026"
+}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -84,6 +92,51 @@ export default function ProfileForm({ profile, years }: { profile: Profile; year
       <Field name="hometown" label="Hometown" defaultValue={profile.hometown} maxLength={100} />
       <Field name="pledge_class" label="Pledge class" defaultValue={profile.pledgeClass} placeholder="e.g. Alpha Gamma (Fall '24)" maxLength={60} />
       <Field name="linkedin" label="LinkedIn" defaultValue={profile.linkedin} placeholder="linkedin.com/in/yourname" maxLength={200} />
+      <label className="block">
+        <span className="font-semibold">Phone</span> <span className="text-muted">(members can see it)</span>
+        <input
+          name="phone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          defaultValue={profile.phone ? formatPhone(profile.phone) : ""}
+          placeholder="(312) 555-0100"
+          maxLength={25}
+          className={`mt-1 ${field}`}
+        />
+      </label>
+      <label className="block">
+        <span className="font-semibold">Instagram</span>
+        <span className="relative mt-1 block">
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[17px] text-muted">@</span>
+          <input
+            name="instagram"
+            defaultValue={profile.instagram ?? ""}
+            placeholder="yourhandle"
+            maxLength={60}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            className={`${field} pl-8`}
+          />
+        </span>
+      </label>
+      <ClassesInput
+        name="classes_now"
+        label={`Taking this quarter (${quarter})`}
+        hint="Like CMSC 14100. Next quarter these move to the classes you've taken."
+        initial={profile.classesNow}
+        max={MAX_CLASSES_NOW}
+        placeholder="Add a class"
+      />
+      <ClassesInput
+        name="classes_taken"
+        label="Classes I've taken"
+        hint="Brothers can search People by class to find someone who's taken it."
+        initial={profile.classesTaken}
+        max={MAX_CLASSES_TAKEN}
+        placeholder="Add a class"
+      />
       <label className="block">
         <span className="font-semibold">Interests</span>{" "}
         <span className="text-muted">(separate with commas)</span>

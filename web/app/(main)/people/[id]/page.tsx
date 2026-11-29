@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getProfile } from "@/lib/people";
+import { formatPhone } from "@/lib/profile-fields";
 import { getSampleProfile } from "@/lib/sample-people";
 import { BADGE } from "@/lib/roles";
 import { getViewer } from "@/lib/viewer";
@@ -36,7 +37,10 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
     ["Hometown", p.hometown],
     ["Pledge class", p.pledgeClass],
   ].filter((d): d is [string, string] => !!d[1]);
-  const empty = details.length === 0 && p.interests.length === 0 && !p.about && !p.linkedin;
+  const classes = p.classesNow.length + p.classesTaken.length;
+  const empty =
+    details.length === 0 && p.interests.length === 0 && !p.about && !p.linkedin && !p.phone && !p.instagram && !classes;
+  const first = p.name.split(" ")[0];
 
   return (
     <article>
@@ -87,6 +91,41 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
         </dl>
       )}
 
+      {(p.phone || p.instagram) && (
+        <dl className="mt-4 divide-y divide-line rounded-2xl bg-surface" aria-label="Contact">
+          {p.phone && (
+            <div className="flex items-center gap-3 px-4 py-3">
+              <dt className="w-28 shrink-0 font-semibold">Phone</dt>
+              <dd className="flex min-w-0 flex-1 items-center justify-between gap-3">
+                <a href={`tel:${p.phone}`} className="truncate text-accent">
+                  {formatPhone(p.phone)}
+                </a>
+                {!isMe && (
+                  <a href={`sms:${p.phone}`} className="shrink-0 text-[15px] font-semibold text-accent">
+                    Text
+                  </a>
+                )}
+              </dd>
+            </div>
+          )}
+          {p.instagram && (
+            <div className="flex gap-3 px-4 py-3">
+              <dt className="w-28 shrink-0 font-semibold">Instagram</dt>
+              <dd className="min-w-0 truncate">
+                <a
+                  href={`https://instagram.com/${p.instagram}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-accent"
+                >
+                  @{p.instagram}
+                </a>
+              </dd>
+            </div>
+          )}
+        </dl>
+      )}
+
       {p.interests.length > 0 && (
         <ul className="mt-5 flex flex-wrap gap-2" aria-label="Interests">
           {p.interests.map((tag) => (
@@ -97,6 +136,35 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
         </ul>
       )}
 
+      {classes > 0 && (
+        <section className="mt-6">
+          <h2 className="font-bold">Classes</h2>
+          {[
+            ["This quarter", p.classesNow],
+            ["Taken", p.classesTaken],
+          ].map(([label, list]) =>
+            list.length === 0 ? null : (
+              <div key={label as string} className="mt-2">
+                <h3 className="text-sm font-semibold text-muted">{label}</h3>
+                <ul className="mt-1.5 flex flex-wrap gap-2">
+                  {(list as string[]).map((c) => (
+                    <li key={c} className="max-w-full">
+                      {/* Who else has taken it: People, searched by the course code. */}
+                      <Link
+                        href={`/people?q=${encodeURIComponent(/^[A-Z]{4} \d{5}/.exec(c)?.[0] ?? c)}`}
+                        className="block truncate rounded-full bg-surface px-3 py-1 text-[15px] font-semibold transition active:opacity-70"
+                      >
+                        {c}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ),
+          )}
+        </section>
+      )}
+
       {p.about && (
         <section className="mt-6">
           <h2 className="font-bold">About me</h2>
@@ -105,7 +173,7 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
       )}
 
       {empty && !isMe && (
-        <p className="mt-6 text-center text-muted">{p.name.split(" ")[0]} hasn&apos;t filled in their profile yet.</p>
+        <p className="mt-6 text-center text-muted">{first} hasn&apos;t filled in their profile yet.</p>
       )}
 
       {isMe ? (
@@ -119,7 +187,7 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
         </>
       ) : (
         <a href={`mailto:${p.email}`} className={secondaryButton}>
-          Email {p.name.split(" ")[0]}
+          Email {first}
         </a>
       )}
     </article>
