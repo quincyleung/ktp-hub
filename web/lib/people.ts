@@ -13,6 +13,9 @@ export type Person = {
   major: string | null;
 };
 
+/** A row in the People directory: enough to filter by major, minor, year and interests. */
+export type DirectoryPerson = Person & { minor: string | null; interests: string[] };
+
 export type Profile = Person & {
   minor: string | null;
   hometown: string | null;
@@ -42,13 +45,18 @@ function toPerson(m: Row): Person {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Everyone on the roster, A to Z. Only shown to members. */
-export async function getPeople(): Promise<{ people: Person[]; failed: boolean }> {
+export async function getPeople(): Promise<{ people: DirectoryPerson[]; failed: boolean }> {
   const { data, error } = await db()
     .from("members")
-    .select("id, name, email, year, status, role, image_url, pronouns, major")
+    .select("id, name, email, year, status, role, image_url, pronouns, major, minor, interests")
     .order("name", { ascending: true });
   if (error) console.error("Loading people failed:", error.message);
-  return { people: (data ?? []).map(toPerson), failed: !!error };
+  const people = (data ?? []).map((m) => ({
+    ...toPerson(m),
+    minor: text(m.minor),
+    interests: Array.isArray(m.interests) ? (m.interests as string[]) : [],
+  }));
+  return { people, failed: !!error };
 }
 
 /** One member's full profile. */

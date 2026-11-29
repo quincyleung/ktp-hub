@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { readFilters } from "@/lib/directory";
 import { getPeople } from "@/lib/people";
 import { SAMPLE_PROFILES } from "@/lib/sample-people";
 import { getViewer } from "@/lib/viewer";
@@ -10,7 +11,7 @@ import { PageSuspense } from "../../spinner";
 
 export const metadata: Metadata = { title: "People · KTP Hub" };
 
-export default function PeoplePage() {
+export default function PeoplePage({ searchParams }: PageProps<"/people">) {
   return (
     <PageSuspense label="Loading the directory">
       <PageHeader title="People">
@@ -18,20 +19,22 @@ export default function PeoplePage() {
           Committees
         </Link>
       </PageHeader>
-      <PeopleContent />
+      <PeopleContent searchParams={searchParams} />
     </PageSuspense>
   );
 }
 
 // The roster has members' names and emails, so guests get made-up sample people instead.
-async function PeopleContent() {
+async function PeopleContent({ searchParams }: Pick<PageProps<"/people">, "searchParams">) {
   const viewer = await getViewer();
   if (!viewer) redirect("/");
+  // ?major=economics&year=2027&interest=tennis
+  const filters = readFilters(await searchParams);
   if (viewer.role === "guest") {
     return (
       <>
         <p className="mt-1 text-sm text-muted">Sample profiles for guests.</p>
-        <PeopleView people={SAMPLE_PROFILES} isBoard={false} myId={null} />
+        <PeopleView people={SAMPLE_PROFILES} isBoard={false} myId={null} initialFilters={filters} />
       </>
     );
   }
@@ -43,5 +46,7 @@ async function PeopleContent() {
       </p>
     );
   }
-  return <PeopleView people={people} isBoard={viewer.role === "board"} myId={viewer.memberId} />;
+  return (
+    <PeopleView people={people} isBoard={viewer.role === "board"} myId={viewer.memberId} initialFilters={filters} />
+  );
 }
