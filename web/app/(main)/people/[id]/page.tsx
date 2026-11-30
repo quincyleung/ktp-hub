@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getMemberCommittees, getProfile, type MemberCommittee } from "@/lib/people";
-import { formatPhone } from "@/lib/profile-fields";
 import { getSampleProfile } from "@/lib/sample-people";
 import { BADGE } from "@/lib/roles";
 import { getViewer } from "@/lib/viewer";
 import Avatar from "../../../avatar";
 import BackButton from "../../../back-button";
 import LeadToggle from "../../../lead-toggle";
-import { InstagramIcon, LinkedInLineIcon, MailIcon, MessageIcon, PhoneIcon, PinIcon } from "../../../icons";
+import { InstagramIcon, LinkedInLineIcon, MailIcon, MessageIcon, PinIcon } from "../../../icons";
 import { card, eyebrow, primaryButton } from "../../../ui";
 import { PageSuspense } from "../../../spinner";
 
@@ -91,16 +90,11 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
     ...(p.pledgeClass ? ([["Pledge class", p.pledgeClass]] as [string, string][]) : []),
     ...(committees.length > 0 ? ([[committees.length > 1 ? "Committees" : "Committee", committeeList(committees)]] as [string, React.ReactNode][]) : []),
   ];
-  // Text, call and email are for other people; your own links show so you can check them.
+  // Text and email are for other people; your own links show so you can check them.
   const actions = [
     !isMe && p.phone && (
       <Action key="text" href={`sms:${p.phone}`} label="Text">
         <MessageIcon className="h-[22px] w-[22px]" />
-      </Action>
-    ),
-    !isMe && p.phone && (
-      <Action key="call" href={`tel:${p.phone}`} label="Call">
-        <PhoneIcon className="h-[22px] w-[22px]" />
       </Action>
     ),
     !isMe && p.email && (
@@ -141,8 +135,6 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
             {actions}
           </nav>
         )}
-        {/* Their phone number, written out, for anyone who'd rather copy it. */}
-        {!isMe && p.phone && <p className="mt-2 text-sm text-muted">{formatPhone(p.phone)}</p>}
       </div>
 
       {/* The board picks committee leads here. Board members already run check-ins. */}
@@ -152,12 +144,12 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
 
       {(p.hometown || p.about || p.interests.length > 0) && (
         <Section title="About">
+          {p.about && <p className="mt-2 whitespace-pre-line break-words">{p.about}</p>}
           {p.hometown && (
-            <p className="mt-2 flex items-center gap-1.5 text-muted">
+            <p className={`${p.about ? "mt-3" : "mt-2"} flex items-center gap-1.5 text-muted`}>
               <PinIcon className="h-4 w-4 shrink-0" /> From {p.hometown}
             </p>
           )}
-          {p.about && <p className="mt-2 whitespace-pre-line break-words">{p.about}</p>}
           {p.interests.length > 0 && (
             <ul className="mt-3 flex flex-wrap gap-2" aria-label="Interests">
               {p.interests.map((tag) => (

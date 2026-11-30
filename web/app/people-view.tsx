@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   filterOptions,
   majorsOf,
@@ -15,7 +15,7 @@ import {
 import type { DirectoryPerson } from "@/lib/people";
 import type { MemberType } from "@/lib/roles";
 import Avatar from "./avatar";
-import { CheckIcon, ChevronRight, FilterIcon, SearchIcon } from "./icons";
+import { CheckIcon, FilterIcon, SearchIcon } from "./icons";
 import { card, chip } from "./ui";
 
 const GROUPS: { key: string; label: string; noun: string; includes: MemberType[] }[] = [
@@ -24,6 +24,58 @@ const GROUPS: { key: string; label: string; noun: string; includes: MemberType[]
   { key: "alumni", label: "Alumni", noun: "alumni", includes: ["alumni"] },
   { key: "pledges", label: "Pledges", noun: "pledges", includes: ["pledge"] },
 ];
+
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
+/** The letter someone's name is listed under (the list is A to Z by first name). */
+function initialOf(name: string): string {
+  const c = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().charAt(0).toUpperCase();
+  return c >= "A" && c <= "Z" ? c : "#";
+}
+
+// A to Z down the right edge, like a phone's Contacts: tap a letter, or slide
+// along them, to jump there. A letter nobody's under goes to the next one.
+// Touch and mouse only (hidden from screen readers); search does the same job.
+function LetterIndex({ have, onPick }: { have: Set<string>; onPick: (letter: string) => void }) {
+  const strip = useRef<HTMLDivElement>(null);
+  const letters = have.has("#") ? [...ALPHABET, "#"] : ALPHABET;
+  const last = useRef<string | null>(null);
+  function pickAt(y: number) {
+    const box = strip.current?.getBoundingClientRect();
+    if (!box) return;
+    const i = Math.min(letters.length - 1, Math.max(0, Math.floor(((y - box.top) / box.height) * letters.length)));
+    // The letter that has someone: this one, else the next, else the last before it.
+    const target =
+      letters.slice(i).find((l) => have.has(l)) ?? [...letters.slice(0, i)].reverse().find((l) => have.has(l));
+    if (target && target !== last.current) {
+      last.current = target;
+      onPick(target);
+    }
+  }
+  return (
+    <div className="pointer-events-none absolute inset-y-0 right-0 w-6">
+      <div
+        ref={strip}
+        aria-hidden="true"
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          last.current = null;
+          pickAt(e.clientY);
+        }}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) pickAt(e.clientY);
+        }}
+        className="pointer-events-auto sticky top-[calc(env(safe-area-inset-top)+4.5rem)] flex cursor-pointer touch-none select-none flex-col items-center py-1 text-[11px] font-bold leading-4"
+      >
+        {letters.map((l) => (
+          <span key={l} className={have.has(l) ? "text-accent" : "text-muted/50"}>
+            {l}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /** Keeps the filters in the address, so Back and shared links keep them. */
 function saveToUrl(f: Filters) {
@@ -107,6 +159,15 @@ export default function PeopleView({
   const shown = inGroup.filter((p) => matches(p, filters) && searchHit(p, q));
   const options = filterOptions(inGroup, filters);
   const majorLabel = (k: string) => options.major.find((o) => o.key === k)?.label ?? k;
+
+  // The first person under each letter, for the A to Z index.
+  const firstUnder = new Map<string, string>();
+  for (const p of shown) if (!firstUnder.has(initialOf(p.name))) firstUnder.set(initialOf(p.name), p.id);
+  const showIndex = !q && shown.length >= 15;
+  function jumpTo(letter: string) {
+    const id = firstUnder.get(letter);
+    if (id) document.getElementById(`person-${id}`)?.scrollIntoView({ block: "start" });
+  }
 
   function change(next: Filters) {
     setFilters(next);
@@ -233,49 +294,51 @@ export default function PeopleView({
           )}
         </div>
       ) : (
-        <ul className="mt-3 divide-y divide-line">
-          {shown.map((p) => {
-            // Filtering by a subject they minor in: say so, or the match looks wrong.
-            const mine = majorsOf(p);
-            const viaMinor = filters.majors.some((m) => mine.has(m))
-              ? []
-              : filters.majors.filter((m) => minorsOf(p).has(m));
-            return (
-              <li key={p.id}>
-                <Link href={`/people/${p.id}`} className="flex items-center gap-3 py-3 transition active:opacity-70">
-                  <Avatar name={p.name} imageUrl={p.imageUrl} size={48} />
-                  <span className="min-w-0 flex-1">
-                    {p.pronouns && (
-                      <span className="block text-[11px] font-bold uppercase tracking-wide text-accent">
-                        {p.pronouns}
-                      </span>
-                    )}
-                    <span className="flex items-center gap-2">
-                      <span className="truncate font-bold">{p.name}</span>
-                      {p.type === "board" && (
-                        <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-bold text-accent">
-                          E-Board
+        <div className="relative mt-3">
+          {showIndex && <LetterIndex have={new Set(firstUnder.keys())} onPick={jumpTo} />}
+          <ul className={`divide-y divide-line ${showIndex ? "pr-7" : ""}`}>
+            {shown.map((p) => {
+              // Filtering by a subject they minor in: say so, or the match looks wrong.
+              const mine = majorsOf(p);
+              const viaMinor = filters.majors.some((m) => mine.has(m))
+                ? []
+                : filters.majors.filter((m) => minorsOf(p).has(m));
+              return (
+                <li key={p.id} id={`person-${p.id}`} className="scroll-mt-[calc(env(safe-area-inset-top)+4rem)]">
+                  <Link href={`/people/${p.id}`} className="flex items-center gap-3 py-3 transition active:opacity-70">
+                    <Avatar name={p.name} imageUrl={p.imageUrl} size={48} />
+                    <span className="min-w-0 flex-1">
+                      {p.pronouns && (
+                        <span className="block text-[11px] font-bold uppercase tracking-wide text-accent">
+                          {p.pronouns}
                         </span>
                       )}
-                      {p.id === myId && <span className="shrink-0 text-sm text-muted">(you)</span>}
+                      <span className="flex items-center gap-2">
+                        <span className="truncate font-bold">{p.name}</span>
+                        {p.type === "board" && (
+                          <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-bold text-accent">
+                            E-Board
+                          </span>
+                        )}
+                        {p.id === myId && <span className="shrink-0 text-sm text-muted">(you)</span>}
+                      </span>
+                      {(p.major || p.year) && (
+                        <span className="block truncate text-[15px] text-muted">
+                          {[p.major, p.year].filter(Boolean).join(" · ")}
+                        </span>
+                      )}
+                      {viaMinor.length > 0 && (
+                        <span className="block truncate text-[15px] text-muted">
+                          Minor in {viaMinor.map(majorLabel).join(", ")}
+                        </span>
+                      )}
                     </span>
-                    {(p.major || p.year) && (
-                      <span className="block truncate text-[15px] text-muted">
-                        {[p.major, p.year].filter(Boolean).join(" · ")}
-                      </span>
-                    )}
-                    {viaMinor.length > 0 && (
-                      <span className="block truncate text-[15px] text-muted">
-                        Minor in {viaMinor.map(majorLabel).join(", ")}
-                      </span>
-                    )}
-                  </span>
-                  <ChevronRight className="h-5 w-5 shrink-0 text-muted" />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
     </div>
   );
