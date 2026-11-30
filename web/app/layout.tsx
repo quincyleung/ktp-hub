@@ -47,7 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             signUp: {
               start: {
                 // The app knows members by the email on the chapter roster.
-                subtitle: "In the chapter? Use the email the chapter has on file. Anyone else can join as a guest.",
+                subtitle: "In the chapter? Use your UChicago email.",
               },
             },
           }}

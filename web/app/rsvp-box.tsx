@@ -106,7 +106,7 @@ export default function RsvpBox({
                 placeholder="Why? Like sick, or out of town"
                 aria-label="Why you can't go (optional)"
                 enterKeyHint="done"
-                className="h-11 min-w-0 flex-1 rounded-xl border border-control bg-surface px-3 text-[17px] outline-none placeholder:text-muted focus:border-accent"
+                className="h-11 min-w-0 flex-1 rounded-xl border border-control bg-surface px-3 text-[17px] outline-none placeholder:text-muted focus:border-accent focus:ring-[0.5px] focus:ring-accent"
               />
               <button
                 type="submit"

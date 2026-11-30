@@ -36,7 +36,7 @@ export default function ShareCode({ code, until }: { code: string; until: string
       className="mt-3 inline-flex h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 font-semibold transition active:opacity-80"
     >
       <LinkIcon className="h-5 w-5 text-accent" />
-      {copied ? "Copied. Paste it in the group chat" : "Share the code"}
+      {copied ? "Copied" : "Share the code"}
     </button>
   );
 }
