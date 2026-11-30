@@ -3,6 +3,8 @@
 /* The chapter website's look (uchicagoktp.com): KTP blue and green, white cards
    with a light border on a warm off-white page, Fraunces titles, Source Sans 3 text. */
 :root {
+  /* Checkboxes, dropdowns and scrollbars follow light or dark mode too. */
+  color-scheme: light dark;
   --background: #faf9f7; /* the site's cream */
   --foreground: #1a1a1a;
   --muted: #5a6472;
@@ -14,6 +16,8 @@
   --brand-green: #6fc381; /* dots and fills */
   --eyebrow: #3a7a4b; /* the site's green labels, darker so small text is readable */
   --card-shadow: 0 1px 2px rgb(25 68 131 / 0.04), 0 8px 24px rgb(25 68 131 / 0.05);
+  --tile: #faf9f7; /* small squares inside cards, like an event's date */
+  --control: #858e9c; /* text box and checkbox outlines: 3:1 on cards and the page, so they're easy to find */
   /* Calendar colors by kind of event (lib/event-types.ts). */
   --ev-chapter: #194483;
   --ev-committee: #59abe3;
@@ -23,23 +27,28 @@
   --ev-other: #b5bcc7;
 }
 
+/* Dark: neutral grays like iPhone's own dark mode (black page, #1c1c1e cards),
+   with KTP's light blue and green only on links, buttons and labels. Text is
+   at least 6.6:1 on cards. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0d1524;
-    --foreground: #f1f3f7;
-    --muted: #9ba6b7;
-    --surface: #152035;
-    --line: #253350;
+    --background: #0c0c0d;
+    --foreground: #f5f5f7;
+    --muted: #a1a1a6;
+    --surface: #1c1c1e;
+    --line: #2e2e31;
     --accent: #59abe3; /* the site's light blue */
-    --navy: #24529c;
-    --heading: #f1f3f7;
+    --navy: #2a5aa8;
+    --heading: #f5f5f7;
     --brand-green: #6fc381;
     --eyebrow: #6fc381;
     --card-shadow: none;
+    --tile: #2c2c2e; /* a step lighter than the cards */
+    --control: #76767b;
     --ev-chapter: #8bb4f0;
     --ev-social: #e88aab;
     --ev-fundraising: #f0b95a;
-    --ev-other: #5d6a80;
+    --ev-other: #636366;
   }
 }
 
@@ -55,6 +64,8 @@
   --color-brand-green: var(--brand-green);
   --color-eyebrow: var(--eyebrow);
   --shadow-card: var(--card-shadow);
+  --color-tile: var(--tile);
+  --color-control: var(--control);
   --color-ev-chapter: var(--ev-chapter);
   --color-ev-committee: var(--ev-committee);
   --color-ev-rush: var(--ev-rush);

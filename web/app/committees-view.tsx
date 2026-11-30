@@ -33,7 +33,7 @@ export function JoinButton({ id, name, joined }: { id: string; name: string; joi
         onClick={toggle}
         disabled={pending}
         aria-pressed={on}
-        aria-label={on ? `Leave ${name}` : `Join ${name}`}
+        aria-label={on ? `Joined ${name}` : `Join ${name}`}
         className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 font-semibold transition active:opacity-80 disabled:opacity-60 ${
           on ? "border border-line bg-background text-accent" : "bg-navy text-white"
         }`}
@@ -46,7 +46,6 @@ export function JoinButton({ id, name, joined }: { id: string; name: string; joi
           "Join"
         )}
       </button>
-      {on && !error && <p className="mt-1 text-xs text-muted">Tap to leave</p>}
       {error && <p role="alert" className={errorText}>{error}</p>}
     </div>
   );
@@ -84,10 +83,6 @@ function NamesFields({
           placeholder="e.g. Prof Dev (commas between)"
           className={`mt-1 ${field}`}
         />
-        <span className="mt-1 block text-sm text-muted">
-          A calendar event is this committee&apos;s meeting when its title has &ldquo;Committee&rdquo; and one of these
-          names, or is exactly one of them.
-        </span>
       </label>
     </>
   );
@@ -108,9 +103,6 @@ function LeadsPicker({ id, leads, people }: { id: string; leads: RsvpPerson[]; p
   return (
     <div>
       <span className="font-semibold">Leads</span>
-      <span className="block text-sm text-muted">
-        They can send announcements to this committee and add its meetings to the calendar.
-      </span>
       {leads.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-1.5">
           {leads.map((l) => (

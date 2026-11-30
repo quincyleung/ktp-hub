@@ -33,7 +33,7 @@ export default function InactiveToggle({ memberId, inactive }: { memberId: strin
           aria-label="Inactive this quarter"
           onClick={toggle}
           disabled={pending}
-          className={`relative h-8 w-[52px] shrink-0 rounded-full transition-colors ${on ? "bg-navy" : "bg-line"}`}
+          className={`relative h-8 w-[52px] shrink-0 rounded-full transition-colors ${on ? "bg-navy" : "bg-control"}`}
         >
           <span
             className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-[left] ${on ? "left-[24px]" : "left-1"}`}

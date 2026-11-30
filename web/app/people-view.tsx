@@ -144,7 +144,7 @@ export default function PeopleView({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search names or majors"
-            className="block h-11 w-full rounded-xl border border-line bg-surface pl-10 pr-3 text-[17px] outline-none placeholder:text-muted focus:border-accent"
+            className="block h-11 w-full rounded-xl border border-control bg-surface pl-10 pr-3 text-[17px] outline-none placeholder:text-muted focus:border-accent"
           />
         </label>
         <button

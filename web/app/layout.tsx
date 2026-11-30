@@ -22,7 +22,11 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#194483",
+  // The phone's bar color: KTP blue, or the dark page color in dark mode.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#194483" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c0c0d" },
+  ],
   // Lets the tab bar sit above the iPhone home indicator (safe-area padding).
   viewportFit: "cover",
 };

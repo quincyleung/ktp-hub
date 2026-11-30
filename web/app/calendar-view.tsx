@@ -182,9 +182,7 @@ export default function CalendarView({
       </div>
 
       <div className="mt-6">
-        {mode === "pick" ? (
-          <p className="text-muted">Tap a date to see what&apos;s on.</p>
-        ) : (
+        {mode === "pick" ? null : (
           <>
             <div className="flex items-baseline justify-between gap-3">
               <h2 className={sectionTitle}>

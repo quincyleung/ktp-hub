@@ -37,8 +37,6 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
     ["Hometown", p.hometown],
     ["Pledge class", p.pledgeClass],
   ].filter((d): d is [string, string] => !!d[1]);
-  const empty =
-    details.length === 0 && p.interests.length === 0 && !p.about && !p.linkedin && !p.phone && !p.instagram;
   const first = p.name.split(" ")[0];
 
   return (
@@ -76,7 +74,7 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
 
       {/* The board picks committee leads here. Board members already run check-ins. */}
       {viewer.role === "board" && p.type !== "board" && p.type !== "alumni" && (
-        <LeadToggle memberId={p.id} name={p.name.split(" ")[0]} isLead={p.isLead} />
+        <LeadToggle memberId={p.id} isLead={p.isLead} />
       )}
 
       {details.length > 0 && (
@@ -142,15 +140,8 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
         </section>
       )}
 
-      {empty && !isMe && (
-        <p className="mt-6 text-center text-muted">{first} hasn&apos;t filled in their profile yet.</p>
-      )}
-
       {isMe ? (
         <>
-          {empty && (
-            <p className="mt-6 text-center text-muted">Add your year, major and more so brothers can get to know you.</p>
-          )}
           <Link href="/me/edit" className={primaryButton}>
             Edit your profile
           </Link>

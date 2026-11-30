@@ -101,7 +101,7 @@ function SearchBox({
           onEnter();
         }}
         placeholder={placeholder}
-        className="block h-11 w-full rounded-xl border border-line bg-surface pl-10 pr-3 text-[17px] outline-none placeholder:text-muted focus:border-accent"
+        className="block h-11 w-full rounded-xl border border-control bg-surface pl-10 pr-3 text-[17px] outline-none placeholder:text-muted focus:border-accent"
       />
     </label>
   );
@@ -125,8 +125,7 @@ function BrothersList({ people, myId }: { people: BrotherRow[]; myId: string | n
     <section className="mt-4">
       <p className="text-[15px] text-muted">
         {done} of {active.length} active brothers have {GOAL} points. {paid} paid dues.
-        {inactiveCount > 0 && ` ${inactiveCount} inactive.`} Tap a brother to see or remove their points, or to mark
-        them inactive.
+        {inactiveCount > 0 && ` ${inactiveCount} inactive.`}
       </p>
       <div className="mt-3">
         <SearchBox value={query} onChange={setQuery} placeholder={`Search ${people.length} brothers`} />
@@ -151,7 +150,7 @@ function BrothersList({ people, myId }: { people: BrotherRow[]; myId: string | n
           <BrotherRows people={matching.filter((p) => !p.inactive)} myId={myId} />
           {inactiveShown.length > 0 && (
             <>
-              <h3 className="mt-6 font-bold">Inactive this quarter ({inactiveShown.length})</h3>
+              <h2 className="mt-6 font-bold">Inactive this quarter ({inactiveShown.length})</h2>
               <BrotherRows people={inactiveShown} myId={myId} />
             </>
           )}
@@ -306,7 +305,7 @@ function BrothersChecklist({
                 <span
                   aria-hidden="true"
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 peer-focus-visible:ring-2 peer-focus-visible:ring-accent ${
-                    on ? "border-navy bg-navy text-white" : "border-line"
+                    on ? "border-navy bg-navy text-white" : "border-control"
                   }`}
                 >
                   {on && <CheckIcon className="h-4 w-4 [stroke-width:3]" />}
@@ -387,8 +386,7 @@ export function AddPoints({
   return (
     <section className="mt-4">
       <p className="text-[15px] text-muted">
-        For dues and points that don&apos;t come from a check-in, for one brother or many at once. Use a
-        negative number to take points away.
+        Use a negative number to take points away.
       </p>
       <form onSubmit={onSubmit} className="mt-3 space-y-4">
         <BrothersChecklist people={people} picked={picked} setPicked={setPicked} dues={dues} />
@@ -417,12 +415,6 @@ export function AddPoints({
             />
           </label>
         </div>
-        {dues && (
-          <p className="-mt-2 text-sm text-muted">
-            Dues are always {requirement("dues").max} points, once a quarter. To undo one, open that brother and
-            remove it.
-          </p>
-        )}
         <label className="block">
           <span className="font-semibold">What for</span>
           <input

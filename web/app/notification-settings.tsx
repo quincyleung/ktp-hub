@@ -26,7 +26,7 @@ function Switch({
       disabled={disabled}
       onClick={onChange}
       className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 disabled:opacity-50 ${
-        checked ? "bg-navy" : "bg-line"
+        checked ? "bg-navy" : "bg-control"
       }`}
     >
       <span

@@ -74,8 +74,7 @@ async function CommitteesContent() {
     <>
       <PageHeader title="Committees" />
       <p className="mt-1 text-[15px] text-muted">
-        {quarterLabel(quarter)}. Join the ones you&apos;re on, and their meetings say &ldquo;Your committee&rdquo; on the
-        calendar.
+        {quarterLabel(quarter)}.
         {isGuest && " As a guest, joining only counts for you."}
       </p>
       {failed && (

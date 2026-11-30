@@ -37,11 +37,13 @@ export default function LikeButton({
       onClick={toggle}
       disabled={pending}
       aria-pressed={liked}
-      aria-label={`${liked ? "Unlike" : "Like"}${count ? ` (${count} ${count === 1 ? "like" : "likes"})` : ""}`}
       className="-ml-2 inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-[15px] font-semibold text-muted"
     >
+      {/* Screen readers hear "Like, 2 likes" (pressed when you've liked it). */}
+      <span className="sr-only">Like, </span>
       <HeartIcon filled={liked} className={`h-6 w-6 ${liked ? "text-red-500" : ""}`} />
       {count > 0 && <span className={liked ? "text-red-500" : ""}>{count}</span>}
+      {count > 0 && <span className="sr-only">{count === 1 ? " like" : " likes"}</span>}
     </button>
   );
 }

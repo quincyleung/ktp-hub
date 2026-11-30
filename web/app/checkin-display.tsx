@@ -114,7 +114,7 @@ export default function CheckinDisplay({
             {spacedCode(status.code)}
           </p>
           <p className="mt-2 text-center text-[15px] text-muted">
-            Brothers scan this or type the code in Check in. It works until {clockTime(ends)}.
+            Works until {clockTime(ends)}.
           </p>
           <ShareCode code={status.code} until={clockTime(ends)} />
         </section>

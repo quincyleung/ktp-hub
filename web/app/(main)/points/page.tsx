@@ -88,7 +88,7 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
           now={now}
           empty={
             isCurrent
-              ? "Nothing yet. Tap Check in at chapter, committees and events to earn points."
+              ? "Nothing yet."
               : "No points this quarter."
           }
         />
@@ -97,9 +97,6 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
       {runsCheckins && (
         <section className={`${card} mt-8`}>
           <h2 className={sectionTitle}>{viewer.role === "board" ? "For the board" : "For committee leads"}</h2>
-          <p className="mt-1 text-[15px] text-muted">
-            Show a code at your event. Brothers tap Check in and scan it, and their points show up right away.
-          </p>
           {isCurrent && (
             <Link href="/checkin/new" className={primaryButton}>
               Run a check-in

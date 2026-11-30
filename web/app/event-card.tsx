@@ -35,9 +35,10 @@ export default function EventCard({
       {/* A stripe down the left in the color for its kind of event (see the calendar's key). */}
       <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${typeColor(eventType(item.title))}`} />
       {showDate && (
-        <div className="flex h-14 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-background text-accent shadow-[0_1px_2px_rgb(0_0_0/0.06)]">
+        <div className="flex h-14 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-tile text-accent shadow-[0_1px_2px_rgb(0_0_0/0.06)]">
           <span className="text-[11px] font-bold uppercase tracking-wide">{badge.month}</span>
-          <span className="text-xl font-bold leading-none">{badge.day}</span>
+          {/* In dark mode the day is white, on a lighter gray than the card. */}
+          <span className="text-xl font-bold leading-none dark:text-foreground">{badge.day}</span>
         </div>
       )}
       <div className="min-w-0 flex-1">

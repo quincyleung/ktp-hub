@@ -15,7 +15,7 @@ export const secondaryButton =
 
 // A text box or dropdown. Add a top margin where it sits under a label.
 export const field =
-  "block h-12 w-full rounded-xl border border-line bg-surface px-3.5 text-[17px] outline-none transition-colors placeholder:text-muted focus:border-accent";
+  "block h-12 w-full rounded-xl border border-control bg-surface px-3.5 text-[17px] outline-none transition-colors placeholder:text-muted focus:border-accent";
 
 export const pageTitle = "font-display text-[30px] font-semibold leading-tight text-heading";
 export const sectionTitle = "font-display text-[21px] font-semibold leading-snug text-heading";

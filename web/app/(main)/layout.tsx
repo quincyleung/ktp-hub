@@ -36,7 +36,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex h-14 w-full max-w-md items-center justify-between px-4">
           <Link href="/" className="flex items-center gap-2">
             <BrandMark size={30} />
-            <span className="font-display text-xl font-semibold text-accent">KTP Hub</span>
+            <span className="font-display text-xl font-semibold text-heading">KTP Hub</span>
           </Link>
           <div className="flex items-center gap-1">
             <Suspense fallback={<Bell latest={null} />}>

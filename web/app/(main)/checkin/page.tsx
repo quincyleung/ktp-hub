@@ -23,9 +23,10 @@ async function CheckinContent() {
   return (
     <>
       <PageHeader title="Check in">
+        {/* The board and committee leads can also start one from here. */}
         {canRunCheckins(viewer) && (
           <Link href="/checkin/new" className="text-[15px] font-semibold text-accent">
-            Show a code
+            Run a check-in
           </Link>
         )}
       </PageHeader>

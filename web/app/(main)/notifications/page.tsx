@@ -198,7 +198,7 @@ async function NotificationsContent() {
         </p>
       )}
       {feed.length === 0 && !failed ? (
-        <p className="mt-6 text-muted">Nothing yet. Announcements, event reminders and point updates show up here.</p>
+        <p className="mt-6 text-muted">Nothing yet.</p>
       ) : (
         <ul className="mt-6 space-y-3">
           {feed.map((item) =>

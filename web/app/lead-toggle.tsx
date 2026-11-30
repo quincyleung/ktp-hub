@@ -6,7 +6,7 @@ import { card } from "./ui";
 
 // Board only, on a brother's profile: make them a committee lead, so they can
 // run check-ins at their committee's meetings.
-export default function LeadToggle({ memberId, name, isLead }: { memberId: string; name: string; isLead: boolean }) {
+export default function LeadToggle({ memberId, isLead }: { memberId: string; isLead: boolean }) {
   const [on, setOn] = useState(isLead);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -25,12 +25,7 @@ export default function LeadToggle({ memberId, name, isLead }: { memberId: strin
   return (
     <div className={`${card} mt-6`}>
       <div className="flex items-center gap-3">
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold">Committee lead</span>
-          <span className="block text-[15px] text-muted">
-            {name} can run check-ins for committee meetings.
-          </span>
-        </span>
+        <span className="min-w-0 flex-1 font-semibold">Committee lead</span>
         <button
           type="button"
           role="switch"
@@ -38,7 +33,7 @@ export default function LeadToggle({ memberId, name, isLead }: { memberId: strin
           aria-label="Committee lead"
           onClick={toggle}
           disabled={pending}
-          className={`relative h-8 w-[52px] shrink-0 rounded-full transition-colors ${on ? "bg-navy" : "bg-line"}`}
+          className={`relative h-8 w-[52px] shrink-0 rounded-full transition-colors ${on ? "bg-navy" : "bg-control"}`}
         >
           <span
             className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-[left] ${on ? "left-[24px]" : "left-1"}`}

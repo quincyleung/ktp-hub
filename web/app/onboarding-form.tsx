@@ -70,8 +70,7 @@ export default function OnboardingForm({
       ) : (
         <form onSubmit={onSubmit} className="mt-6 space-y-6">
           <div>
-            <p className="font-semibold">Profile photo</p>
-            <p className="mb-3 text-[15px] text-muted">So brothers can put a face to your name.</p>
+            <p className="mb-3 font-semibold">Profile photo</p>
             <PhotoPicker name={name} onBusyChange={setUploading} />
           </div>
 
@@ -114,9 +113,6 @@ export default function OnboardingForm({
                 "Continue"
               )}
             </button>
-            <p className="mt-3 text-center text-[15px] text-muted">
-              You can change these anytime from your profile.
-            </p>
           </div>
         </form>
       )}

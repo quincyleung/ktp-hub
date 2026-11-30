@@ -69,7 +69,6 @@ export default function NotificationsStep({ push }: { push: ReturnType<typeof us
         >
           Not now
         </button>
-        <p className="mt-2 text-center text-[15px] text-muted">You can change this anytime in Settings.</p>
       </div>
       <PushFeedback message={null} error={error} />
     </div>

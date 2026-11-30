@@ -404,8 +404,7 @@ export default function PostForm({ audiences }: { audiences: { value: string; la
             </button>
           </div>
           <p className="text-sm text-muted">
-            The title is the question. Everyone gets one vote and can change it. They see totals, not who voted
-            for what.
+            The title is the question.
           </p>
           <ol className="mt-2 space-y-2">
             {poll.map((choice, i) => (
@@ -443,15 +442,9 @@ export default function PostForm({ audiences }: { audiences: { value: string; la
         </fieldset>
       )}
 
-      <label className="flex items-start gap-3">
-        <input name="notify" type="checkbox" defaultChecked className="mt-1 h-5 w-5 shrink-0 accent-navy" />
-        <span>
-          <span className="font-semibold">{toEveryone ? "Notify everyone" : `Notify ${toLabel}`}</span>
-          <span className="block text-[15px] text-muted">
-            {toEveryone ? "Sends a notification to every member's phone." : `Sends a notification to ${toLabel} only.`}{" "}
-            Uncheck for small updates; the post still shows in the app.
-          </span>
-        </span>
+      <label className="flex items-center gap-3">
+        <input name="notify" type="checkbox" defaultChecked className="h-5 w-5 shrink-0 accent-navy" />
+        <span className="font-semibold">{toEveryone ? "Notify everyone" : `Notify ${toLabel}`}</span>
       </label>
 
       {result && !result.ok && (
