@@ -9,7 +9,7 @@ import { field } from "./ui";
 // "required" from the box itself, so the star is hidden from them.
 const RequiredMark = () => (
   <span aria-hidden="true" className="text-[17.5px] text-eyebrow">
-    {" "}*
+    *
   </span>
 );
 
