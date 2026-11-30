@@ -37,12 +37,16 @@ function initialOf(name: string): string {
 // along them, to jump there. A letter nobody's under goes to the next one.
 // Touch and mouse only (hidden from screen readers); search does the same job.
 //
-// It sits centered between the top bar and the tab bar. Where it was when
-// your finger went down is kept for the whole press, so letters don't shift
-// under your finger if it moves (at the top of the list it starts lower, and
-// rises as the page scrolls). The letter you're on shows big beside it.
-const STRIP_HEIGHT = "min(27rem, calc(100dvh - 15rem))";
-const STRIP_TOP = `calc(env(safe-area-inset-top) + 3.5rem + (100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 7.5rem - ${STRIP_HEIGHT}) / 2)`;
+// It rests a little below the middle of the space between the top bar and
+// the tab bar, but no lower than where the list starts (12rem under the top
+// bar), so it barely rises as you scroll off the top. Sizes use svh, which
+// doesn't change when Safari's toolbar hides, so it doesn't drift then.
+// Where it was when your finger went down is kept for the whole press, so
+// letters don't shift under your finger if it does move. The letter you're
+// on shows big beside it.
+const STRIP_HEIGHT = "min(27rem, calc(100svh - 15rem))";
+const CENTERED = `(env(safe-area-inset-top) + 3.5rem + (100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 7.5rem - ${STRIP_HEIGHT}) / 2)`;
+const STRIP_TOP = `min(calc(env(safe-area-inset-top) + 15.5rem), calc(${CENTERED} + 3rem))`;
 
 function LetterIndex({ have, onPick }: { have: Set<string>; onPick: (letter: string) => void }) {
   const letters = have.has("#") ? [...ALPHABET, "#"] : ALPHABET;
