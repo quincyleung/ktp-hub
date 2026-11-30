@@ -6,12 +6,14 @@ import { LinkIcon } from "./icons";
 
 // Sends a check-in's link and letters to the group chat: the phone's share
 // sheet where there is one, or copied to paste anywhere else.
-export default function ShareCode({ code, until }: { code: string; until: string }) {
+// `opens`: set up ahead, when it opens ("Mon, Dec 7, 6:30 PM").
+export default function ShareCode({ code, until, opens = null }: { code: string; until: string; opens?: string | null }) {
   const [copied, setCopied] = useState(false);
 
   async function share() {
     const url = `${window.location.origin}/c/${code}`;
-    const text = `Check in on KTP Hub: tap Check in and type ${spacedCode(code)} (works until ${until}).`;
+    const when = opens ? `opens ${opens}, until ${until}` : `works until ${until}`;
+    const text = `Check in on KTP Hub: tap Check in and type ${spacedCode(code)} (${when}).`;
     if (navigator.share) {
       try {
         await navigator.share({ text, url });

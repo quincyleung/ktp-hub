@@ -178,13 +178,19 @@ export async function getCheckins(quarter: string, onlyBy: string | null = null)
   }));
 }
 
-/** Timed events on the chapter calendar today that aren't over yet: what a check-in can be for. */
-export async function getTodaysEvents(load: () => Promise<CalendarItem[]> = getGoogleEvents): Promise<CalendarItem[]> {
+/** How far ahead the board can set up a check-in. */
+export const CHECKIN_DAYS_AHEAD = 7;
+
+/**
+ * Timed events on the chapter calendar that aren't over, from today to
+ * CHECKIN_DAYS_AHEAD days out: what a check-in can be for.
+ */
+export async function getCheckinEvents(load: () => Promise<CalendarItem[]> = getGoogleEvents): Promise<CalendarItem[]> {
   await connection();
   const now = new Date();
-  const today = dayKey(now);
+  const last = dayKey(new Date(now.getTime() + CHECKIN_DAYS_AHEAD * 24 * 60 * 60 * 1000));
   const events = await load();
-  return events.filter((e) => !e.allDay && e.end && e.day === today && notOver(e, now));
+  return events.filter((e) => !e.allDay && e.end && e.day <= last && notOver(e, now));
 }
 
 export type BrotherRow = {

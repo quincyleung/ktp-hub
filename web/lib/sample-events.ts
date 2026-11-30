@@ -3,7 +3,7 @@ import type { CalendarItem } from "./calendar-feed";
 import { getGoogleEvents } from "./gcal";
 import { quarterOf } from "./quarters";
 import { db } from "./supabase";
-import { dayKey } from "./time";
+import { chicagoTime, dayKey } from "./time";
 import type { Viewer } from "./viewer";
 
 // Made-up events for guests, in place of the chapter's real calendar, around
@@ -12,23 +12,7 @@ import type { Viewer } from "./viewer";
 
 const DAY = 24 * 60 * 60 * 1000;
 
-// A time in Chicago on a given day, as a Date.
-function chicago(day: string, hour: number, minute = 0): Date {
-  const [y, m, d] = day.split("-").map(Number);
-  const guess = Date.UTC(y, m - 1, d, hour, minute);
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Chicago",
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).formatToParts(new Date(guess));
-  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
-  const shown = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
-  return new Date(guess + (guess - shown));
-}
+const chicago = chicagoTime;
 
 // The day `n` days from `day` (YYYY-MM-DD), at noon so time changes can't skip one.
 const plusDays = (day: string, n: number) => dayKey(new Date(chicago(day, 12).getTime() + n * DAY));

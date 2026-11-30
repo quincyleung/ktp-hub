@@ -10,3 +10,6 @@ export const checkinUrl = (code: string) => `${APP_URL}/c/${code}`;
 
 export const isOpen = (c: { starts_at: string; ends_at: string }, now = Date.now()) =>
   Date.parse(c.starts_at) <= now && now < Date.parse(c.ends_at);
+
+/** Set up ahead and not open yet. */
+export const notOpenYet = (c: { starts_at: string }, now = Date.now()) => now < Date.parse(c.starts_at);

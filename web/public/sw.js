@@ -12,14 +12,20 @@ self.addEventListener("push", (event) => {
   }
 
   // iPhone turns push off for sites that receive a push without showing
-  // a notification, so always show one.
+  // a notification, so always show one. Copies of the app that are open
+  // refresh, so the new post shows up there too (see live-refresh.tsx).
   event.waitUntil(
-    self.registration.showNotification(data.title || "KTP Hub", {
-      body: data.body || "",
-      icon: "/icon-192.png",
-      badge: "/icon-192.png",
-      data: { url: data.url || "/" },
-    }),
+    Promise.all([
+      self.registration.showNotification(data.title || "KTP Hub", {
+        body: data.body || "",
+        icon: "/icon-192.png",
+        badge: "/icon-192.png",
+        data: { url: data.url || "/" },
+      }),
+      self.clients
+        .matchAll({ type: "window" })
+        .then((windows) => windows.forEach((w) => w.postMessage({ type: "ktp:refresh" }))),
+    ]),
   );
 });
 

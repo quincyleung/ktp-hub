@@ -10,6 +10,8 @@ import { Bell } from "../bell";
 import { BrandMark } from "../page-header";
 import ProfileMenu from "../profile-menu";
 import { PageLoading } from "../spinner";
+import LiveRefresh from "../live-refresh";
+import PullToRefresh from "../pull-to-refresh";
 import TabBar from "../tab-bar";
 
 // Signed in: a top bar (bell and profile) and tabs at the bottom.
@@ -53,6 +55,8 @@ async function Shell({ children }: { children: React.ReactNode }) {
           and the Check in button that rises 1.5rem above it, and no more. */}
       <main className="mx-auto w-full max-w-md flex-1 px-4 pt-6 pb-[calc(env(safe-area-inset-bottom)+5.75rem)]">{children}</main>
       <TabBar />
+      <LiveRefresh />
+      <PullToRefresh />
     </>
   );
 }

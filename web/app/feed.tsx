@@ -3,7 +3,7 @@ import type { CalendarItem } from "@/lib/calendar-feed";
 import { eventType } from "@/lib/event-types";
 import { getExtras, NO_EXTRAS, type Extras } from "@/lib/post-extras";
 import { getScope, postsAsBoard } from "@/lib/audience";
-import { getHomeFeed, groupLabel, type Post } from "@/lib/posts";
+import { getHomeFeed, getUnread, groupLabel, type Post } from "@/lib/posts";
 import { withRsvps } from "@/lib/rsvp-data";
 import type { Viewer } from "@/lib/viewer";
 import { timeAgo } from "@/lib/time";
@@ -11,6 +11,7 @@ import EventCard from "./event-card";
 import GroupTag from "./group-tag";
 import { ChevronRight, LinkIcon, MegaphoneIcon, PaperclipIcon, PhotoIcon, PlusIcon, PollIcon } from "./icons";
 import Tabs from "./tabs";
+import UnreadDot from "./unread-dot";
 import { errorBox, sectionTitle, tappable } from "./ui";
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
@@ -38,7 +39,8 @@ function Attached({ extras }: { extras: Extras }) {
 const SHOW_ANNOUNCEMENTS = 3;
 const SHOW_EVENTS = 5; // the next 7 days, but no more than this
 
-function AnnouncementCard({ post, extras, now }: { post: Post; extras: Extras; now: Date }) {
+/** One announcement on Home and All announcements. `unread`: they haven't opened it (blue dot). */
+export function AnnouncementCard({ post, extras, now, unread = false }: { post: Post; extras: Extras; now: Date; unread?: boolean }) {
   const photo = extras.photos[0];
   return (
     <Link
@@ -50,7 +52,10 @@ function AnnouncementCard({ post, extras, now }: { post: Post; extras: Extras; n
       </span>
       <div className="min-w-0 flex-1">
         <GroupTag label={groupLabel(post)} className="mb-1" />
-        <h3 className="font-semibold leading-snug">{post.title}</h3>
+        <h3 className="font-semibold leading-snug">
+          {unread && <UnreadDot className="mr-1.5 align-[0.1em]" />}
+          {post.title}
+        </h3>
         {post.body && <p className="mt-1 line-clamp-3 whitespace-pre-line break-words">{post.body}</p>}
         <Attached extras={extras} />
         <p className="mt-2 text-sm text-muted">
@@ -107,13 +112,15 @@ export default async function HomeFeed({ viewer, tab }: { viewer: Viewer; tab?: 
   const canPost = postsAsBoard(scope) || scope.leads.length > 0;
   const feed = await getHomeFeed(scope);
   const { now, announcements, failed } = feed;
-  const [extras, upcoming] = await Promise.all([
-    getExtras(announcements, viewer.userId, { fileLinks: false }),
+  const [extras, upcoming, unread] = await Promise.all([
+    getExtras(announcements.slice(0, SHOW_ANNOUNCEMENTS), viewer.userId, { fileLinks: false }),
     withRsvps(feed.upcoming, viewer, now),
+    getUnread(viewer.userId, viewer.email, announcements, now),
   ]);
   const extrasOf = (p: Post) => extras.get(p.id) ?? NO_EXTRAS;
+  // A few fit on the screen with Coming up; the rest are on All announcements.
   const recent = announcements.slice(0, SHOW_ANNOUNCEMENTS);
-  const older = announcements.slice(SHOW_ANNOUNCEMENTS);
+  const more = announcements.length > SHOW_ANNOUNCEMENTS;
 
   return (
     <>
@@ -137,25 +144,15 @@ export default async function HomeFeed({ viewer, tab }: { viewer: Viewer; tab?: 
           <ul className="mt-3 space-y-2">
             {recent.map((p) => (
               <li key={p.id}>
-                <AnnouncementCard post={p} extras={extrasOf(p)} now={now} />
+                <AnnouncementCard post={p} extras={extrasOf(p)} now={now} unread={unread.has(p.id)} />
               </li>
             ))}
           </ul>
         )}
-        {older.length > 0 && (
-          <details className="group mt-2">
-            <summary className="cursor-pointer list-none py-2 text-[15px] font-semibold text-accent [&::-webkit-details-marker]:hidden">
-              <span className="group-open:hidden">Show {older.length} older</span>
-              <span className="hidden group-open:inline">Hide older</span>
-            </summary>
-            <ul className="space-y-2">
-              {older.map((p) => (
-                <li key={p.id}>
-                  <AnnouncementCard post={p} extras={extrasOf(p)} now={now} />
-                </li>
-              ))}
-            </ul>
-          </details>
+        {more && (
+          <Link href="/announcements" className="mt-2 inline-flex py-2 text-[15px] font-semibold text-accent">
+            See all announcements
+          </Link>
         )}
       </section>
 

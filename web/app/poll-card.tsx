@@ -6,8 +6,9 @@ import { CheckIcon, PollIcon } from "./icons";
 import { votePoll } from "./post-actions";
 import { errorText } from "./ui";
 
-// A poll on an announcement. Tap a choice to vote; after that you see how
-// many picked each (not who), and you can change or take back your vote.
+// A poll on an announcement. How many picked each choice (never who) shows
+// once you vote, or when you tap See results. Tap a choice to vote; tap another
+// to change it, or yours to take it back.
 export default function PollCard({ postId, poll }: { postId: string; poll: Poll }) {
   const [shown, vote] = useOptimistic(poll, (p: Poll, choice: string | null) => {
     const options = p.options.map((o) => ({
@@ -18,9 +19,11 @@ export default function PollCard({ postId, poll }: { postId: string; poll: Poll 
   });
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState(false);
+  const [revealed, setRevealed] = useState(false);
 
   function choose(choice: string | null) {
     setError(false);
+    setRevealed(true); // having voted, the results stay up even if they take it back
     startTransition(async () => {
       vote(choice);
       const { ok } = await votePoll(postId, choice);
@@ -29,6 +32,7 @@ export default function PollCard({ postId, poll }: { postId: string; poll: Poll 
   }
 
   const voted = shown.myVote !== null;
+  const results = voted || revealed;
   return (
     <section className="mt-3 rounded-xl border border-line bg-background p-3" aria-label="Poll">
       <p className="flex items-center gap-1.5 px-1 text-[13px] font-semibold uppercase tracking-[0.1em] text-eyebrow">
@@ -49,7 +53,7 @@ export default function PollCard({ postId, poll }: { postId: string; poll: Poll 
                   mine ? "border-accent" : "border-line"
                 }`}
               >
-                {voted && (
+                {results && shown.total > 0 && (
                   <span
                     aria-hidden="true"
                     className={`absolute inset-y-0 left-0 transition-[width] duration-300 ${mine ? "bg-accent/20" : "bg-surface"}`}
@@ -58,7 +62,7 @@ export default function PollCard({ postId, poll }: { postId: string; poll: Poll 
                 )}
                 <span className="relative min-w-0 flex-1 font-semibold">{o.label}</span>
                 {mine && <CheckIcon className="relative h-5 w-5 shrink-0 text-accent" />}
-                {voted && <span className="relative shrink-0 text-[15px] font-semibold tabular-nums">{share}%</span>}
+                {results && <span className="relative shrink-0 text-[15px] font-semibold tabular-nums">{share}%</span>}
               </button>
             </li>
           );
@@ -66,7 +70,14 @@ export default function PollCard({ postId, poll }: { postId: string; poll: Poll 
       </ul>
       <p className="mt-2 px-1 text-sm text-muted">
         {shown.total} {shown.total === 1 ? "vote" : "votes"}
-        {voted ? " · Tap your choice again to take it back." : " · Tap one to vote. Nobody sees who voted for what."}
+        {!results && (
+          <>
+            {" · "}
+            <button type="button" onClick={() => setRevealed(true)} className="font-semibold text-accent">
+              See results
+            </button>
+          </>
+        )}
       </p>
       {error && (
         <p role="alert" className={`mt-1 px-1 ${errorText}`}>

@@ -8,8 +8,8 @@ import PageHeader from "./page-header";
 import { Spinner } from "./spinner";
 import { errorBox, errorText, field, primaryButton, secondaryButton, successBox } from "./ui";
 
-/** Join, or "Joined" with a tap to leave. */
-export function JoinButton({ id, name, joined }: { id: string; name: string; joined: boolean }) {
+/** Join, or "Joined" with a tap to leave. A committee's leads are in it for good (no leaving). */
+export function JoinButton({ id, name, joined, leading = false }: { id: string; name: string; joined: boolean; leading?: boolean }) {
   const [on, setOn] = useState(joined);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -24,6 +24,13 @@ export function JoinButton({ id, name, joined }: { id: string; name: string; joi
         setError(r.error);
       }
     });
+  }
+  if (leading) {
+    return (
+      <span className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-line bg-background px-4 font-semibold text-accent">
+        <CheckIcon className="h-4 w-4 [stroke-width:3]" /> Joined
+      </span>
+    );
   }
   return (
     <div className="shrink-0 text-right">

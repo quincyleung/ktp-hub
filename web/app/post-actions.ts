@@ -302,6 +302,19 @@ export async function deletePost(id: string): Promise<PostResult> {
   return { ok: true, message: "Deleted." };
 }
 
+/** Opening a post marks it read (no more blue dot on Home and in the lists). */
+export async function markRead(postId: string): Promise<void> {
+  const viewer = await getViewer();
+  if (!viewer || typeof postId !== "string" || !UUID.test(postId)) return;
+  if (!(await seesPost(viewer, postId))) return;
+  const { error } = await db()
+    .from("post_reads")
+    .upsert({ user_id: viewer.userId, post_id: postId }, { onConflict: "user_id,post_id", ignoreDuplicates: true });
+  if (error) console.error("markRead failed:", error.message);
+  // Home and the lists the phone kept show it as read on the way back.
+  else revalidatePath("/");
+}
+
 // Likes on the notifications feed. Anyone signed in can like a post.
 export async function setLike(postId: string, like: boolean): Promise<{ ok: boolean }> {
   const viewer = await getViewer();

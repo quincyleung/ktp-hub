@@ -86,7 +86,7 @@ async function CommitteesContent() {
                       {c.leads.length > 0 && <> · Led by {c.leads.map((l) => l.name.split(" ")[0]).join(" & ")}</>}
                     </p>
                   </div>
-                  <JoinButton id={c.id} name={c.name} joined={c.mine} />
+                  <JoinButton id={c.id} name={c.name} joined={c.mine} leading={c.leading} />
                 </div>
                 {meeting && (
                   <p className="mt-2 text-[15px]">
@@ -100,7 +100,7 @@ async function CommitteesContent() {
                     </Link>
                   </p>
                 )}
-                {c.members.length > 0 && <PeopleStack title={`See who's on it (${c.members.length})`} people={c.members} />}
+                {c.members.length > 0 && <PeopleStack title={`See who's in it (${c.members.length})`} people={c.members} />}
                 {isBoard && (
                   <CommitteeEditor id={c.id} name={c.name} aliases={c.aliases} leads={c.leads} people={people} />
                 )}

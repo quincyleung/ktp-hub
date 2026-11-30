@@ -2,12 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import { isOpen } from "@/lib/checkin";
+import { isOpen, notOpenYet } from "@/lib/checkin";
 import { requirement, type Category } from "@/lib/points";
 import { SAMPLE_EVENT } from "@/lib/sample-points";
 import { SAMPLE_CODE, spacedCode } from "@/lib/scan";
 import { db } from "@/lib/supabase";
-import { clockTime } from "@/lib/time";
+import { clockTime, timeOrDate } from "@/lib/time";
 import { BrandMark } from "../../../page-header";
 import LinkCheckin from "../../../link-checkin";
 import { PageSuspense } from "../../../spinner";
@@ -54,19 +54,26 @@ async function CodeLink({ params }: Pick<PageProps<"/c/[code]">, "params">) {
   if (userId) {
     const c = await findCheckin(code);
     const open = c && isOpen(c);
+    const ahead = !!c && notOpenYet(c);
     return (
       <section className="pt-6 text-center">
         <h1 className="text-[26px] font-bold tracking-tight">{c ? c.title : "Check in"}</h1>
         {c && (
           <p className="mt-1 text-muted">
             {requirement(c.category).label} · {c.points} points ·{" "}
-            {open ? `open until ${clockTime(new Date(c.ends_at))}` : `closed at ${clockTime(new Date(c.ends_at))}`}
+            {open
+              ? `open until ${clockTime(new Date(c.ends_at))}`
+              : ahead
+                ? `opens ${timeOrDate(new Date(c.starts_at), new Date())}`
+                : `closed at ${clockTime(new Date(c.ends_at))}`}
           </p>
         )}
         {!c ? (
           <p className="mt-4">That code doesn&apos;t match any check-in. Check the link, or type the code in Check in.</p>
         ) : open ? (
           <LinkCheckin scanned={`/c/${code}`} />
+        ) : ahead ? (
+          <p className="mt-4">Check-in for this event hasn&apos;t opened yet.</p>
         ) : (
           <p className="mt-4">Check-in for this event is over.</p>
         )}

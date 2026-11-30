@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { GOAL, requirement, type LeaderRow, type Tally } from "@/lib/points";
 import type { CheckinSummary, HistoryItem } from "@/lib/points-data";
-import { clockTime, timeAgo } from "@/lib/time";
+import { clockTime, timeAgo, timeOrDate } from "@/lib/time";
 import Avatar from "./avatar";
 import { CheckIcon, ChevronRight } from "./icons";
 export { default as QuarterSwitcher } from "./quarter-picker";
@@ -215,6 +215,7 @@ export function CheckinList({ checkins, now }: { checkins: CheckinSummary[]; now
     <ul className={`${panel} mt-3 divide-y divide-line px-4`}>
       {checkins.map((c) => {
         const open = Date.parse(c.startsAt) <= now.getTime() && now.getTime() < Date.parse(c.endsAt);
+        const ahead = now.getTime() < Date.parse(c.startsAt);
         return (
           <li key={c.id}>
             <Link href={`/checkin/${c.id}`} className="flex items-center gap-3 py-3 transition active:opacity-70">
@@ -229,7 +230,11 @@ export function CheckinList({ checkins, now }: { checkins: CheckinSummary[]; now
                 </span>
                 <span className="block text-[15px] text-muted">
                   {requirement(c.category).label} · {c.points} pts ·{" "}
-                  {open ? `until ${clockTime(new Date(c.endsAt))}` : timeAgo(new Date(c.startsAt), now)}
+                  {open
+                    ? `until ${clockTime(new Date(c.endsAt))}`
+                    : ahead
+                      ? `opens ${timeOrDate(new Date(c.startsAt), now)}`
+                      : timeAgo(new Date(c.startsAt), now)}
                 </span>
               </span>
               <span className="shrink-0 text-[15px] text-muted">

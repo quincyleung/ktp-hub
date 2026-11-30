@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { spacedCode } from "@/lib/scan";
-import { clockTime, timeAgo } from "@/lib/time";
+import { clockTime, timeAgo, timeOrDate } from "@/lib/time";
 import Avatar from "./avatar";
 import { ConfirmAction, RemoveButton } from "./confirm-action";
 import { checkinStatus, deleteCheckin, endCheckin, removePoints, type CheckinStatus } from "./points-actions";
@@ -93,9 +93,11 @@ export default function CheckinDisplay({
   }
 
   const ends = new Date(status.endsAt);
+  const starts = new Date(status.startsAt);
+  const upcoming = !status.open && now < starts; // set up ahead: the code is ready to share
   return (
     <>
-      {status.open && qr && status.code ? (
+      {(status.open || upcoming) && qr && status.code ? (
         <section className="mt-4 flex flex-col items-center" aria-label="Check-in code">
           <div
             className="aspect-square w-full max-w-80 rounded-3xl bg-white p-5 shadow-sm [&>svg]:h-full [&>svg]:w-full"
@@ -111,9 +113,11 @@ export default function CheckinDisplay({
             {spacedCode(status.code)}
           </p>
           <p className="mt-2 text-center text-[15px] text-muted">
-            Works until {clockTime(ends)}.
+            {upcoming
+              ? `Opens ${timeOrDate(starts, now)}, until ${clockTime(ends)}.`
+              : `Works until ${clockTime(ends)}.`}
           </p>
-          <ShareCode code={status.code} until={clockTime(ends)} />
+          <ShareCode code={status.code} until={clockTime(ends)} opens={upcoming ? timeOrDate(starts, now) : null} />
         </section>
       ) : (
         <p className={`${card} mt-4 text-center font-semibold`}>Check-in closed at {clockTime(ends)}.</p>

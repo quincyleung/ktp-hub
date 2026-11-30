@@ -3,7 +3,19 @@ import { cacheLife } from "next/cache";
 import { db } from "./supabase";
 import type { Viewer } from "./viewer";
 
-export type QuickLink = { key: "website" | "instagram" | "slack" | "messenger"; label: string; href: string };
+export type QuickLink = {
+  key: "website" | "instagram" | "slack" | "messenger";
+  label: string;
+  href: string;
+  appHref?: string; // on a phone, try the app first (Slack)
+};
+
+// Slack's app link. A link with the workspace's ID in it (app.slack.com/client/T…)
+// opens that workspace; otherwise Slack opens to the last one used.
+function slackApp(url: string): string {
+  const team = /(?:\/client\/|[?&]team=)(T[A-Z0-9]+)/.exec(url)?.[1];
+  return team ? `slack://open?team=${team}` : "slack://open";
+}
 
 // The profile menu's Quick links. The website and Instagram are public, so
 // they live here. Slack and the Messenger chat are invite links, so they live
@@ -35,5 +47,12 @@ export async function quickLinks(viewer: Viewer | null): Promise<QuickLink[]> {
     console.error("Loading the chapter's links failed:", e.message);
     return {} as Record<string, string>;
   });
-  return [...PUBLIC, ...PRIVATE.filter((l) => urls[l.key]).map((l) => ({ ...l, href: urls[l.key] }))];
+  return [
+    ...PUBLIC,
+    ...PRIVATE.filter((l) => urls[l.key]).map((l) => ({
+      ...l,
+      href: urls[l.key],
+      ...(l.key === "slack" ? { appHref: slackApp(urls[l.key]) } : {}),
+    })),
+  ];
 }

@@ -67,9 +67,10 @@ export type Committee = {
   name: string;
   aliases: string[]; // other names it goes by on the calendar
   leads: RsvpPerson[]; // who leads it (the board picks them); empty for guests
-  members: RsvpPerson[]; // empty for guests
+  members: RsvpPerson[]; // who joined, plus its leads (they're in it automatically); empty for guests
   count: number; // members, plus you if you're a guest who joined
-  mine: boolean;
+  mine: boolean; // you joined it, or you lead it
+  leading: boolean; // you lead it, so you're in it for good
 };
 
 /** This quarter's committees, A to Z, with who's on each. */
@@ -94,6 +95,10 @@ export async function getCommittees(viewer: Viewer, at?: Date): Promise<{ commit
   const guest = viewer.role === "guest";
   const committees = ((data ?? []) as unknown as Row[]).map((c) => {
     const counted = c.committee_members.filter((m) => m.member_id || m.user_id === viewer.userId);
+    // Leads are in their committee whether or not they tapped Join.
+    const joinedIds = new Set(counted.map((m) => m.member_id).filter(Boolean));
+    const leadsOnly = (c.committee_leads ?? []).filter((l) => !joinedIds.has(l.member_id));
+    const leading = !!viewer.memberId && (c.committee_leads ?? []).some((l) => l.member_id === viewer.memberId);
     return {
       id: c.id,
       name: c.name,
@@ -105,12 +110,15 @@ export async function getCommittees(viewer: Viewer, at?: Date): Promise<{ commit
             .sort((a, b) => a.name.localeCompare(b.name)),
       members: guest
         ? []
-        : counted
-            .filter((m) => m.member_id)
-            .map((m) => ({ id: m.member_id!, name: m.members?.name ?? "Someone", imageUrl: m.members?.image_url ?? null }))
-            .sort((a, b) => a.name.localeCompare(b.name)),
-      count: counted.length,
-      mine: c.committee_members.some((m) => m.user_id === viewer.userId),
+        : [
+            ...counted
+              .filter((m) => m.member_id)
+              .map((m) => ({ id: m.member_id!, name: m.members?.name ?? "Someone", imageUrl: m.members?.image_url ?? null })),
+            ...leadsOnly.map((l) => ({ id: l.member_id, name: l.members?.name ?? "Someone", imageUrl: l.members?.image_url ?? null })),
+          ].sort((a, b) => a.name.localeCompare(b.name)),
+      count: counted.length + leadsOnly.length,
+      mine: leading || c.committee_members.some((m) => m.user_id === viewer.userId),
+      leading,
     };
   });
   return { committees, failed: !!error };

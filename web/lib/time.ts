@@ -95,3 +95,26 @@ export function timeUntil(start: Date, now: Date) {
   const hours = Math.round(minutes / 60);
   return `${hours} hour${hours === 1 ? "" : "s"}`;
 }
+
+const partsFmt = new Intl.DateTimeFormat("en-US", {
+  timeZone: TZ,
+  hourCycle: "h23",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** A time of day ("2026-12-07", 18, 30) in Chicago, as a Date. */
+export function chicagoTime(day: string, hour: number, minute = 0): Date {
+  const [y, m, d] = day.split("-").map(Number);
+  const guess = Date.UTC(y, m - 1, d, hour, minute);
+  const parts = partsFmt.formatToParts(new Date(guess));
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  const shown = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
+  return new Date(guess + (guess - shown));
+}
+
+/** "7:30 PM" if it's today, else "Mon, Dec 7, 7:30 PM". */
+export const timeOrDate = (d: Date, now: Date) => (sameDay(d, now) ? timeFmt.format(d) : fullDateTime(d));

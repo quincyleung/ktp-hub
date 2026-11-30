@@ -19,6 +19,25 @@ const LOOK: Record<QuickLink["key"], { short: string; Icon: typeof GlobeIcon }> 
   messenger: { short: "Messenger", Icon: MessengerIcon },
 };
 
+// On a phone, opens the app (like Slack) instead of its website, and falls back
+// to the website if the app doesn't open. On a computer, the website as usual.
+function openApp(e: React.MouseEvent, appHref: string, webHref: string) {
+  if (!window.matchMedia("(pointer: coarse)").matches) return;
+  e.preventDefault();
+  const fallback = setTimeout(() => {
+    document.removeEventListener("visibilitychange", opened);
+    window.open(webHref, "_blank", "noopener,noreferrer");
+  }, 1500);
+  const opened = () => {
+    if (document.visibilityState === "hidden") {
+      clearTimeout(fallback);
+      document.removeEventListener("visibilitychange", opened);
+    }
+  };
+  document.addEventListener("visibilitychange", opened);
+  window.location.href = appHref;
+}
+
 // The profile picture at the top right opens this, pointing back at it: My
 // profile, Settings, and the chapter's quick links (each opens outside the
 // app). Sign out, password and email live in Settings.
@@ -76,7 +95,10 @@ export default function ProfileMenu({ links }: { links: QuickLink[] }) {
                       href={l.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      onClick={close}
+                      onClick={(e) => {
+                        close();
+                        if (l.appHref) openApp(e, l.appHref, l.href);
+                      }}
                       aria-label={l.label}
                       className="flex min-w-0 flex-1 flex-col items-center gap-1 py-1 text-[13px] font-semibold text-accent transition active:opacity-70"
                     >

@@ -166,6 +166,40 @@ export type Update = Post & {
   author: Person | null; // null if the poster isn't on the roster anymore
 };
 
+/** Announcements this old count as read, opened or not. */
+const UNREAD_DAYS = 14;
+
+/**
+ * Of these posts, the announcements this person hasn't opened (the blue dot):
+ * from the last UNREAD_DAYS days, not their own. If reads can't load, none.
+ */
+export async function getUnread(
+  userId: string,
+  email: string,
+  posts: Pick<Post, "id" | "kind" | "created_at" | "author_email">[],
+  now = new Date(),
+): Promise<Set<string>> {
+  const since = now.getTime() - UNREAD_DAYS * DAY;
+  const candidates = posts.filter(
+    (p) =>
+      p.kind === "announcement" &&
+      Date.parse(p.created_at) >= since &&
+      (p.author_email ?? "").toLowerCase() !== email.toLowerCase(),
+  );
+  if (candidates.length === 0) return new Set();
+  const { data, error } = await db()
+    .from("post_reads")
+    .select("post_id")
+    .eq("user_id", userId)
+    .in("post_id", candidates.map((p) => p.id));
+  if (error) {
+    console.error("Loading what they've read failed:", error.message);
+    return new Set();
+  }
+  const read = new Set((data ?? []).map((r) => r.post_id as string));
+  return new Set(candidates.filter((p) => !read.has(p.id)).map((p) => p.id));
+}
+
 /** The notifications feed: every post they can see, newest first, with likes and who posted it. */
 export async function getUpdates(userId: string, scope: Scope) {
   await connection();

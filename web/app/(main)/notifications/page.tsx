@@ -4,7 +4,7 @@ import { getExtras, NO_EXTRAS, type Extras } from "@/lib/post-extras";
 import { getScope } from "@/lib/audience";
 import { requirement } from "@/lib/points";
 import { getPointUpdates, type HistoryItem } from "@/lib/points-data";
-import { getReminders, groupLabel, getUpdates, type Reminder, type Update } from "@/lib/posts";
+import { getReminders, getUnread, groupLabel, getUpdates, type Reminder, type Update } from "@/lib/posts";
 import { fullDateTime, timeAgo, timeUntil } from "@/lib/time";
 import { getViewer } from "@/lib/viewer";
 import Avatar from "../../avatar";
@@ -17,6 +17,7 @@ import PostExtrasView from "../../post-extras-view";
 import { PageSuspense } from "../../spinner";
 import RoleBadge from "../../role-badge";
 import { errorBox } from "../../ui";
+import UnreadDot from "../../unread-dot";
 
 export default function NotificationsPage() {
   return (
@@ -32,11 +33,13 @@ function UpdateCard({
   extras,
   now,
   isGuest,
+  unread,
 }: {
   update: Update;
   extras: Extras;
   now: Date;
   isGuest: boolean;
+  unread: boolean; // an announcement they haven't opened (blue dot)
 }) {
   const canSeePeople = !isGuest;
   const name = update.author?.name ?? update.created_by;
@@ -67,7 +70,10 @@ function UpdateCard({
       )}
       <Link href={`/posts/${update.id}`} className="mt-3 block">
         <GroupTag label={groupLabel(update)} className="mb-1" />
-        <h2 className="text-lg font-bold leading-snug tracking-tight">{update.title}</h2>
+        <h2 className="text-lg font-bold leading-snug tracking-tight">
+          {unread && <UnreadDot className="mr-2 align-[0.15em]" />}
+          {update.title}
+        </h2>
         {start && (
           <p className="text-[15px] font-semibold text-accent">
             {fullDateTime(start)}
@@ -164,7 +170,10 @@ async function NotificationsContent() {
     getReminders(viewer.role === "guest"),
     getPointUpdates(viewer.memberId),
   ]);
-  const extras = await getExtras(updates, viewer.userId);
+  const [extras, unread] = await Promise.all([
+    getExtras(updates, viewer.userId),
+    getUnread(viewer.userId, viewer.email, updates, now),
+  ]);
 
   // One feed, newest first: board posts, event reminders and point updates together.
   const feed = [
@@ -195,6 +204,7 @@ async function NotificationsContent() {
                 extras={extras.get(item.update.id) ?? NO_EXTRAS}
                 now={now}
                 isGuest={viewer.role === "guest"}
+                unread={unread.has(item.update.id)}
               />
             ) : "reminder" in item && item.reminder ? (
               <ReminderCard key={item.key} reminder={item.reminder} now={now} />

@@ -15,6 +15,7 @@ import DeletePost from "../../../delete-post";
 import GroupTag from "../../../group-tag";
 import { ClockIcon, PinIcon } from "../../../icons";
 import LikeButton from "../../../like-button";
+import MarkRead from "../../../mark-read";
 import Linkified from "../../../linkified";
 import PostExtrasView from "../../../post-extras-view";
 import { pageTitle } from "../../../ui";
@@ -85,6 +86,7 @@ async function PostView({ params }: Pick<PageProps<"/posts/[id]">, "params">) {
 
   return (
     <article>
+      <MarkRead postId={post.id} />
       <p className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.1em] text-eyebrow">
         {start ? "Event" : "Announcement"}
         <GroupTag label={groupLabel(post)} className="normal-case tracking-normal" />
