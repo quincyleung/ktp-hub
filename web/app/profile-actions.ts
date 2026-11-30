@@ -79,10 +79,16 @@ function readText(form: FormData, names: (keyof typeof LIMITS)[]): Values {
   return values;
 }
 
-// Hometown, pledge class, phone, Instagram and interests: onboarding's second
-// step (all optional), and part of the full profile.
+// Onboarding's first step: the basics, plus hometown and pledge class (optional).
+function readFirstStep(form: FormData): Values {
+  return { ...readBasics(form), ...readText(form, ["hometown", "pledge_class"]) };
+}
+
+// Pronouns, LinkedIn, phone, Instagram, interests and About me: onboarding's
+// second step (all optional), and the rest of the full profile.
 function readMore(form: FormData): Values {
-  const values = readText(form, ["hometown", "pledge_class"]);
+  const values = readText(form, ["pronouns", "about"]);
+  values.linkedin = linkedinUrl(String(form.get("linkedin") ?? "").trim());
 
   const phone = normalizePhone(String(form.get("phone") ?? ""));
   if (phone === "") throw new Invalid("That phone number doesn't look right. Include the area code.");
@@ -99,12 +105,7 @@ function readMore(form: FormData): Values {
 }
 
 function readProfile(form: FormData): Values {
-  return {
-    ...readBasics(form),
-    ...readMore(form),
-    ...readText(form, ["pronouns", "about"]),
-    linkedin: linkedinUrl(String(form.get("linkedin") ?? "").trim()),
-  };
+  return { ...readFirstStep(form), ...readMore(form) };
 }
 
 // Members edit only their own row. The roster import keeps what they enter.
@@ -136,7 +137,7 @@ export async function updateProfile(form: FormData): Promise<ProfileResult> {
 
 // Onboarding. (The photo goes straight from the browser to the sign-in account.)
 export async function saveBasics(form: FormData): Promise<ProfileResult> {
-  return save(form, readBasics, "saveBasics");
+  return save(form, readFirstStep, "saveBasics");
 }
 
 // Onboarding's second step.

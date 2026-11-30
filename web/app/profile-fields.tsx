@@ -115,16 +115,19 @@ export function TextField({
   defaultValue,
   placeholder,
   maxLength,
+  optional = false,
 }: {
   name: string;
   label: string;
   defaultValue: string | null;
   placeholder?: string;
   maxLength: number;
+  optional?: boolean; // says "(optional)", like Minor, where other boxes are required
 }) {
   return (
     <label className="block">
       <span className="font-semibold">{label}</span>
+      {optional && <span className="text-muted"> (optional)</span>}
       <input
         name={name}
         defaultValue={defaultValue ?? ""}
@@ -139,7 +142,7 @@ export function TextField({
 export function PhoneField({ defaultValue }: { defaultValue: string | null }) {
   return (
     <label className="block">
-      <span className="font-semibold">Phone</span> <span className="text-muted">(members can see it)</span>
+      <span className="font-semibold">Phone</span>
       <input
         name="phone"
         type="tel"
@@ -189,16 +192,48 @@ export function InterestsField({ defaultValue }: { defaultValue: string[] }) {
   );
 }
 
-export const HometownField = ({ defaultValue }: { defaultValue: string | null }) => (
-  <TextField name="hometown" label="Hometown" defaultValue={defaultValue} maxLength={100} />
+type Simple = { defaultValue: string | null; optional?: boolean };
+
+export const HometownField = ({ defaultValue, optional }: Simple) => (
+  <TextField name="hometown" label="Hometown" defaultValue={defaultValue} maxLength={100} optional={optional} />
 );
 
-export const PledgeClassField = ({ defaultValue }: { defaultValue: string | null }) => (
+export const PledgeClassField = ({ defaultValue, optional }: Simple) => (
   <TextField
     name="pledge_class"
     label="Pledge class"
     defaultValue={defaultValue}
     placeholder="e.g. Alpha Gamma (Fall '24)"
     maxLength={60}
+    optional={optional}
   />
 );
+
+export const PronounsField = ({ defaultValue }: Simple) => (
+  <TextField name="pronouns" label="Pronouns" defaultValue={defaultValue} placeholder="e.g. she/her" maxLength={30} />
+);
+
+export const LinkedInField = ({ defaultValue }: Simple) => (
+  <TextField
+    name="linkedin"
+    label="LinkedIn"
+    defaultValue={defaultValue}
+    placeholder="linkedin.com/in/yourname"
+    maxLength={200}
+  />
+);
+
+export function AboutField({ defaultValue }: Simple) {
+  return (
+    <label className="block">
+      <span className="font-semibold">About me</span>
+      <textarea
+        name="about"
+        rows={5}
+        maxLength={1000}
+        defaultValue={defaultValue ?? ""}
+        className={`mt-1 ${field} h-auto py-2`}
+      />
+    </label>
+  );
+}

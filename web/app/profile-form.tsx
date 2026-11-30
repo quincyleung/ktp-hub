@@ -7,17 +7,19 @@ import { splitList } from "@/lib/profile-fields";
 import PhotoPicker from "./photo-picker";
 import { updateProfile } from "./profile-actions";
 import {
+  AboutField,
   GradYearSelect,
   HometownField,
   InstagramField,
   InterestsField,
+  LinkedInField,
   ListInputs,
   PhoneField,
   PledgeClassField,
-  TextField,
+  PronounsField,
 } from "./profile-fields";
 import { Spinner } from "./spinner";
-import { field, primaryButton, secondaryButton } from "./ui";
+import { primaryButton, secondaryButton } from "./ui";
 
 export default function ProfileForm({ profile, years }: { profile: Profile; years: string[] }) {
   const router = useRouter();
@@ -42,7 +44,7 @@ export default function ProfileForm({ profile, years }: { profile: Profile; year
         <p className="mb-2 font-semibold">Photo</p>
         <PhotoPicker name={profile.name} onBusyChange={setUploading} />
       </div>
-      <TextField name="pronouns" label="Pronouns" defaultValue={profile.pronouns} placeholder="e.g. she/her" maxLength={30} />
+      <PronounsField defaultValue={profile.pronouns} />
       <GradYearSelect years={years} defaultValue={profile.year} />
       <ListInputs
         name="major"
@@ -65,20 +67,11 @@ export default function ProfileForm({ profile, years }: { profile: Profile; year
       />
       <HometownField defaultValue={profile.hometown} />
       <PledgeClassField defaultValue={profile.pledgeClass} />
-      <TextField name="linkedin" label="LinkedIn" defaultValue={profile.linkedin} placeholder="linkedin.com/in/yourname" maxLength={200} />
+      <LinkedInField defaultValue={profile.linkedin} />
       <PhoneField defaultValue={profile.phone} />
       <InstagramField defaultValue={profile.instagram} />
       <InterestsField defaultValue={profile.interests} />
-      <label className="block">
-        <span className="font-semibold">About me</span>
-        <textarea
-          name="about"
-          rows={5}
-          maxLength={1000}
-          defaultValue={profile.about ?? ""}
-          className={`mt-1 ${field} h-auto py-2`}
-        />
-      </label>
+      <AboutField defaultValue={profile.about} />
 
       {error && (
         <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-[15px] text-red-700 dark:text-red-300">

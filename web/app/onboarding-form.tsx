@@ -8,32 +8,39 @@ import { BrandMark } from "./page-header";
 import PhotoPicker from "./photo-picker";
 import { saveBasics, saveMore } from "./profile-actions";
 import {
+  AboutField,
   GradYearSelect,
   HometownField,
   InstagramField,
   InterestsField,
+  LinkedInField,
   ListInputs,
   PhoneField,
   PledgeClassField,
+  PronounsField,
 } from "./profile-fields";
 import { usePush } from "./push-setup";
 import { Spinner } from "./spinner";
 import { eyebrow, pageTitle, primaryButton } from "./ui";
 
-// The rest of the profile, asked on the second step (anything the roster already has is filled in).
+// The rest of the profile (anything the roster already has is filled in):
+// hometown and pledge class on the first step, the others on the second.
 export type MoreAnswers = {
   hometown: string | null;
   pledgeClass: string | null;
+  pronouns: string | null;
+  linkedin: string | null;
   phone: string | null;
   instagram: string | null;
   interests: string[];
+  about: string | null;
 };
 
 type Step = "profile" | "more" | "notifications";
 
-// Three steps: photo, year and majors; then hometown, pledge class, phone,
-// Instagram and interests (all optional); then notifications. Back goes one
-// step back, with everything still filled in.
+// Three steps: photo, year, majors, hometown and pledge class; then pronouns,
+// LinkedIn, phone, Instagram, interests and About me (all optional); then
+// notifications. Back goes one step back, with everything still filled in.
 export default function OnboardingForm({
   name,
   firstName,
@@ -156,6 +163,9 @@ export default function OnboardingForm({
           addMore="Add another minor"
         />
 
+        <HometownField defaultValue={more.hometown} optional />
+        <PledgeClassField defaultValue={more.pledgeClass} optional />
+
         {step === "profile" && errorBox}
 
         <div>
@@ -172,11 +182,12 @@ export default function OnboardingForm({
       </form>
 
       <form onSubmit={onSubmitMore} hidden={step !== "more"} className="mt-6 space-y-6">
-        <HometownField defaultValue={more.hometown} />
-        <PledgeClassField defaultValue={more.pledgeClass} />
+        <PronounsField defaultValue={more.pronouns} />
+        <LinkedInField defaultValue={more.linkedin} />
         <PhoneField defaultValue={more.phone} />
         <InstagramField defaultValue={more.instagram} />
         <InterestsField defaultValue={more.interests} />
+        <AboutField defaultValue={more.about} />
 
         {step === "more" && errorBox}
 
