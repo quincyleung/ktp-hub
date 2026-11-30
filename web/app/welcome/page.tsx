@@ -5,8 +5,8 @@ import { getViewer } from "@/lib/viewer";
 import OnboardingForm from "../onboarding-form";
 import { PageSuspense } from "../spinner";
 
-// First sign-in for members: photo, graduation year, majors and minors, then
-// turning on notifications.
+// First sign-in for members: photo, graduation year, majors and minors; then
+// hometown, pledge class, phone, Instagram and interests; then notifications.
 // Home sends members here until they have a graduation year and a major.
 // It sits outside the tabs so it reads as one step, not another page.
 export default function WelcomePage() {
@@ -35,6 +35,13 @@ async function Welcome() {
       year={profile.year}
       majors={splitList(profile.major)}
       minors={splitList(profile.minor)}
+      more={{
+        hometown: profile.hometown,
+        pledgeClass: profile.pledgeClass,
+        phone: profile.phone,
+        instagram: profile.instagram,
+        interests: profile.interests,
+      }}
     />
   );
 }

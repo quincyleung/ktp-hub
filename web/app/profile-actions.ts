@@ -69,14 +69,20 @@ function readBasics(form: FormData): Values {
   };
 }
 
-function readProfile(form: FormData): Values {
-  const values = readBasics(form);
-  for (const [name, max] of Object.entries(LIMITS) as [keyof typeof LIMITS, number][]) {
+function readText(form: FormData, names: (keyof typeof LIMITS)[]): Values {
+  const values: Values = {};
+  for (const name of names) {
     const v = String(form.get(name) ?? "").trim();
-    if (v.length > max) throw new Invalid(`Keep ${LABELS[name]} under ${max} characters.`);
+    if (v.length > LIMITS[name]) throw new Invalid(`Keep ${LABELS[name]} under ${LIMITS[name]} characters.`);
     values[name] = v || null;
   }
-  values.linkedin = linkedinUrl(String(form.get("linkedin") ?? "").trim());
+  return values;
+}
+
+// Hometown, pledge class, phone, Instagram and interests: onboarding's second
+// step (all optional), and part of the full profile.
+function readMore(form: FormData): Values {
+  const values = readText(form, ["hometown", "pledge_class"]);
 
   const phone = normalizePhone(String(form.get("phone") ?? ""));
   if (phone === "") throw new Invalid("That phone number doesn't look right. Include the area code.");
@@ -90,6 +96,15 @@ function readProfile(form: FormData): Values {
   if (interests.some((s) => s.length > 30)) throw new Invalid("Keep each interest under 30 characters.");
   values.interests = [...new Set(interests)];
   return values;
+}
+
+function readProfile(form: FormData): Values {
+  return {
+    ...readBasics(form),
+    ...readMore(form),
+    ...readText(form, ["pronouns", "about"]),
+    linkedin: linkedinUrl(String(form.get("linkedin") ?? "").trim()),
+  };
 }
 
 // Members edit only their own row. The roster import keeps what they enter.
@@ -122,6 +137,11 @@ export async function updateProfile(form: FormData): Promise<ProfileResult> {
 // Onboarding. (The photo goes straight from the browser to the sign-in account.)
 export async function saveBasics(form: FormData): Promise<ProfileResult> {
   return save(form, readBasics, "saveBasics");
+}
+
+// Onboarding's second step.
+export async function saveMore(form: FormData): Promise<ProfileResult> {
+  return save(form, readMore, "saveMore");
 }
 
 // Board only: makes a brother a committee lead (they can run check-ins for

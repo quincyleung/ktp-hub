@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MAX_LIST, MAX_NAME } from "@/lib/profile-fields";
+import { formatPhone, MAX_LIST, MAX_NAME } from "@/lib/profile-fields";
 import { ChevronRight, XIcon } from "./icons";
 import { field } from "./ui";
 
@@ -106,3 +106,99 @@ export function ListInputs({
     </fieldset>
   );
 }
+
+// The rest of the profile's boxes, shared by Edit profile and onboarding.
+
+export function TextField({
+  name,
+  label,
+  defaultValue,
+  placeholder,
+  maxLength,
+}: {
+  name: string;
+  label: string;
+  defaultValue: string | null;
+  placeholder?: string;
+  maxLength: number;
+}) {
+  return (
+    <label className="block">
+      <span className="font-semibold">{label}</span>
+      <input
+        name={name}
+        defaultValue={defaultValue ?? ""}
+        placeholder={placeholder}
+        maxLength={maxLength}
+        className={`mt-1 ${field}`}
+      />
+    </label>
+  );
+}
+
+export function PhoneField({ defaultValue }: { defaultValue: string | null }) {
+  return (
+    <label className="block">
+      <span className="font-semibold">Phone</span> <span className="text-muted">(members can see it)</span>
+      <input
+        name="phone"
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel"
+        defaultValue={defaultValue ? formatPhone(defaultValue) : ""}
+        placeholder="(312) 555-0100"
+        maxLength={25}
+        className={`mt-1 ${field}`}
+      />
+    </label>
+  );
+}
+
+export function InstagramField({ defaultValue }: { defaultValue: string | null }) {
+  return (
+    <label className="block">
+      <span className="font-semibold">Instagram</span>
+      <span className="relative mt-1 block">
+        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[17px] text-muted">@</span>
+        <input
+          name="instagram"
+          defaultValue={defaultValue ?? ""}
+          placeholder="yourhandle"
+          maxLength={60}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          className={`${field} pl-8`}
+        />
+      </span>
+    </label>
+  );
+}
+
+export function InterestsField({ defaultValue }: { defaultValue: string[] }) {
+  return (
+    <label className="block">
+      <span className="font-semibold">Interests</span> <span className="text-muted">(separate with commas)</span>
+      <input
+        name="interests"
+        defaultValue={defaultValue.join(", ")}
+        placeholder="e.g. tennis, Studio Ghibli, coffee"
+        className={`mt-1 ${field}`}
+      />
+    </label>
+  );
+}
+
+export const HometownField = ({ defaultValue }: { defaultValue: string | null }) => (
+  <TextField name="hometown" label="Hometown" defaultValue={defaultValue} maxLength={100} />
+);
+
+export const PledgeClassField = ({ defaultValue }: { defaultValue: string | null }) => (
+  <TextField
+    name="pledge_class"
+    label="Pledge class"
+    defaultValue={defaultValue}
+    placeholder="e.g. Alpha Gamma (Fall '24)"
+    maxLength={60}
+  />
+);

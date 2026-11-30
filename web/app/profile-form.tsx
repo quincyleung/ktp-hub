@@ -3,39 +3,21 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { Profile } from "@/lib/people";
-import { formatPhone, splitList } from "@/lib/profile-fields";
+import { splitList } from "@/lib/profile-fields";
 import PhotoPicker from "./photo-picker";
 import { updateProfile } from "./profile-actions";
-import { GradYearSelect, ListInputs } from "./profile-fields";
+import {
+  GradYearSelect,
+  HometownField,
+  InstagramField,
+  InterestsField,
+  ListInputs,
+  PhoneField,
+  PledgeClassField,
+  TextField,
+} from "./profile-fields";
 import { Spinner } from "./spinner";
 import { field, primaryButton, secondaryButton } from "./ui";
-
-function Field({
-  name,
-  label,
-  defaultValue,
-  placeholder,
-  maxLength,
-}: {
-  name: string;
-  label: string;
-  defaultValue: string | null;
-  placeholder?: string;
-  maxLength: number;
-}) {
-  return (
-    <label className="block">
-      <span className="font-semibold">{label}</span>
-      <input
-        name={name}
-        defaultValue={defaultValue ?? ""}
-        placeholder={placeholder}
-        maxLength={maxLength}
-        className={`mt-1 ${field}`}
-      />
-    </label>
-  );
-}
 
 export default function ProfileForm({ profile, years }: { profile: Profile; years: string[] }) {
   const router = useRouter();
@@ -60,7 +42,7 @@ export default function ProfileForm({ profile, years }: { profile: Profile; year
         <p className="mb-2 font-semibold">Photo</p>
         <PhotoPicker name={profile.name} onBusyChange={setUploading} />
       </div>
-      <Field name="pronouns" label="Pronouns" defaultValue={profile.pronouns} placeholder="e.g. she/her" maxLength={30} />
+      <TextField name="pronouns" label="Pronouns" defaultValue={profile.pronouns} placeholder="e.g. she/her" maxLength={30} />
       <GradYearSelect years={years} defaultValue={profile.year} />
       <ListInputs
         name="major"
@@ -81,48 +63,12 @@ export default function ProfileForm({ profile, years }: { profile: Profile; year
         addFirst="Add a minor"
         addMore="Add another minor"
       />
-      <Field name="hometown" label="Hometown" defaultValue={profile.hometown} maxLength={100} />
-      <Field name="pledge_class" label="Pledge class" defaultValue={profile.pledgeClass} placeholder="e.g. Alpha Gamma (Fall '24)" maxLength={60} />
-      <Field name="linkedin" label="LinkedIn" defaultValue={profile.linkedin} placeholder="linkedin.com/in/yourname" maxLength={200} />
-      <label className="block">
-        <span className="font-semibold">Phone</span> <span className="text-muted">(members can see it)</span>
-        <input
-          name="phone"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          defaultValue={profile.phone ? formatPhone(profile.phone) : ""}
-          placeholder="(312) 555-0100"
-          maxLength={25}
-          className={`mt-1 ${field}`}
-        />
-      </label>
-      <label className="block">
-        <span className="font-semibold">Instagram</span>
-        <span className="relative mt-1 block">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[17px] text-muted">@</span>
-          <input
-            name="instagram"
-            defaultValue={profile.instagram ?? ""}
-            placeholder="yourhandle"
-            maxLength={60}
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            className={`${field} pl-8`}
-          />
-        </span>
-      </label>
-      <label className="block">
-        <span className="font-semibold">Interests</span>{" "}
-        <span className="text-muted">(separate with commas)</span>
-        <input
-          name="interests"
-          defaultValue={profile.interests.join(", ")}
-          placeholder="e.g. tennis, Studio Ghibli, coffee"
-          className={`mt-1 ${field}`}
-        />
-      </label>
+      <HometownField defaultValue={profile.hometown} />
+      <PledgeClassField defaultValue={profile.pledgeClass} />
+      <TextField name="linkedin" label="LinkedIn" defaultValue={profile.linkedin} placeholder="linkedin.com/in/yourname" maxLength={200} />
+      <PhoneField defaultValue={profile.phone} />
+      <InstagramField defaultValue={profile.instagram} />
+      <InterestsField defaultValue={profile.interests} />
       <label className="block">
         <span className="font-semibold">About me</span>
         <textarea
