@@ -36,6 +36,7 @@ function Attached({ extras }: { extras: Extras }) {
 }
 
 const SHOW_ANNOUNCEMENTS = 3;
+const SHOW_EVENTS = 5; // the next 7 days, but no more than this
 
 function AnnouncementCard({ post, extras, now }: { post: Post; extras: Extras; now: Date }) {
   const photo = extras.photos[0];
@@ -176,7 +177,7 @@ export default async function HomeFeed({ viewer, tab }: { viewer: Viewer; tab?: 
               label: "For you",
               content: (
                 <EventList
-                  items={upcoming.filter(forYou)}
+                  items={upcoming.filter(forYou).slice(0, SHOW_EVENTS)}
                   now={now}
                   empty="Nothing coming up for you."
                 />
@@ -187,7 +188,7 @@ export default async function HomeFeed({ viewer, tab }: { viewer: Viewer; tab?: 
               label: "All events",
               content: (
                 <EventList
-                  items={upcoming}
+                  items={upcoming.slice(0, SHOW_EVENTS)}
                   now={now}
                   empty="Nothing on the calendar in the next 7 days."
                 />
