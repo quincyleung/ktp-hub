@@ -1,4 +1,6 @@
 import "server-only";
+import { connection } from "next/server";
+import { quarterOf } from "./quarters";
 import { memberType, type MemberType } from "./roles";
 import { db } from "./supabase";
 
@@ -99,4 +101,32 @@ export async function getAuthors(emails: string[]) {
   if (error) console.error("Loading authors failed:", error.message);
   for (const m of data ?? []) authors.set(m.email_lower as string, toPerson(m));
   return authors;
+}
+
+export type MemberCommittee = { name: string; lead: boolean };
+
+/** The committees someone is on or leads this quarter, A to Z (for their profile). */
+export async function getMemberCommittees(memberId: string): Promise<MemberCommittee[]> {
+  await connection();
+  const quarter = quarterOf(new Date());
+  type Row = { committees: { name: string; quarter: string } | null };
+  const [joined, led] = await Promise.all([
+    db()
+      .from("committee_members")
+      .select("committees!inner(name, quarter)")
+      .eq("member_id", memberId)
+      .eq("committees.quarter", quarter),
+    db()
+      .from("committee_leads")
+      .select("committees!inner(name, quarter)")
+      .eq("member_id", memberId)
+      .eq("committees.quarter", quarter),
+  ]);
+  if (joined.error) console.error("Loading someone's committees failed:", joined.error.message);
+  if (led.error) console.error("Loading someone's committees (leads) failed:", led.error.message);
+  const names = (rows: unknown) => ((rows as Row[] | null) ?? []).flatMap((r) => (r.committees ? [r.committees.name] : []));
+  const leads = new Set(names(led.data));
+  return [...new Set([...names(joined.data), ...leads])]
+    .sort((a, b) => a.localeCompare(b))
+    .map((name) => ({ name, lead: leads.has(name) }));
 }

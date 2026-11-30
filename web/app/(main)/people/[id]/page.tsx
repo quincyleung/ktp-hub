@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { getProfile } from "@/lib/people";
+import { getMemberCommittees, getProfile, type MemberCommittee } from "@/lib/people";
 import { formatPhone } from "@/lib/profile-fields";
 import { getSampleProfile } from "@/lib/sample-people";
 import { BADGE } from "@/lib/roles";
@@ -8,8 +8,8 @@ import { getViewer } from "@/lib/viewer";
 import Avatar from "../../../avatar";
 import BackButton from "../../../back-button";
 import LeadToggle from "../../../lead-toggle";
-import { LinkedInIcon } from "../../../icons";
-import { primaryButton, secondaryButton } from "../../../ui";
+import { InstagramIcon, LinkedInLineIcon, MailIcon, MessageIcon, PhoneIcon, PinIcon } from "../../../icons";
+import { card, eyebrow, primaryButton } from "../../../ui";
 import { PageSuspense } from "../../../spinner";
 
 export default function PersonPage({ params }: PageProps<"/people/[id]">) {
@@ -21,45 +21,111 @@ export default function PersonPage({ params }: PageProps<"/people/[id]">) {
   );
 }
 
+// A round button with a word under it, for getting in touch (like a phone's Contacts app).
+function Action({ href, label, external, children }: { href: string; label: string; external?: boolean; children: React.ReactNode }) {
+  return (
+    <a
+      href={href}
+      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      className="flex w-16 flex-col items-center gap-1 text-[13px] font-semibold text-accent transition active:opacity-70"
+    >
+      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/10">{children}</span>
+      {label}
+    </a>
+  );
+}
+
+// One titled card ("About", "School", "In KTP").
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className={`${card} mt-4`} aria-label={title}>
+      <h2 className={eyebrow}>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+// Label and value rows inside a section.
+function Rows({ rows }: { rows: [string, React.ReactNode][] }) {
+  return (
+    <dl className="mt-1 divide-y divide-line">
+      {rows.map(([label, value]) => (
+        <div key={label} className="flex gap-3 py-2.5 last:pb-0">
+          <dt className="w-28 shrink-0 font-semibold">{label}</dt>
+          <dd className="min-w-0 break-words text-muted">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+const committeeList = (committees: MemberCommittee[]) => (
+  <ul>
+    {committees.map((c) => (
+      <li key={c.name}>
+        {c.name}
+        {c.lead && <span className="ml-1.5 rounded-full bg-accent/10 px-2 py-0.5 text-xs font-bold text-accent">Lead</span>}
+      </li>
+    ))}
+  </ul>
+);
+
 async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">) {
   const viewer = await getViewer();
   if (!viewer) redirect("/");
   const { id } = await params;
   // Guests only see the sample people; members only see real ones.
-  const p = viewer.role === "guest" ? getSampleProfile(id) : await getProfile(id);
+  const isGuest = viewer.role === "guest";
+  const p = isGuest ? getSampleProfile(id) : await getProfile(id);
   if (!p) notFound();
+  const committees = isGuest ? [] : await getMemberCommittees(p.id);
 
   const isMe = viewer.memberId === p.id;
-  const details = [
-    ["Graduation year", p.year],
+  const first = p.name.split(" ")[0];
+  const school = [
+    ["Class of", p.year],
     [p.major?.includes(",") ? "Majors" : "Major", p.major],
     [p.minor?.includes(",") ? "Minors" : "Minor", p.minor],
-    ["Hometown", p.hometown],
-    ["Pledge class", p.pledgeClass],
   ].filter((d): d is [string, string] => !!d[1]);
-  const first = p.name.split(" ")[0];
+  const chapter: [string, React.ReactNode][] = [
+    ...(p.pledgeClass ? ([["Pledge class", p.pledgeClass]] as [string, string][]) : []),
+    ...(committees.length > 0 ? ([[committees.length > 1 ? "Committees" : "Committee", committeeList(committees)]] as [string, React.ReactNode][]) : []),
+  ];
+  // Text, call and email are for other people; your own links show so you can check them.
+  const actions = [
+    !isMe && p.phone && (
+      <Action key="text" href={`sms:${p.phone}`} label="Text">
+        <MessageIcon className="h-[22px] w-[22px]" />
+      </Action>
+    ),
+    !isMe && p.phone && (
+      <Action key="call" href={`tel:${p.phone}`} label="Call">
+        <PhoneIcon className="h-[22px] w-[22px]" />
+      </Action>
+    ),
+    !isMe && p.email && (
+      <Action key="email" href={`mailto:${p.email}`} label="Email">
+        <MailIcon className="h-[22px] w-[22px]" />
+      </Action>
+    ),
+    p.instagram && (
+      <Action key="ig" href={`https://instagram.com/${p.instagram}`} label="Instagram" external>
+        <InstagramIcon className="h-[22px] w-[22px]" />
+      </Action>
+    ),
+    p.linkedin && (
+      <Action key="li" href={p.linkedin} label="LinkedIn" external>
+        <LinkedInLineIcon className="h-[22px] w-[22px]" />
+      </Action>
+    ),
+  ].filter(Boolean);
 
   return (
     <article>
       <div className="flex flex-col items-center text-center">
-        <Avatar name={p.name} imageUrl={p.imageUrl} size={128} />
-        {p.pronouns && (
-          <p className="mt-4 text-[13px] font-bold uppercase tracking-wide text-accent">{p.pronouns}</p>
-        )}
-        <div className={`${p.pronouns ? "" : "mt-4 "}flex items-center gap-2`}>
-          <h1 className="text-[26px] font-bold leading-tight tracking-tight">{p.name}</h1>
-          {p.linkedin && (
-            <a
-              href={p.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`${p.name} on LinkedIn`}
-              className="text-[#0a66c2]"
-            >
-              <LinkedInIcon className="h-6 w-6" />
-            </a>
-          )}
-        </div>
+        <Avatar name={p.name} imageUrl={p.imageUrl} size={112} />
+        <h1 className="mt-4 font-display text-[30px] font-semibold leading-tight text-heading">{p.name}</h1>
+        {p.pronouns && <p className="mt-0.5 text-[15px] text-muted">{p.pronouns}</p>}
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           <p
             className={`rounded-full px-3 py-0.5 text-sm font-bold ${
@@ -70,6 +136,13 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
           </p>
           {p.isLead && <p className="rounded-full bg-accent/10 px-3 py-0.5 text-sm font-bold text-accent">Committee lead</p>}
         </div>
+        {actions.length > 0 && (
+          <nav aria-label={`Contact ${first}`} className="mt-5 flex justify-center gap-2">
+            {actions}
+          </nav>
+        )}
+        {/* Their phone number, written out, for anyone who'd rather copy it. */}
+        {!isMe && p.phone && <p className="mt-2 text-sm text-muted">{formatPhone(p.phone)}</p>}
       </div>
 
       {/* The board picks committee leads here. Board members already run check-ins. */}
@@ -77,79 +150,42 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
         <LeadToggle memberId={p.id} isLead={p.isLead} />
       )}
 
-      {details.length > 0 && (
-        <dl className="mt-6 divide-y divide-line rounded-2xl border border-line bg-surface shadow-card">
-          {details.map(([label, value]) => (
-            <div key={label} className="flex gap-3 px-4 py-3">
-              <dt className="w-28 shrink-0 font-semibold">{label}</dt>
-              <dd className="min-w-0 break-words text-muted">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-
-      {(p.phone || p.instagram) && (
-        <dl className="mt-4 divide-y divide-line rounded-2xl border border-line bg-surface shadow-card" aria-label="Contact">
-          {p.phone && (
-            <div className="flex items-center gap-3 px-4 py-3">
-              <dt className="w-28 shrink-0 font-semibold">Phone</dt>
-              <dd className="flex min-w-0 flex-1 items-center justify-between gap-3">
-                <a href={`tel:${p.phone}`} className="truncate text-accent">
-                  {formatPhone(p.phone)}
-                </a>
-                {!isMe && (
-                  <a href={`sms:${p.phone}`} className="shrink-0 text-[15px] font-semibold text-accent">
-                    Text
-                  </a>
-                )}
-              </dd>
-            </div>
+      {(p.hometown || p.about || p.interests.length > 0) && (
+        <Section title="About">
+          {p.hometown && (
+            <p className="mt-2 flex items-center gap-1.5 text-muted">
+              <PinIcon className="h-4 w-4 shrink-0" /> From {p.hometown}
+            </p>
           )}
-          {p.instagram && (
-            <div className="flex gap-3 px-4 py-3">
-              <dt className="w-28 shrink-0 font-semibold">Instagram</dt>
-              <dd className="min-w-0 truncate">
-                <a
-                  href={`https://instagram.com/${p.instagram}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-accent"
-                >
-                  @{p.instagram}
-                </a>
-              </dd>
-            </div>
+          {p.about && <p className="mt-2 whitespace-pre-line break-words">{p.about}</p>}
+          {p.interests.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-2" aria-label="Interests">
+              {p.interests.map((tag) => (
+                <li key={tag} className="rounded-full bg-accent/10 px-3 py-1 text-[15px] font-semibold text-accent">
+                  {tag}
+                </li>
+              ))}
+            </ul>
           )}
-        </dl>
+        </Section>
       )}
 
-      {p.interests.length > 0 && (
-        <ul className="mt-5 flex flex-wrap gap-2" aria-label="Interests">
-          {p.interests.map((tag) => (
-            <li key={tag} className="rounded-full bg-accent/10 px-3 py-1 text-[15px] font-semibold text-accent">
-              {tag}
-            </li>
-          ))}
-        </ul>
+      {school.length > 0 && (
+        <Section title="School">
+          <Rows rows={school} />
+        </Section>
       )}
 
-      {p.about && (
-        <section className="mt-6">
-          <h2 className="font-bold">About me</h2>
-          <p className="mt-1 whitespace-pre-line break-words">{p.about}</p>
-        </section>
+      {chapter.length > 0 && (
+        <Section title="In KTP">
+          <Rows rows={chapter} />
+        </Section>
       )}
 
-      {isMe ? (
-        <>
-          <Link href="/me/edit" className={primaryButton}>
-            Edit your profile
-          </Link>
-        </>
-      ) : (
-        <a href={`mailto:${p.email}`} className={secondaryButton}>
-          Email {first}
-        </a>
+      {isMe && (
+        <Link href="/me/edit" className={primaryButton}>
+          Edit your profile
+        </Link>
       )}
     </article>
   );
