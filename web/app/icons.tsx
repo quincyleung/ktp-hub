@@ -70,6 +70,31 @@ export const ChevronLeft = (p: IconProps) => (
   </Icon>
 );
 
+export const GlobeIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z" />
+  </Icon>
+);
+
+// Slack's mark, simplified: four rounded bars, each with a dot.
+export const SlackIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <g strokeWidth="3.2">
+      <path d="M4.5 10h5M14 4.5v5M14.5 14h5M10 14.5v5" />
+      <path d="M10 4.5h.01M19.5 10h.01M14 19.5h.01M4.5 14h.01" />
+    </g>
+  </Icon>
+);
+
+// Messenger's mark: a speech bubble with a zigzag.
+export const MessengerIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 3C7 3 3 6.7 3 11.4c0 2.6 1.2 4.9 3.2 6.4V21l3-1.7c.9.3 1.8.4 2.8.4 5 0 9-3.7 9-8.3S17 3 12 3Z" />
+    <path d="m7.5 13.5 3-3.2 2.4 2 3.6-3.8" />
+  </Icon>
+);
+
 export const PinIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11Z" />

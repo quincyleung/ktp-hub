@@ -10,12 +10,12 @@ import { db } from "@/lib/supabase";
 import { clockTime, dayLabel } from "@/lib/time";
 import { canRunCheckins, getViewer, type Viewer } from "@/lib/viewer";
 import PageHeader from "../../page-header";
-import { CheckinList, History, Leaderboard, Progress, QuarterSwitcher, YourCommittees, type MyCommittee } from "../../points-view";
+import { History, Leaderboard, Progress, QuarterSwitcher, YourCommittees, type MyCommittee } from "../../points-view";
 import ResetSample from "../../reset-sample";
 import Tabs from "../../tabs";
 import { PageSuspense } from "../../spinner";
 import { ChevronRight } from "../../icons";
-import { errorBox, panel, primaryButton, sectionTitle } from "../../ui";
+import { errorBox, panel, primaryButton } from "../../ui";
 
 // Tabs: Progress (your ring and requirements, then your committees),
 // Leaderboard, Your points, and for the board (or a committee lead) the
@@ -41,6 +41,19 @@ async function myCommittees(viewer: Viewer, now: Date): Promise<MyCommittee[]> {
         next: e ? { day: e.day, label: `${dayLabel(e.day, now)}${e.allDay ? "" : `, ${clockTime(new Date(e.start))}`}` } : null,
       };
     });
+}
+
+// One of the board's (or a lead's) tools on the Board tab: a row that opens its page.
+function ToolRow({ href, label, count }: { href: string; label: string; count?: number }) {
+  return (
+    <li>
+      <Link href={href} className="flex h-14 items-center gap-3 px-4 font-semibold transition active:opacity-70">
+        <span className="flex-1">{label}</span>
+        {count !== undefined && <span className="font-normal tabular-nums text-muted">{count}</span>}
+        <ChevronRight className="h-5 w-5 shrink-0 text-muted" />
+      </Link>
+    </li>
+  );
 }
 
 async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searchParams">) {
@@ -148,23 +161,14 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
                   key: "tools",
                   label: isBoard ? "Board" : "Check-ins",
                   content: (
-                    <>
-                      {isBoard && isCurrent && (
-                        <Link
-                          href="/points/manage"
-                          className={`${panel} mt-4 flex h-14 items-center gap-3 px-4 font-semibold transition active:opacity-70`}
-                        >
-                          <span className="flex-1">Brothers&apos; points and dues</span>
-                          <ChevronRight className="h-5 w-5 shrink-0 text-muted" />
-                        </Link>
-                      )}
-                      <h2 className={`${sectionTitle} mt-6`}>Check-ins {isCurrent ? "this" : "that"} quarter</h2>
-                      {checkins.length > 0 ? (
-                        <CheckinList checkins={checkins} now={now} />
-                      ) : (
-                        <p className={`${panel} mt-3 px-4 py-4 text-muted`}>None yet.</p>
-                      )}
-                    </>
+                    <ul className={`${panel} mt-4 divide-y divide-line`}>
+                      {isBoard && isCurrent && <ToolRow href="/points/manage" label="Brothers' points and dues" />}
+                      <ToolRow
+                        href={`/points/checkins${isCurrent ? "" : `?q=${quarter}`}`}
+                        label={`Check-ins ${isCurrent ? "this" : "that"} quarter`}
+                        count={checkins.length}
+                      />
+                    </ul>
                   ),
                 },
               ]

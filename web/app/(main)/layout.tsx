@@ -4,6 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 import { getScope } from "@/lib/audience";
 import { getPointUpdates } from "@/lib/points-data";
 import { getLatestPostAt } from "@/lib/posts";
+import { quickLinks } from "@/lib/quick-links";
 import { getViewer } from "@/lib/viewer";
 import { Bell } from "../bell";
 import { BrandMark } from "../page-header";
@@ -42,14 +43,23 @@ async function Shell({ children }: { children: React.ReactNode }) {
             <Suspense fallback={<Bell latest={null} />}>
               <BellWithDot />
             </Suspense>
-            <ProfileMenu />
+            <Suspense fallback={<ProfileMenu links={[]} />}>
+              <ProfileMenuWithLinks />
+            </Suspense>
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-md flex-1 px-4 pb-28 pt-6">{children}</main>
+      {/* Room at the bottom for the tab bar (4rem, plus the iPhone's home bar)
+          and the Check in button that rises 1.5rem above it, and no more. */}
+      <main className="mx-auto w-full max-w-md flex-1 px-4 pt-6 pb-[calc(env(safe-area-inset-bottom)+5.75rem)]">{children}</main>
       <TabBar />
     </>
   );
+}
+
+// The chapter's quick links; members also get Slack and Messenger.
+async function ProfileMenuWithLinks() {
+  return <ProfileMenu links={await quickLinks(await getViewer())} />;
 }
 
 // The dot is for anything newer than the last visit: posts, reminders, and points the board gave you.
