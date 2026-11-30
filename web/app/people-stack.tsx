@@ -20,9 +20,13 @@ export default function PeopleStack({ title, people, note }: { title: string; pe
       </summary>
       <ul className="mt-2 space-y-1.5">
         {people.map((p) => (
-          <li key={p.id} className="flex items-center gap-2 text-[15px]">
+          <li key={p.id} className="flex items-start gap-2 text-[15px]">
             <Avatar name={p.name} imageUrl={p.imageUrl} size={28} />
-            <span className="truncate">{p.name}</span>
+            <span className="min-w-0 pt-0.5">
+              <span className="block truncate">{p.name}</span>
+              {/* Why they can't go, when they said. */}
+              {p.reason && <span className="block break-words text-sm text-muted">{p.reason}</span>}
+            </span>
           </li>
         ))}
       </ul>

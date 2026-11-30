@@ -1,11 +1,16 @@
 // RSVPs and committees: the shapes the server attaches to calendar events,
 // and how a calendar event is matched to a committee. Shared with the browser.
 
-export type RsvpPerson = { id: string; name: string; imageUrl: string | null };
+// `reason`: why they can't go, in the Can't go list the board and committee leads see.
+export type RsvpPerson = { id: string; name: string; imageUrl: string | null; reason?: string | null };
+
+/** The longest "why I can't go". */
+export const MAX_REASON = 200;
 
 export type RsvpSummary = {
   going: number; // members going, plus you if you're a guest who said so
   mine: boolean | null; // true going, false can't go, null no answer yet
+  myReason: string | null; // why you can't go, if you said
   goingPeople: RsvpPerson[]; // empty for guests (no real names)
   cantGo: RsvpPerson[] | null; // the board and committee leads only
 };

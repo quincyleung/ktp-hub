@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { notOver } from "@/lib/calendar-feed";
+import { MAX_REASON } from "@/lib/rsvp";
 import { getGoogleEvents } from "@/lib/gcal";
 import { db } from "@/lib/supabase";
 import { getViewer } from "@/lib/viewer";
@@ -17,12 +18,16 @@ async function findEvent(eventId: string) {
 /**
  * Says you're going (true), can't go (false), or takes your answer back
  * (null). Anyone signed in can answer; guests' answers only count for them.
+ * `reason`: why you can't go (optional; only with false).
  */
-export async function setRsvp(eventId: string, going: boolean | null): Promise<Result> {
+export async function setRsvp(eventId: string, going: boolean | null, reason: string | null = null): Promise<Result> {
   const viewer = await getViewer();
   if (!viewer) return fail("Sign in first.");
   if (typeof eventId !== "string" || eventId.length < 3 || eventId.length > 400) return fail("That event doesn't exist.");
   if (going !== null && typeof going !== "boolean") return fail("That didn't look right.");
+  if (reason !== null && typeof reason !== "string") return fail("That didn't look right.");
+  const why = going === false ? reason?.trim().replace(/\s+/g, " ") || null : null;
+  if (why && why.length > MAX_REASON) return fail(`Keep it under ${MAX_REASON} characters.`);
 
   const rsvps = db().from("rsvps");
   if (going === null) {
@@ -45,6 +50,7 @@ export async function setRsvp(eventId: string, going: boolean | null): Promise<R
       member_id: viewer.memberId,
       email: viewer.email.toLowerCase(),
       going,
+      reason: why,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "event_id,user_id" },

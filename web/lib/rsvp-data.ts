@@ -14,6 +14,7 @@ type RsvpRow = {
   user_id: string;
   member_id: string | null;
   going: boolean;
+  reason: string | null;
   updated_at: string;
   members: { name: string; image_url: string | null } | null;
 };
@@ -33,7 +34,7 @@ async function loadRsvps(ids: string[]): Promise<RsvpRow[]> {
   for (let i = 0; i < ids.length; i += 50) {
     const { data, error } = await db()
       .from("rsvps")
-      .select("event_id, user_id, member_id, going, updated_at, members!rsvps_member_id_fkey(name, image_url)")
+      .select("event_id, user_id, member_id, going, reason, updated_at, members!rsvps_member_id_fkey(name, image_url)")
       .in("event_id", ids.slice(i, i + 50));
     if (error) console.error("Loading RSVPs failed:", error.message);
     rows.push(...((data ?? []) as unknown as RsvpRow[]));
@@ -46,11 +47,18 @@ export function summarize(rows: RsvpRow[], viewer: Viewer): RsvpSummary {
   // Members' answers, plus your own if you're a guest.
   const counted = rows.filter((r) => r.member_id || r.user_id === viewer.userId);
   const byName = (a: RsvpPerson, b: RsvpPerson) => a.name.localeCompare(b.name);
+  const mine = rows.find((r) => r.user_id === viewer.userId);
   return {
     going: counted.filter((r) => r.going).length,
-    mine: rows.find((r) => r.user_id === viewer.userId)?.going ?? null,
+    mine: mine?.going ?? null,
+    myReason: mine && !mine.going ? mine.reason : null,
     goingPeople: guest ? [] : counted.filter((r) => r.going && r.member_id).map(person).sort(byName),
-    cantGo: seesCantGo(viewer) ? counted.filter((r) => !r.going && r.member_id).map(person).sort(byName) : null,
+    cantGo: seesCantGo(viewer)
+      ? counted
+          .filter((r) => !r.going && r.member_id)
+          .map((r) => ({ ...person(r), reason: r.reason }))
+          .sort(byName)
+      : null,
   };
 }
 
