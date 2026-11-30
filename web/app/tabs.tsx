@@ -6,8 +6,10 @@ import { chip } from "./ui";
 type Tab = { key: string; label: string };
 
 /**
- * A row of pill tabs, navy when picked (People's groups, Home's events, the
- * Points tabs). It scrolls sideways if they don't all fit.
+ * Tabs, navy when picked. `bar`: one shared bar split evenly, for switching
+ * between views of the same thing (Home's events, Points, Points & dues).
+ * `pills`: separate pills that scroll sideways if they don't all fit, for
+ * filtering a list (People's groups).
  */
 export function TabList({
   label,
@@ -15,12 +17,14 @@ export function TabList({
   value,
   onChange,
   idPrefix,
+  look = "pills",
 }: {
   label: string;
   tabs: Tab[];
   value: string;
   onChange: (key: string) => void;
   idPrefix?: string; // given when each tab has a panel (see Tabs)
+  look?: "pills" | "bar";
 }) {
   // The picked tab slides fully into view if it's past either edge (smoothly
   // after a tap, at once when the page opens on it).
@@ -37,7 +41,16 @@ export function TabList({
     first.current = false;
   }, [value]);
   return (
-    <div ref={list} role="tablist" aria-label={label} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+    <div
+      ref={list}
+      role="tablist"
+      aria-label={label}
+      className={
+        look === "bar"
+          ? "flex rounded-full border border-line bg-surface p-1"
+          : "-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
+      }
+    >
       {tabs.map((t) => (
         <button
           key={t.key}
@@ -47,7 +60,13 @@ export function TabList({
           aria-controls={idPrefix && `${idPrefix}-panel-${t.key}`}
           aria-selected={t.key === value}
           onClick={() => onChange(t.key)}
-          className={chip(t.key === value)}
+          className={
+            look === "bar"
+              ? `h-9 min-w-0 flex-1 whitespace-nowrap rounded-full px-1 text-[15px] font-semibold transition-colors ${
+                  t.key === value ? "bg-navy text-white" : "text-foreground"
+                }`
+              : chip(t.key === value)
+          }
         >
           {t.label}
         </button>
@@ -81,7 +100,7 @@ export default function Tabs({
   return (
     <>
       <div className="mt-4">
-        <TabList label={label} tabs={tabs} value={on} onChange={change} idPrefix={idPrefix} />
+        <TabList label={label} tabs={tabs} value={on} onChange={change} idPrefix={idPrefix} look="bar" />
       </div>
       {tabs.map((t) => (
         <div

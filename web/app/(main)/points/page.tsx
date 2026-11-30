@@ -17,9 +17,10 @@ import { PageSuspense } from "../../spinner";
 import { ChevronRight } from "../../icons";
 import { errorBox, panel, primaryButton, sectionTitle } from "../../ui";
 
-// Tabs: Progress (your ring and requirements, your committees, and for the
-// board or a committee lead their tools: brothers' points and the quarter's
-// check-ins), Leaderboard, Your points. Running a check-in is on the Check-in tab. /points?q=2026-autumn shows an earlier quarter; ?tab=… opens a tab.
+// Tabs for your points (Progress, Leaderboard, Your points), and under
+// whichever is open: your committees, and for the board or a committee lead
+// their tools (brothers' points, the quarter's check-ins). Running a check-in
+// is on the Check-in tab. /points?q=2026-autumn shows an earlier quarter; ?tab=… opens a tab.
 export default function PointsPage({ searchParams }: PageProps<"/points">) {
   return (
     <PageSuspense label="Loading your points">
@@ -94,7 +95,6 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
                       Try checking in
                     </Link>
                   )}
-                  <YourCommittees committees={committees} />
                 </>
               ),
             },
@@ -102,6 +102,7 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
             { key: "yours", label: "Your points", content: <History items={s.history} now={now} empty="" /> },
           ]}
         />
+        <YourCommittees committees={committees} />
       </>
     );
   }
@@ -135,23 +136,7 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
             key: "progress",
             label: "Progress",
             content: (
-              <>
-                {s.mine && <Progress tally={s.mine} isCurrent={isCurrent} inactive={s.inactive} />}
-                {isCurrent && <YourCommittees committees={committees} />}
-                {runsCheckins && (
-                  <section className="mt-6">
-                    <h2 className={sectionTitle}>{isBoard ? "For Board" : "For committee leads"}</h2>
-                    <ul className={`${panel} mt-3 divide-y divide-line`}>
-                      {isBoard && isCurrent && <ToolRow href="/points/manage" label="Brothers' points and dues" />}
-                      <ToolRow
-                        href={`/points/checkins${isCurrent ? "" : `?q=${quarter}`}`}
-                        label={`Check-ins ${isCurrent ? "this" : "that"} quarter`}
-                        count={checkins.length}
-                      />
-                    </ul>
-                  </section>
-                )}
-              </>
+              s.mine && <Progress tally={s.mine} isCurrent={isCurrent} inactive={s.inactive} />
             ),
           },
           {
@@ -170,6 +155,21 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
             : []),
         ]}
       />
+      {/* Under whichever tab is open. */}
+      {isCurrent && <YourCommittees committees={committees} />}
+      {runsCheckins && (
+        <section className="mt-6">
+          <h2 className={sectionTitle}>{isBoard ? "For Board" : "For committee leads"}</h2>
+          <ul className={`${panel} mt-3 divide-y divide-line`}>
+            {isBoard && isCurrent && <ToolRow href="/points/manage" label="Brothers' points and dues" />}
+            <ToolRow
+              href={`/points/checkins${isCurrent ? "" : `?q=${quarter}`}`}
+              label={`Check-ins ${isCurrent ? "this" : "that"} quarter`}
+              count={checkins.length}
+            />
+          </ul>
+        </section>
+      )}
     </>
   );
 }

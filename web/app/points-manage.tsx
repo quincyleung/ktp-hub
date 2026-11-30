@@ -45,7 +45,7 @@ export function ManagePoints({
   return (
     <>
       <div className="mt-4">
-        <TabList label="Brothers' points" tabs={TABS} value={tab} onChange={setTab} idPrefix="manage" />
+        <TabList label="Brothers' points" tabs={TABS} value={tab} onChange={setTab} idPrefix="manage" look="bar" />
       </div>
       {/* All stay mounted, so a half-filled form survives switching tabs. */}
       <div role="tabpanel" id="manage-panel-brothers" aria-labelledby="manage-tab-brothers" hidden={tab !== "brothers"}>
