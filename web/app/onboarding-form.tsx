@@ -58,7 +58,7 @@ export default function OnboardingForm({
           <>
             <h1 className={`${pageTitle} mt-1`}>Hi {firstName}, set up your profile</h1>
             <p className="mt-2 text-muted">
-              A few details so brothers know who you are. Only chapter members can see your profile.
+              A few details so brothers know who you are.
             </p>
           </>
         )}
