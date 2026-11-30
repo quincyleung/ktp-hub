@@ -32,7 +32,7 @@ export function Bell({ latest }: { latest: number | null }) {
   // -1 on the server, so the dot only appears once the device's state is known.
   const seen = useSyncExternalStore(subscribe, readSeen, () => -1);
   const unread = latest !== null && seen !== -1 && latest > seen;
-  // Shaded, like the current tab, while you're on the notifications page.
+  // KTP blue, like the name beside it; shaded, like the current tab, while on the notifications page.
   const active = usePathname() === "/notifications";
   return (
     <Link
@@ -40,7 +40,7 @@ export function Bell({ latest }: { latest: number | null }) {
       aria-label={unread ? "Notifications (new)" : "Notifications"}
       aria-current={active ? "page" : undefined}
       className={`relative flex h-11 w-11 items-center justify-center rounded-full ${
-        active ? "bg-accent/10 text-accent" : "text-foreground"
+        active ? "bg-accent/10 text-accent" : "text-accent"
       }`}
     >
       <BellIcon className={active ? "h-6 w-6 [stroke-width:2.5]" : "h-6 w-6"} />

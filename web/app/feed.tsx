@@ -101,7 +101,8 @@ export default async function HomeFeed({ viewer }: { viewer: Viewer }) {
         </p>
       )}
 
-      <section className="mt-8" aria-labelledby="announcements-heading">
+      {/* Close under "Hi, name"; the bigger gap is between the two sections. */}
+      <section className="mt-5" aria-labelledby="announcements-heading">
         <div className="flex items-center justify-between gap-3">
           <h2 id="announcements-heading" className={sectionTitle}>
             Announcements
