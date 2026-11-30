@@ -165,7 +165,7 @@ export default function StartCheckin({ events, isLead }: { events: TodayEvent[];
         </label>
       </div>
       <p className="-mt-3 text-[15px] text-muted">
-        {req.label} counts up to {req.max} points{req.bonus ? ` (${req.bonus})` : ""}.
+        {req.label} counts up to {req.max} points.
       </p>
 
       {error && (
