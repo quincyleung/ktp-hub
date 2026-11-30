@@ -4,10 +4,19 @@ import { refresh } from "next/cache";
 import QRCode from "qrcode";
 import { checkinUrl, isOpen } from "@/lib/checkin";
 import { getGoogleEvents } from "@/lib/gcal";
+import {
+  addGuestPoints,
+  getGuestCheckin,
+  getGuestProfileRow,
+  isGuestBrother,
+  removeGuestPoints,
+  setGuestCheckin,
+} from "@/lib/guest";
 import { isCategory, requirement, type Category } from "@/lib/points";
 import { getTotal } from "@/lib/points-data";
 import { notifyChapter, UUID } from "@/lib/posts";
 import { quarterOf } from "@/lib/quarters";
+import { sampleEvents } from "@/lib/sample-events";
 import { sampleAttendees, sampleStandings, SAMPLE_EVENT } from "@/lib/sample-points";
 import { parseScan, SAMPLE_CODE } from "@/lib/scan";
 import { db } from "@/lib/supabase";
@@ -45,14 +54,11 @@ export async function checkIn(scanned: string): Promise<CheckInResult> {
   const code = parseScan(String(scanned ?? ""));
   if (!code) return fail("That isn't a KTP check-in code. Codes are 6 letters.");
 
-  if (viewer.role === "guest") {
-    if (code !== SAMPLE_CODE) {
-      return fail("Real check-ins are for chapter members. As a guest, try the sample code: SAMPLE.");
-    }
-    return guestCheckIn(viewer);
-  }
+  // Guests' check-ins all have one code, and only guests can use it.
+  const noMatch = fail("That code doesn't match any check-in. Check the 6 letters.");
+  if (viewer.role === "guest") return code === SAMPLE_CODE ? guestCheckIn(viewer) : noMatch;
   if (!viewer.memberId) return fail("Only chapter members can check in.");
-  if (code === SAMPLE_CODE) return fail("That's the sample code for guests. Use the code at your event.");
+  if (code === SAMPLE_CODE) return noMatch;
 
   const { data, error } = await db().from("checkins").select(CHECKIN_COLUMNS).eq("code", code).maybeSingle();
   if (error) {
@@ -97,31 +103,16 @@ async function guestCheckIn(viewer: Viewer): Promise<CheckInResult> {
     return fail("The check-in couldn't be saved. Try again.");
   }
   if (!already) refresh();
+  // The check-in they started on this phone, or else the chapter meeting.
+  const event = (await getGuestCheckin()) ?? SAMPLE_EVENT;
   return {
     ok: true,
     already,
-    title: SAMPLE_EVENT.title,
-    category: SAMPLE_EVENT.category,
-    points: SAMPLE_EVENT.points,
-    total: sampleStandings(true, null).mine!.total,
+    title: event.title,
+    category: event.category,
+    points: event.points,
+    total: sampleStandings(true, null, { event }).mine!.total,
   };
-}
-
-/** Guests: check in to the sample meeting without a second screen to scan. */
-export async function sampleCheckIn(): Promise<CheckInResult> {
-  const viewer = await getViewer();
-  if (!viewer || viewer.role !== "guest") return fail("The sample check-in is for guests.");
-  return guestCheckIn(viewer);
-}
-
-/** Guests: undo the sample check-in, to try it again. */
-export async function resetSampleCheckIn(): Promise<{ ok: boolean }> {
-  const viewer = await getViewer();
-  if (!viewer || viewer.role !== "guest") return { ok: false };
-  const { error } = await db().from("guest_checkins").delete().eq("user_id", viewer.userId);
-  if (error) console.error("resetSampleCheckIn failed:", error.message);
-  refresh();
-  return { ok: !error };
 }
 
 // ---------------------------------------------------------------------------
@@ -137,7 +128,8 @@ export type StartInput = {
 
 export async function startCheckin(input: StartInput): Promise<{ ok: true; id: string } | Fail> {
   const viewer = await getViewer();
-  if (!viewer || !canRunCheckins(viewer) || !viewer.memberId) {
+  const guest = viewer?.role === "guest"; // runs one like the board, kept on their phone
+  if (!viewer || (!guest && (!canRunCheckins(viewer) || !viewer.memberId))) {
     return fail("Only the board and committee leads can run check-ins.");
   }
   const category = viewer.role === "lead" ? "committee" : input?.category;
@@ -150,7 +142,7 @@ export async function startCheckin(input: StartInput): Promise<{ ok: true; id: s
   let endsAt: number;
   let eventKey: string | null = null;
   if (input?.eventKey) {
-    const event = (await getGoogleEvents()).find((e) => e.key === input.eventKey);
+    const event = (await (guest ? sampleEvents() : getGoogleEvents())).find((e) => e.key === input.eventKey);
     if (!event || !event.end) return fail("That event isn't on the calendar anymore.");
     endsAt = Date.parse(event.end);
     if (endsAt <= now) return fail(`${event.title} is already over.`);
@@ -164,6 +156,11 @@ export async function startCheckin(input: StartInput): Promise<{ ok: true; id: s
     const minutes = Number(input?.minutes);
     if (!Number.isInteger(minutes) || minutes < 10 || minutes > 360) return fail("Pick how long check-in stays open.");
     endsAt = now + minutes * 60_000;
+  }
+
+  if (guest) {
+    await setGuestCheckin({ title, category, points, endsAt: new Date(endsAt).toISOString() });
+    return { ok: true, id: "sample" };
   }
 
   // If this event's check-in is already open (say, another board member
@@ -248,15 +245,25 @@ export async function checkinStatus(id: string, withQr = true): Promise<CheckinS
   const now = Date.now();
 
   if (id === "sample") {
+    if (viewer.role !== "guest") return fail("That check-in doesn't exist, or it isn't yours to show.");
     const attendees = sampleAttendees(now);
-    if (viewer.role === "guest") {
-      const { data } = await db().from("guest_checkins").select("created_at").eq("user_id", viewer.userId).maybeSingle();
-      if (data) attendees.unshift({ id: "you", name: "You", imageUrl: null, at: data.created_at as string });
+    const [run, { data }, { row }] = await Promise.all([
+      getGuestCheckin(now),
+      db().from("guest_checkins").select("created_at").eq("user_id", viewer.userId).maybeSingle(),
+      getGuestProfileRow(viewer.userId),
+    ]);
+    if (data) {
+      attendees.unshift({
+        id: "you",
+        name: viewer.name || "You",
+        imageUrl: (row?.image_url as string | null) ?? null,
+        at: data.created_at as string,
+      });
     }
     return {
       ok: true,
-      open: true,
-      endsAt: new Date(now + 60 * 60_000).toISOString(),
+      open: !!run,
+      endsAt: run?.endsAt ?? new Date(now).toISOString(),
       code: SAMPLE_CODE,
       qr: withQr ? await qrSvg(checkinUrl(SAMPLE_CODE)) : null,
       attendees,
@@ -310,6 +317,12 @@ export async function endCheckin(id: string): Promise<{ ok: true } | Fail> {
 // ---------------------------------------------------------------------------
 // Managing points (board)
 
+// Guests get the board's tools on the made-up brothers (lib/guest).
+const guestViewer = async () => {
+  const viewer = await getViewer();
+  return viewer?.role === "guest" ? viewer : null;
+};
+
 const boardOnly = async () => {
   const viewer = await getViewer();
   return viewer && viewer.role === "board" && viewer.memberId ? viewer : null;
@@ -334,9 +347,15 @@ export async function deleteCheckin(id: string): Promise<{ ok: true } | Fail> {
 
 /** Removes one entry: someone's check-in, or points the board added. */
 export async function removePoints(pointId: string): Promise<{ ok: true } | Fail> {
-  const viewer = await boardOnly();
+  const guest = await guestViewer();
+  const viewer = guest ?? (await boardOnly());
   if (!viewer) return fail("Only the board can remove points.");
   if (typeof pointId !== "string" || !UUID.test(pointId)) return fail("That entry doesn't exist.");
+  if (guest) {
+    if (!(await removeGuestPoints(guest.userId, pointId))) return fail("That couldn't be removed. Try again.");
+    refresh();
+    return { ok: true };
+  }
   const { error } = await db().from("points").delete().eq("id", pointId);
   if (error) {
     console.error("removePoints failed:", error.message);
@@ -395,11 +414,13 @@ export async function addPoints(input: {
   points: number;
   note: string;
 }): Promise<{ ok: true; added: number; skipped: number } | Fail> {
-  const viewer = await boardOnly();
+  const guest = await guestViewer();
+  const viewer = guest ?? (await boardOnly());
   if (!viewer) return fail("Only the board can add points.");
   const ids = Array.isArray(input?.memberIds) ? [...new Set(input.memberIds)] : [];
   if (ids.length === 0) return fail("Pick at least one brother.");
-  if (ids.length > 300 || ids.some((id) => typeof id !== "string" || !UUID.test(id))) return fail("Pick brothers from the list.");
+  const known = guest ? isGuestBrother : (id: unknown) => typeof id === "string" && UUID.test(id);
+  if (ids.length > 300 || !ids.every(known)) return fail("Pick brothers from the list.");
   const category = input?.category;
   if (!isCategory(category)) return fail("Pick a requirement.");
   const points = category === "dues" ? requirement("dues").max : Number(input?.points);
@@ -409,6 +430,13 @@ export async function addPoints(input: {
   const note = String(input?.note ?? "").trim();
   if (!note) return fail("Add what it's for, like the event's name.");
   if (note.length > 120) return fail("Keep the note under 120 characters.");
+
+  if (guest) {
+    const r = await addGuestPoints(guest.userId, ids, category, points, note);
+    if (!r) return fail("The points couldn't be saved. Try again.");
+    refresh();
+    return { ok: true, ...r };
+  }
 
   const quarter = quarterOf(new Date());
   let todo = ids;

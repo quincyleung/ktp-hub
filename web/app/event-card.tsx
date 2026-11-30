@@ -14,12 +14,10 @@ export default function EventCard({
   item,
   now,
   showDate = true,
-  isGuest = false,
 }: {
   item: CalendarItem;
   now: Date;
   showDate?: boolean;
-  isGuest?: boolean;
 }) {
   const { rsvp, committee } = item;
   const time = item.allDay ? "All day" : clockTime(new Date(item.start));
@@ -95,7 +93,7 @@ export default function EventCard({
         <ChevronRight className="h-5 w-5 shrink-0 text-muted transition-transform group-open:rotate-90" />
       </summary>
       <div className="mt-3 space-y-3 border-t border-line pt-3 text-[15px]">
-        {rsvp && <RsvpBox eventId={item.id} rsvp={rsvp} isGuest={isGuest} />}
+        {rsvp && <RsvpBox eventId={item.id} rsvp={rsvp} />}
         {committee && (
           <p>
             <Link href="/committees" className="font-semibold text-accent underline underline-offset-2">

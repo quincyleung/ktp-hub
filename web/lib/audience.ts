@@ -6,7 +6,9 @@ import type { Viewer } from "./viewer";
 
 // Who an announcement is for. The whole chapter, the board, committee leads,
 // or one committee: only that group sees it and gets the notification, and the
-// board sees everything. Whoever posted it always sees it too.
+// board sees everything. Whoever posted it always sees it too. Guests see only
+// "demo" posts: the made-up ones (demo_owner "sample") and their own, which only
+// they see, whoever they picked.
 
 export type Audience = "chapter" | "board" | "leads" | "committee";
 
@@ -24,10 +26,14 @@ export type Scope = {
   committees: string[]; // committees they're on
   leads: string[]; // committees they lead
   email: string;
+  owner: string | null; // a guest: their own posts, which only they see
 };
 
 /** The committees someone is on and leads, loaded once per request. */
 export const getScope = (viewer: Viewer) => scopeFor(viewer.userId, viewer.memberId, viewer.role, viewer.email);
+
+/** Guests post like the board, to anyone; their posts reach only themselves. */
+export const postsAsBoard = (scope: Scope) => scope.board || scope.owner !== null;
 
 // Cached by plain values, since each getViewer() call makes a new object.
 const scopeFor = cache(async (userId: string, memberId: string | null, role: Viewer["role"], email: string): Promise<Scope> => {
@@ -46,10 +52,14 @@ const scopeFor = cache(async (userId: string, memberId: string | null, role: Vie
     committees: (joined.data ?? []).map((r) => r.committee_id as string),
     leads,
     email,
+    owner: role === "guest" ? userId : null,
   };
 });
 
 // PostgREST wants values with dots or @ in double quotes.
+/** demo_owner of the made-up announcements every guest sees (in the guest-mode migration). */
+const SAMPLE_POSTS = "sample";
+
 const quoted = (v: string) => `"${v.replace(/["\\]/g, "")}"`;
 
 /**
@@ -57,6 +67,7 @@ const quoted = (v: string) => `"${v.replace(/["\\]/g, "")}"`;
  * board; otherwise chapter posts, their groups' posts, and their own.
  */
 export function visibleFilter(scope: Scope): string {
+  if (scope.owner) return `and(audience.eq.demo,demo_owner.in.(${quoted(scope.owner)},${SAMPLE_POSTS}))`;
   if (scope.board) return "audience.in.(chapter,board,leads,committee)";
   const parts = ["audience.eq.chapter", `author_email.eq.${quoted(scope.email)}`];
   if (scope.lead) parts.push("audience.eq.leads");
@@ -67,9 +78,12 @@ export function visibleFilter(scope: Scope): string {
 
 /** Can someone see this post? (The same rule as visibleFilter.) */
 export function canSee(
-  post: { audience: string; committee_id: string | null; author_email: string | null },
+  post: { audience: string; committee_id: string | null; author_email: string | null; demo_owner?: string | null },
   scope: Scope,
 ): boolean {
+  if (scope.owner) {
+    return post.audience === "demo" && (post.demo_owner === scope.owner || post.demo_owner === SAMPLE_POSTS);
+  }
   if (post.audience === "demo") return false;
   if (scope.board || post.audience === "chapter") return true;
   if (post.author_email && post.author_email.toLowerCase() === scope.email.toLowerCase()) return true;
@@ -88,13 +102,14 @@ export type AudienceOption = { value: string; label: string };
  */
 export async function audienceOptions(viewer: Viewer, now = new Date()): Promise<AudienceOption[]> {
   const scope = await getScope(viewer);
-  if (!scope.board && scope.leads.length === 0) return [];
+  const asBoard = postsAsBoard(scope);
+  if (!asBoard && scope.leads.length === 0) return [];
   let query = db().from("committees").select("id, name").eq("quarter", quarterOf(now)).order("name");
-  if (!scope.board) query = query.in("id", scope.leads);
+  if (!asBoard) query = query.in("id", scope.leads);
   const { data, error } = await query;
   if (error) console.error("Loading committees for the post form failed:", error.message);
   const committees = (data ?? []).map((c) => ({ value: `committee:${c.id}`, label: `${c.name} committee` }));
-  return scope.board
+  return asBoard
     ? [
         { value: "chapter", label: AUDIENCE_LABEL.chapter },
         { value: "board", label: AUDIENCE_LABEL.board },

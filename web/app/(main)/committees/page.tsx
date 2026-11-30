@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { notOver } from "@/lib/calendar-feed";
 import { getGoogleEvents } from "@/lib/gcal";
+import { sampleEvents } from "@/lib/sample-events";
 import { quarterLabel, quarterOf } from "@/lib/quarters";
 import { memberType } from "@/lib/roles";
 import { addCalendarCommittees, committeeOf, getCommittees } from "@/lib/rsvp-data";
@@ -31,8 +32,10 @@ async function CommitteesContent() {
   const viewer = await getViewer();
   if (!viewer) redirect("/");
   const isBoard = viewer.role === "board";
-  const events = await getGoogleEvents();
-  await addCalendarCommittees(events);
+  // New committees come from the chapter's real calendar; guests see made-up meetings.
+  const real = await getGoogleEvents();
+  await addCalendarCommittees(real);
+  const events = viewer.role === "guest" ? await sampleEvents() : real;
   const [{ committees, failed }, roster] = await Promise.all([
     getCommittees(viewer),
     // The board picks leads from the roster (not alumni).
@@ -45,7 +48,6 @@ async function CommitteesContent() {
     .map((m) => ({ id: m.id as string, name: m.name as string, imageUrl: (m.image_url as string | null) ?? null }));
   const now = new Date(); // getCommittees waited for the request, so the time is real
   const quarter = quarterOf(now);
-  const isGuest = viewer.role === "guest";
 
   // Each committee's next meeting on the calendar.
   const next = new Map<string, (typeof events)[number]>();
@@ -60,7 +62,6 @@ async function CommitteesContent() {
       <CommitteesHeader canAdd={isBoard} people={people}>
         <p className="mt-1 text-[15px] text-muted">
           {quarterLabel(quarter)}.
-          {isGuest && " As a guest, joining only counts for you."}
         </p>
       </CommitteesHeader>
       {failed && (

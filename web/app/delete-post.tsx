@@ -11,10 +11,12 @@ export default function DeletePost({ id, redirectTo }: { id: string; redirectTo?
       <ConfirmAction
         label="Delete post"
         question="Delete this post?"
-        detail="Anyone who already got the notification keeps it."
         onConfirm={async () => {
           const r = await deletePost(id);
-          if (r.ok && redirectTo) router.replace(redirectTo);
+          if (r.ok && redirectTo) {
+            router.replace(redirectTo);
+            router.refresh(); // so the post isn't still listed there
+          }
           return r.ok ? { ok: true } : { ok: false, error: r.error };
         }}
       />

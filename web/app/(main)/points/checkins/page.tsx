@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { guestCheckins } from "@/lib/guest";
 import { currentQuarter, getCheckins, getQuarters } from "@/lib/points-data";
 import { isQuarter, quarterLabel } from "@/lib/quarters";
 import { canRunCheckins, getViewer } from "@/lib/viewer";
@@ -23,11 +24,14 @@ export default function CheckinsPage({ searchParams }: PageProps<"/points/checki
 async function CheckinsContent({ searchParams }: Pick<PageProps<"/points/checkins">, "searchParams">) {
   const viewer = await getViewer();
   if (!viewer) redirect("/");
-  if (!canRunCheckins(viewer)) redirect("/points");
+  const guest = viewer.role === "guest"; // just the one they started, on this phone
+  if (!guest && !canRunCheckins(viewer)) redirect("/points");
   const [{ q }, quarters, thisQuarter] = await Promise.all([searchParams, getQuarters(), currentQuarter()]);
-  const quarter = isQuarter(q) && quarters.includes(q) ? q : thisQuarter;
-  const checkins = await getCheckins(quarter, viewer.role === "lead" ? viewer.memberId : null);
+  const quarter = !guest && isQuarter(q) && quarters.includes(q) ? q : thisQuarter;
   const now = new Date();
+  const checkins = guest
+    ? await guestCheckins(now)
+    : await getCheckins(quarter, viewer.role === "lead" ? viewer.memberId : null);
   return (
     <>
       <PageHeader title="Check-ins" />

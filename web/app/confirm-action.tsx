@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Spinner } from "./spinner";
-import { card, dangerButton, dangerText, errorText, secondaryButton } from "./ui";
+import { dangerButton, dangerText, errorText, secondaryButton } from "./ui";
 
 // Deleting or ending something always takes two taps, the same way everywhere.
 
 type Result = { ok: true } | { ok: false; error: string };
 
 /**
- * Something big (a post, a check-in): the first tap opens a card right there
- * asking to be sure, with the red button and Cancel. A failure shows in the card.
+ * Something big (a post, a check-in): the first tap pops up a box asking to be
+ * sure, with Cancel and the red button. A failure shows in the box.
  */
 export function ConfirmAction({
   label,
@@ -30,27 +30,21 @@ export function ConfirmAction({
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  // Focus goes to the card when it opens, so a keyboard or screen reader lands
-  // on the question, and back to the first button after Cancel.
-  const box = useRef<HTMLDivElement>(null);
-  const start = useRef<HTMLButtonElement>(null);
-  const opened = useRef(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const questionId = useId();
+
+  // A modal dialog: focus moves into it, and back to the first button when it closes.
   useEffect(() => {
-    if (asking) box.current?.focus();
-    else if (opened.current) start.current?.focus();
-    opened.current ||= asking;
+    const d = dialog.current;
+    if (!d) return;
+    if (asking && !d.open) d.showModal();
+    if (!asking && d.open) d.close();
   }, [asking]);
-  if (!asking) {
-    return (
-      <button
-        ref={start}
-        type="button"
-        onClick={() => setAsking(true)}
-        className={outlined ? secondaryButton : `inline-flex h-11 items-center ${dangerText}`}
-      >
-        {label}
-      </button>
-    );
+
+  function close() {
+    if (pending) return;
+    setAsking(false);
+    setError(null);
   }
   function confirm() {
     setError(null);
@@ -61,21 +55,43 @@ export function ConfirmAction({
     });
   }
   return (
-    <div ref={box} className={`${card} outline-none`} role="group" aria-label={question} tabIndex={-1}>
-      <p className="font-semibold">{question}</p>
-      {detail && <p className="mt-1 text-[15px] text-muted">{detail}</p>}
-      {error && (
-        <p role="alert" className={`mt-2 ${errorText}`}>
-          {error}
-        </p>
-      )}
-      <button type="button" disabled={pending} onClick={confirm} className={dangerButton}>
-        {pending && <Spinner />} {yes}
+    <>
+      <button
+        type="button"
+        onClick={() => setAsking(true)}
+        className={outlined ? secondaryButton : `inline-flex h-11 items-center ${dangerText}`}
+      >
+        {label}
       </button>
-      <button type="button" onClick={() => setAsking(false)} className={secondaryButton}>
-        Cancel
-      </button>
-    </div>
+      <dialog
+        ref={dialog}
+        aria-labelledby={questionId}
+        onCancel={(e) => {
+          e.preventDefault(); // Escape: the same as Cancel (not while it's working)
+          close();
+        }}
+        onClick={(e) => e.target === e.currentTarget && close()}
+        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-surface p-5 text-foreground shadow-2xl transition duration-200 ease-out backdrop:bg-black/40 starting:scale-95 starting:opacity-0"
+      >
+        <h2 id={questionId} className="text-center text-[17px] font-semibold">
+          {question}
+        </h2>
+        {detail && <p className="mt-1 text-center text-[15px] text-muted">{detail}</p>}
+        {error && (
+          <p role="alert" className={`mt-2 text-center ${errorText}`}>
+            {error}
+          </p>
+        )}
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" onClick={close} disabled={pending} className={secondaryButton}>
+            Cancel
+          </button>
+          <button type="button" disabled={pending} onClick={confirm} className={dangerButton}>
+            {pending ? <Spinner /> : yes}
+          </button>
+        </div>
+      </dialog>
+    </>
   );
 }
 

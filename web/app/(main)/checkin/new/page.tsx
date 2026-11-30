@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
+import { guestCheckins } from "@/lib/guest";
 import { getCheckins, getTodaysEvents, currentQuarter } from "@/lib/points-data";
+import { sampleEvents } from "@/lib/sample-events";
 import { clockTime } from "@/lib/time";
 import { canRunCheckins, getViewer } from "@/lib/viewer";
 import BackButton from "../../../back-button";
@@ -21,11 +23,12 @@ export default function NewCheckinPage() {
 async function NewCheckinContent() {
   const viewer = await getViewer();
   if (!viewer) redirect("/");
-  if (!canRunCheckins(viewer)) redirect("/checkin");
+  const guest = viewer.role === "guest"; // the board's form, on made-up events; theirs stays on their phone
+  if (!guest && !canRunCheckins(viewer)) redirect("/checkin");
   const now = new Date();
   const [events, checkins] = await Promise.all([
-    getTodaysEvents(),
-    currentQuarter().then((q) => getCheckins(q, viewer.role === "lead" ? viewer.memberId : null)),
+    guest ? getTodaysEvents(() => sampleEvents(now)) : getTodaysEvents(),
+    guest ? guestCheckins(now) : currentQuarter().then((q) => getCheckins(q, viewer.role === "lead" ? viewer.memberId : null)),
   ]);
   const open = checkins.filter((c) => Date.parse(c.startsAt) <= now.getTime() && now.getTime() < Date.parse(c.endsAt));
   return (

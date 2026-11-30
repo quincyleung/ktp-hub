@@ -1,5 +1,6 @@
 import "server-only";
 import { currentUser } from "@clerk/nextjs/server";
+import { getGuestProfileRow, syncGuestPhoto } from "./guest";
 import { profileIsComplete } from "./profile-fields";
 import { memberType, type MemberType } from "./roles";
 import { db } from "./supabase";
@@ -43,7 +44,8 @@ async function findMember(email: string): Promise<{ row: MemberRow | null; hasPh
   return { row: basic.data as MemberRow | null, hasPhotoColumn: false };
 }
 
-// Who is signed in, and what they are: board, member (on the roster), or guest.
+// Who is signed in, and what they are: board, member (on the roster), or guest
+// (anyone else: the whole app on made-up brothers and events; see lib/guest).
 export async function getViewer(): Promise<Viewer | null> {
   const user = await currentUser();
   if (!user) return null;
@@ -63,15 +65,30 @@ export async function getViewer(): Promise<Viewer | null> {
     needsProfile: false,
   };
 
-  // Only a verified email can match the roster.
-  if (!email || !verified) return guest;
-
-  const { row, hasPhotoColumn } = await findMember(email);
-  if (!row) return guest;
-
   // Profile photos come from the sign-in account. Copy it to the roster when
   // it changes, so People and the feed can show it.
   const image = user.hasImage ? user.imageUrl : null;
+
+  // Guests get the whole app on made-up brothers, with a profile of their own:
+  // set up at first sign-in like a brother's. If it can't be read, don't trap them.
+  const asGuest = async (): Promise<Viewer> => {
+    const { row: mine, failed } = await getGuestProfileRow(user.id);
+    if (mine && (mine.image_url ?? null) !== image) await syncGuestPhoto(user.id, image);
+    const year = typeof mine?.year === "string" ? mine.year : null;
+    const major = typeof mine?.major === "string" ? mine.major : null;
+    return {
+      ...guest,
+      name: (typeof mine?.name === "string" && mine.name.trim()) || fallbackName,
+      needsProfile: !failed && !profileIsComplete({ year, major }),
+    };
+  };
+
+  // Only a verified email can match the roster.
+  if (!email || !verified) return asGuest();
+
+  const { row, hasPhotoColumn } = await findMember(email);
+  if (!row) return asGuest();
+
   if (hasPhotoColumn && (row.image_url ?? null) !== image) {
     const { error } = await db().from("members").update({ image_url: image }).eq("id", row.id);
     if (error) console.error("Saving the profile photo failed:", error.message);

@@ -14,6 +14,7 @@ import {
   InstagramField,
   InterestsField,
   LinkedInField,
+  NameField,
   ListInputs,
   PhoneField,
   PledgeClassField,
@@ -41,7 +42,10 @@ type Step = 1 | 2 | 3 | "notifications";
 
 // Boxes you have to fill in (year and major) have a green star.
 const HEADINGS: Record<1 | 2 | 3, { title: (first: string) => string; text?: string }> = {
-  1: { title: (first) => `Hi ${first}, set up your profile`, text: "A few details so brothers know who you are." },
+  1: {
+    title: (first) => (first ? `Hi ${first}, set up your profile` : "Set up your profile"),
+    text: "A few details so brothers know who you are.",
+  },
   2: { title: () => "A bit more about you" },
   3: { title: () => "Beyond the resume" },
 };
@@ -56,6 +60,7 @@ export default function OnboardingForm({
   majors,
   minors,
   more,
+  askName = false,
 }: {
   name: string;
   firstName: string;
@@ -64,6 +69,7 @@ export default function OnboardingForm({
   majors: string[];
   minors: string[];
   more: MoreAnswers;
+  askName?: boolean; // guests aren't on the roster, so they give their name
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -147,6 +153,7 @@ export default function OnboardingForm({
       )}
 
       <form onSubmit={submit(1)} hidden={step !== 1} className="mt-6 space-y-6">
+        {askName && <NameField defaultValue={name || null} />}
         <div>
           <p className="mb-3 font-semibold">Profile photo</p>
           <PhotoPicker name={name} onBusyChange={setUploading} />

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getGoogleEvents } from "@/lib/gcal";
+import { getGuestProfileRow, GUEST_PROFILE_ID, guestProfile } from "@/lib/guest";
 import { getProfile } from "@/lib/people";
 import { getSampleProfile } from "@/lib/sample-people";
 import { addCalendarCommittees, getCommittees } from "@/lib/rsvp-data";
@@ -75,9 +76,10 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
   const viewer = await getViewer();
   if (!viewer) redirect("/");
   const { id } = await params;
-  // Guests only see the sample people; members only see real ones.
+  // Guests see the made-up brothers and their own profile (/people/me); members only real ones.
   const isGuest = viewer.role === "guest";
-  const p = isGuest ? getSampleProfile(id) : await getProfile(id);
+  const ownRow = isGuest && id === GUEST_PROFILE_ID ? (await getGuestProfileRow(viewer.userId)).row : null;
+  const p = isGuest ? (ownRow ? guestProfile(ownRow, viewer.email) : getSampleProfile(id)) : await getProfile(id);
   if (!p) notFound();
   // The board's lead switch lists every committee, so make sure the calendar's are in.
   if (viewer.role === "board") await addCalendarCommittees(await getGoogleEvents());
@@ -87,7 +89,7 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
     .filter((c) => leads(c) || c.members.some((m) => m.id === p.id))
     .map((c) => ({ name: c.name, lead: leads(c) }));
 
-  const isMe = viewer.memberId === p.id;
+  const isMe = isGuest ? !!ownRow : viewer.memberId === p.id;
   const first = p.name.split(" ")[0];
   const school = [
     ["Class of", p.year],
@@ -139,8 +141,8 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
         )}
       </div>
 
-      {/* The board picks committee leads here. Board members already run check-ins. */}
-      {viewer.role === "board" && p.type !== "board" && p.type !== "alumni" && (
+      {/* The board picks committee leads here, board members included. */}
+      {viewer.role === "board" && p.type !== "alumni" && (
         <LeadToggle
           memberId={p.id}
           isLead={p.isLead}

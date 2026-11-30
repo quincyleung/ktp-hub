@@ -18,11 +18,9 @@ const choice = (on: boolean) =>
 export default function RsvpBox({
   eventId,
   rsvp,
-  isGuest,
 }: {
   eventId: string;
   rsvp: RsvpSummary;
-  isGuest: boolean;
 }) {
   type Answer = { mine: boolean | null; reason: string | null };
   const [shown, answer] = useOptimistic(rsvp, (r: RsvpSummary, a: Answer) => ({
@@ -122,7 +120,6 @@ export default function RsvpBox({
         ))}
       <p className="mt-2 text-sm text-muted">
         {shown.going === 0 ? "Nobody's said they're going yet." : `${shown.going} going.`}
-        {isGuest && " As a guest, your answer only counts for you."}
       </p>
       {error && (
         <p role="alert" className={`mt-1 ${errorText}`}>

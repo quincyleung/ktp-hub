@@ -1,8 +1,8 @@
 // Reading a check-in code: the link inside the QR code, or the 6 letters
 // typed in. Shared by the scanner (to skip QR codes that aren't ours) and the server.
 
-/** Guests try check-in with this code. Real codes have no vowels, so they never match it. */
-export const SAMPLE_CODE = "SAMPLE";
+/** Guests' check-ins all show this code. Real codes have no vowels, so they never match it. */
+export const SAMPLE_CODE = "KTPHUB";
 
 const LINK = /\/c\/([a-z]{6})(?:[/?#]|$)/i;
 

@@ -1,21 +1,21 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { notOver } from "@/lib/calendar-feed";
-import { getGoogleEvents } from "@/lib/gcal";
+import { eventsFor } from "@/lib/sample-events";
 import { getCheckins, getQuarters, getStandings, currentQuarter } from "@/lib/points-data";
 import { isQuarter } from "@/lib/quarters";
 import { committeeOf, getCommittees } from "@/lib/rsvp-data";
+import { getGuestBrothers, getGuestCheckin, guestCheckins } from "@/lib/guest";
 import { sampleStandings } from "@/lib/sample-points";
 import { db } from "@/lib/supabase";
 import { clockTime, dayLabel } from "@/lib/time";
 import { canRunCheckins, getViewer, type Viewer } from "@/lib/viewer";
 import PageHeader from "../../page-header";
 import { History, Leaderboard, Progress, QuarterSwitcher, YourCommittees, type MyCommittee } from "../../points-view";
-import ResetSample from "../../reset-sample";
 import Tabs from "../../tabs";
 import { PageSuspense } from "../../spinner";
 import { ChevronRight } from "../../icons";
-import { errorBox, panel, primaryButton, sectionTitle } from "../../ui";
+import { errorBox, panel, sectionTitle } from "../../ui";
 
 // Tabs for your points (Progress, Leaderboard, Your points), and under
 // whichever is open: your committees, and for the board or a committee lead
@@ -31,7 +31,7 @@ export default function PointsPage({ searchParams }: PageProps<"/points">) {
 
 // The committees you're on, each with its next meeting on the calendar.
 async function myCommittees(viewer: Viewer, now: Date): Promise<MyCommittee[]> {
-  const [{ committees }, events] = await Promise.all([getCommittees(viewer, now), getGoogleEvents()]);
+  const [{ committees }, events] = await Promise.all([getCommittees(viewer, now), eventsFor(viewer, now)]);
   return committees
     .filter((c) => c.mine)
     .map((c) => {
@@ -64,45 +64,37 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
   const { q, tab } = await searchParams;
   const openTab = typeof tab === "string" ? tab : undefined;
 
-  // Guests get a made-up quarter, so they see what members see.
+  // Guests get a made-up quarter and the board's tools, so they see what the board sees.
   if (viewer.role === "guest") {
-    const [quarter, { data }, committees] = await Promise.all([
+    const [quarter, { data }, committees, { people }, run, checkins] = await Promise.all([
       currentQuarter(),
       db().from("guest_checkins").select("created_at").eq("user_id", viewer.userId).maybeSingle(),
       myCommittees(viewer, now),
+      getGuestBrothers(viewer.userId),
+      getGuestCheckin(now.getTime()),
+      guestCheckins(now),
     ]);
-    const s = sampleStandings(!!data, (data?.created_at as string | undefined) ?? null);
+    const s = sampleStandings(!!data, (data?.created_at as string | undefined) ?? null, {
+      event: run ?? undefined,
+      totals: Object.fromEntries(people.map((p) => [p.id, p.total])),
+      name: viewer.name || "You",
+    });
     return (
       <>
         <PageHeader title="Points">
           <QuarterSwitcher quarter={quarter} quarters={[quarter]} />
         </PageHeader>
-        <p className="mt-1 text-sm text-muted">Sample points for guests.</p>
         <Tabs
           label="Points"
           initial={openTab}
           tabs={[
-            {
-              key: "progress",
-              label: "Progress",
-              content: (
-                <>
-                  <Progress tally={s.mine!} isCurrent />
-                  {data ? (
-                    <ResetSample />
-                  ) : (
-                    <Link href="/checkin" className={primaryButton}>
-                      Try checking in
-                    </Link>
-                  )}
-                </>
-              ),
-            },
+            { key: "progress", label: "Progress", content: <Progress tally={s.mine!} isCurrent /> },
             { key: "leaderboard", label: "Leaderboard", content: <Leaderboard leaders={s.leaders} myRank={s.myRank} /> },
-            { key: "yours", label: "Your points", content: <History items={s.history} now={now} empty="" /> },
+            { key: "yours", label: "Your points", content: <History items={s.history} now={now} empty="Nothing yet." /> },
           ]}
         />
         <YourCommittees committees={committees} />
+        <BoardTools checkins={checkins.length} isBoard />
       </>
     );
   }
@@ -157,19 +149,24 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
       />
       {/* Under whichever tab is open. */}
       {isCurrent && <YourCommittees committees={committees} />}
-      {runsCheckins && (
-        <section className="mt-6">
-          <h2 className={sectionTitle}>{isBoard ? "For Board" : "For committee leads"}</h2>
-          <ul className={`${panel} mt-3 divide-y divide-line`}>
-            {isBoard && isCurrent && <ToolRow href="/points/manage" label="Brothers' points and dues" />}
-            <ToolRow
-              href={`/points/checkins${isCurrent ? "" : `?q=${quarter}`}`}
-              label={`Check-ins ${isCurrent ? "this" : "that"} quarter`}
-              count={checkins.length}
-            />
-          </ul>
-        </section>
-      )}
+      {runsCheckins && <BoardTools checkins={checkins.length} isBoard={isBoard} quarter={isCurrent ? null : quarter} />}
     </>
+  );
+}
+
+/** "For Board" (or committee leads). `quarter`: an earlier quarter being looked at. */
+function BoardTools({ checkins, isBoard, quarter = null }: { checkins: number; isBoard: boolean; quarter?: string | null }) {
+  return (
+    <section className="mt-6">
+      <h2 className={sectionTitle}>{isBoard ? "For Board" : "For committee leads"}</h2>
+      <ul className={`${panel} mt-3 divide-y divide-line`}>
+        {isBoard && !quarter && <ToolRow href="/points/manage" label="Brothers' points and dues" />}
+        <ToolRow
+          href={`/points/checkins${quarter ? `?q=${quarter}` : ""}`}
+          label={`Check-ins ${quarter ? "that" : "this"} quarter`}
+          count={checkins}
+        />
+      </ul>
+    </section>
   );
 }

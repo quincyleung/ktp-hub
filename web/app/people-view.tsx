@@ -14,17 +14,19 @@ import {
 } from "@/lib/directory";
 import type { DirectoryPerson } from "@/lib/people";
 import Avatar from "./avatar";
+import InactivePill from "./inactive-pill";
 import RoleBadge from "./role-badge";
 import { TabList } from "./tabs";
 import { CheckIcon, FilterIcon, SearchIcon } from "./icons";
 import { card } from "./ui";
 
 const GROUPS: { key: string; label: string; noun: string; has: (p: DirectoryPerson) => boolean }[] = [
-  { key: "brothers", label: "Brothers", noun: "brothers", has: (p) => p.type === "brother" || p.type === "board" },
+  { key: "brothers", label: "Brothers", noun: "brothers", has: (p) => p.type === "brother" || p.type === "board" || p.type === "guest" },
   { key: "board", label: "E-Board", noun: "e-board members", has: (p) => p.type === "board" },
-  { key: "leads", label: "Committee leads", noun: "committee leads", has: (p) => p.isLead && p.type !== "board" },
-  { key: "alumni", label: "Alumni", noun: "alumni", has: (p) => p.type === "alumni" },
   { key: "pledges", label: "Pledges", noun: "pledges", has: (p) => p.type === "pledge" },
+  { key: "leads", label: "Committee leads", noun: "committee leads", has: (p) => p.isLead },
+  { key: "inactive", label: "Inactive", noun: "inactive brothers", has: (p) => !!p.inactive },
+  { key: "alumni", label: "Alumni", noun: "alumni", has: (p) => p.type === "alumni" },
 ];
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -170,7 +172,7 @@ function Choices({
   );
 }
 
-// The chapter directory: tabs for Brothers, E-Board, Alumni and Pledges, a
+// The chapter directory: tabs for Brothers, E-Board, Committee leads, Pledges and Alumni, a
 // search box, and filters by major, graduation year and interest. Tapping
 // someone opens their profile.
 export default function PeopleView({
@@ -187,7 +189,9 @@ export default function PeopleView({
   const [groupKey, setGroupKey] = useState("brothers");
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<Filters>(initialFilters);
-  const group = GROUPS.find((g) => g.key === groupKey) ?? GROUPS[0];
+  // Inactive only shows when someone is this quarter.
+  const groups = people.some((p) => p.inactive) ? GROUPS : GROUPS.filter((g) => g.key !== "inactive");
+  const group = groups.find((g) => g.key === groupKey) ?? groups[0];
 
   const [panelOpen, setPanelOpen] = useState(false);
   const inGroup = people.filter(group.has);
@@ -214,7 +218,7 @@ export default function PeopleView({
 
   return (
     <div className="mt-4">
-      <TabList label="Groups" tabs={GROUPS} value={groupKey} onChange={setGroupKey} />
+      <TabList label="Groups" tabs={groups} value={groupKey} onChange={setGroupKey} />
 
       <div className="mt-3 flex gap-2">
         <label className="relative block min-w-0 flex-1">
@@ -336,7 +340,8 @@ export default function PeopleView({
                       <span className="flex items-center gap-2">
                         <span className="truncate font-bold">{p.name}</span>
                         {p.type === "board" && <RoleBadge role="board" size="sm" />}
-                        {p.isLead && p.type !== "board" && <RoleBadge role="lead" size="sm" />}
+                        {p.isLead && <RoleBadge role="lead" size="sm" />}
+                        {p.inactive && <InactivePill />}
                         {p.id === myId && <span className="shrink-0 text-sm text-muted">(you)</span>}
                       </span>
                       {(p.major || p.year) && (

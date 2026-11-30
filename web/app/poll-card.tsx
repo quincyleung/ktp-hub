@@ -8,7 +8,7 @@ import { errorText } from "./ui";
 
 // A poll on an announcement. Tap a choice to vote; after that you see how
 // many picked each (not who), and you can change or take back your vote.
-export default function PollCard({ postId, poll, isGuest }: { postId: string; poll: Poll; isGuest: boolean }) {
+export default function PollCard({ postId, poll }: { postId: string; poll: Poll }) {
   const [shown, vote] = useOptimistic(poll, (p: Poll, choice: string | null) => {
     const options = p.options.map((o) => ({
       ...o,
@@ -67,7 +67,6 @@ export default function PollCard({ postId, poll, isGuest }: { postId: string; po
       <p className="mt-2 px-1 text-sm text-muted">
         {shown.total} {shown.total === 1 ? "vote" : "votes"}
         {voted ? " · Tap your choice again to take it back." : " · Tap one to vote. Nobody sees who voted for what."}
-        {isGuest && " As a guest, your vote only counts for you."}
       </p>
       {error && (
         <p role="alert" className={`mt-1 px-1 ${errorText}`}>

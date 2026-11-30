@@ -20,7 +20,7 @@ export default function CalendarPage({ searchParams }: PageProps<"/calendar">) {
 async function CalendarContent({ searchParams }: Pick<PageProps<"/calendar">, "searchParams">) {
   const viewer = await getViewer();
   if (!viewer) redirect("/");
-  const [{ now, items: events, failed }, { day }] = await Promise.all([getCalendar(), searchParams]);
+  const [{ now, items: events, failed }, { day }] = await Promise.all([getCalendar(viewer.role === "guest"), searchParams]);
   const items = await withRsvps(events, viewer, now);
   const initialDay = typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null;
   return (
@@ -33,7 +33,7 @@ async function CalendarContent({ searchParams }: Pick<PageProps<"/calendar">, "s
           Board posts couldn&apos;t load. Close and reopen the app to try again.
         </p>
       )}
-      <CalendarView items={items} nowIso={now.toISOString()} initialDay={initialDay} isGuest={viewer.role === "guest"} />
+      <CalendarView items={items} nowIso={now.toISOString()} initialDay={initialDay} />
     </>
   );
 }

@@ -35,11 +35,13 @@ export function ManagePoints({
   entries,
   myId,
   addFor,
+  linkRows = true,
 }: {
   people: BrotherRow[];
   entries: BoardEntry[];
   myId: string | null;
   addFor: string | null; // opened from a brother's page: start on Add points with them ticked
+  linkRows?: boolean; // false for guests: the made-up brothers have no page of their own
 }) {
   const [tab, setTab] = useState(addFor ? "add" : "brothers");
   return (
@@ -49,7 +51,7 @@ export function ManagePoints({
       </div>
       {/* All stay mounted, so a half-filled form survives switching tabs. */}
       <div role="tabpanel" id="manage-panel-brothers" aria-labelledby="manage-tab-brothers" hidden={tab !== "brothers"}>
-        <BrothersList people={people} myId={myId} />
+        <BrothersList people={people} myId={myId} linkRows={linkRows} />
       </div>
       <div role="tabpanel" id="manage-panel-add" aria-labelledby="manage-tab-add" hidden={tab !== "add"}>
         <AddPoints people={people} initial={addFor} />
@@ -104,7 +106,7 @@ function SearchBox({
 
 // Everyone's points this quarter, searchable. Tap a brother to see what adds
 // up to their points and remove what shouldn't count.
-function BrothersList({ people, myId }: { people: BrotherRow[]; myId: string | null }) {
+function BrothersList({ people, myId, linkRows }: { people: BrotherRow[]; myId: string | null; linkRows: boolean }) {
   const [query, setQuery] = useState("");
   const [view, setView] = useState<View>("name");
   const q = query.trim().toLowerCase();
@@ -140,48 +142,57 @@ function BrothersList({ people, myId }: { people: BrotherRow[]; myId: string | n
       {shown.length === 0 ? (
         <p className="mt-4 text-muted">{q ? <>Nobody matches &quot;{query}&quot;.</> : "Nobody yet."}</p>
       ) : (
-        <BrotherRows people={shown} myId={myId} />
+        <BrotherRows people={shown} myId={myId} linkRows={linkRows} />
       )}
     </section>
   );
 }
 
-function BrotherRows({ people, myId }: { people: BrotherRow[]; myId: string | null }) {
+function BrotherRows({ people, myId, linkRows }: { people: BrotherRow[]; myId: string | null; linkRows: boolean }) {
   return (
     <ul className="mt-2 divide-y divide-line">
       {people.map((p) => {
         const met = !p.inactive && p.total >= GOAL;
+        const row = (
+          <>
+            <Avatar name={p.name} imageUrl={p.imageUrl} size={40} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">
+                {p.name}
+                {p.id === myId && <span className="font-normal text-muted"> (you)</span>}
+              </span>
+              {p.inactive ? (
+                <span className="mt-0.5 block">
+                  <InactivePill />
+                </span>
+              ) : (
+                <span className={`block text-sm ${p.paid ? "text-muted" : "text-red-700 dark:text-red-300"}`}>
+                  {p.paid ? "Dues paid" : "Dues not paid"}
+                </span>
+              )}
+            </span>
+            <span className="shrink-0 text-right">
+              <span className={`block font-bold tabular-nums ${met ? "text-accent" : ""}`}>
+                {met && <CheckIcon className="mr-1 inline h-4 w-4 [stroke-width:3]" />}
+                {p.total}
+              </span>
+              <span className="block text-xs text-muted">{p.inactive ? "points" : `of ${GOAL}`}</span>
+            </span>
+          </>
+        );
         return (
           <li key={p.id}>
-            <Link
-              href={p.id === myId ? "/points" : `/points/${p.id}`}
-              className="flex items-center gap-3 py-2.5 transition active:opacity-70"
-            >
-              <Avatar name={p.name} imageUrl={p.imageUrl} size={40} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">
-                  {p.name}
-                  {p.id === myId && <span className="font-normal text-muted"> (you)</span>}
-                </span>
-                {p.inactive ? (
-                  <span className="mt-0.5 block">
-                    <InactivePill />
-                  </span>
-                ) : (
-                  <span className={`block text-sm ${p.paid ? "text-muted" : "text-red-700 dark:text-red-300"}`}>
-                    {p.paid ? "Dues paid" : "Dues not paid"}
-                  </span>
-                )}
-              </span>
-              <span className="shrink-0 text-right">
-                <span className={`block font-bold tabular-nums ${met ? "text-accent" : ""}`}>
-                  {met && <CheckIcon className="mr-1 inline h-4 w-4 [stroke-width:3]" />}
-                  {p.total}
-                </span>
-                <span className="block text-xs text-muted">{p.inactive ? "points" : `of ${GOAL}`}</span>
-              </span>
-              <ChevronRight className="h-5 w-5 shrink-0 text-muted" />
-            </Link>
+            {linkRows ? (
+              <Link
+                href={p.id === myId ? "/points" : `/points/${p.id}`}
+                className="flex items-center gap-3 py-2.5 transition active:opacity-70"
+              >
+                {row}
+                <ChevronRight className="h-5 w-5 shrink-0 text-muted" />
+              </Link>
+            ) : (
+              <div className="flex items-center gap-3 py-2.5">{row}</div>
+            )}
           </li>
         );
       })}

@@ -21,13 +21,13 @@ async function CheckinContent() {
     <>
       <PageHeader title="Check in">
         {/* The board and committee leads can also start one from here. */}
-        {canRunCheckins(viewer) && (
+        {(canRunCheckins(viewer) || viewer.role === "guest") && (
           <Link href="/checkin/new" className="text-[15px] font-semibold text-accent">
             Run a check-in
           </Link>
         )}
       </PageHeader>
-      <Scanner guest={viewer.role === "guest"} />
+      <Scanner />
     </>
   );
 }

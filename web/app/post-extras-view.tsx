@@ -9,17 +9,15 @@ import PollCard from "./poll-card";
 export default function PostExtrasView({
   postId,
   extras,
-  isGuest,
 }: {
   postId: string;
   extras: Extras;
-  isGuest: boolean;
 }) {
   const { photos, poll, links, files } = extras;
   return (
     <>
       <PhotoGrid photos={photos} />
-      {poll && <PollCard postId={postId} poll={poll} isGuest={isGuest} />}
+      {poll && <PollCard postId={postId} poll={poll} />}
       {(links.length > 0 || files.length > 0) && (
         <ul className="mt-3 space-y-2">
           {links.map((l) => (

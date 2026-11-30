@@ -6,9 +6,9 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { GOAL, requirement } from "@/lib/points";
 import { parseScan } from "@/lib/scan";
 import { CheckIcon } from "./icons";
-import { checkIn, sampleCheckIn, type CheckInResult } from "./points-actions";
+import { checkIn, type CheckInResult } from "./points-actions";
 import { Spinner } from "./spinner";
-import { card, field, primaryButton, secondaryButton } from "./ui";
+import { field, primaryButton, secondaryButton } from "./ui";
 
 type Camera = "starting" | "on" | "blocked" | "none";
 
@@ -17,7 +17,7 @@ const letters = (s: string) => s.replace(/[^A-Za-z]/g, "");
 // Check in: the camera looks for a KTP check-in code. iPhone's own Camera app
 // would open the code's link in Safari, where you're not signed in, so the
 // scanning happens here, inside the app. Typing the 6 letters works too.
-export default function Scanner({ guest }: { guest: boolean }) {
+export default function Scanner() {
   const video = useRef<HTMLVideoElement>(null);
   const busy = useRef(false); // a code is being checked, or a result is showing
   const [camera, setCamera] = useState<Camera>("starting");
@@ -181,21 +181,6 @@ export default function Scanner({ guest }: { guest: boolean }) {
         </form>
       )}
 
-      {guest && !result && (
-        <section className={`${card} mt-6`}>
-          <h2 className="font-bold">Try it as a guest</h2>
-          <p className="mt-1 text-[15px] text-muted">
-            At a real event, the board shows a QR code and its 6 letters. Open the sample code on another
-            screen and scan it, type SAMPLE above, or check in to the sample meeting right here.
-          </p>
-          <button type="button" className={primaryButton} disabled={pending} onClick={() => submit(sampleCheckIn)}>
-            Check in to the sample meeting
-          </button>
-          <Link href="/checkin/sample" className={secondaryButton}>
-            Show the sample code
-          </Link>
-        </section>
-      )}
     </div>
   );
 }

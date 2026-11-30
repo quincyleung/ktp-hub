@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { AUDIENCE_LABEL, canSee, visibleFilter, type Scope } from "./audience";
 import { mergeCalendar, type CalendarItem } from "./calendar-feed";
 import { getGoogleEvents } from "./gcal";
+import { sampleEvents } from "./sample-events";
 import { getAuthors, type Person } from "./people";
 import { cantGoEmails } from "./rsvp-data";
 import { sendPush, type PushPayload } from "./push";
@@ -22,11 +23,12 @@ export type Post = {
   audience: string; // chapter, board, leads, or committee (lib/audience)
   committee_id: string | null;
   author_email: string | null;
+  demo_owner?: string | null; // a guest's post: only they see it (lib/audience)
   committee?: { name: string } | null;
 };
 
 const COLUMNS =
-  "id, kind, title, body, starts_at, location, created_by, created_at, links, audience, committee_id, author_email, committee:committees(name)";
+  "id, kind, title, body, starts_at, location, created_by, created_at, links, audience, committee_id, author_email, demo_owner, committee:committees(name)";
 
 /** Who a post went to, for a tag on its card: null when it's for everyone. */
 export function groupLabel(p: Pick<Post, "audience" | "committee">): string | null {
@@ -36,6 +38,9 @@ export function groupLabel(p: Pick<Post, "audience" | "committee">): string | nu
 }
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
+
+/** How many days ahead Home's Coming up shows. */
+const UPCOMING_DAYS = 7;
 
 // Events count as upcoming until 3 hours after they start.
 const EVENT_GRACE_MS = 3 * 60 * 60 * 1000;
@@ -67,13 +72,17 @@ export function postToItem(p: Post): CalendarItem {
 }
 
 /** Home: what's coming up (board posts plus the next 30 days of the Google Calendar) and announcements. */
-/** Home. `scope` decides which announcements show (without it, only the chapter's). */
-export async function getHomeFeed(scope?: Scope) {
+/**
+ * Home. `scope` decides which announcements show (without it, only the
+ * chapter's). Guests get made-up events in place of the chapter's.
+ */
+export async function getHomeFeed(scope?: Scope, guest = !!scope?.owner) {
   await connection();
   const now = new Date();
   const cutoff = now.getTime() - EVENT_GRACE_MS;
-  const horizon = now.getTime() + 30 * DAY;
   const today = dayKey(now);
+  // Coming up: everything from now through the 7th day from today.
+  const lastDay = dayKey(new Date(now.getTime() + UPCOMING_DAYS * DAY));
 
   const [events, announcements, google] = await Promise.all([
     chapterPosts()
@@ -85,25 +94,30 @@ export async function getHomeFeed(scope?: Scope) {
       .eq("kind", "announcement")
       .order("created_at", { ascending: false })
       .limit(10),
-    getGoogleEvents(),
+    guest ? sampleEvents(now) : getGoogleEvents(),
   ]);
   if (events.error) console.error("Loading events failed:", events.error.message);
   if (announcements.error) console.error("Loading announcements failed:", announcements.error.message);
 
   const googleUpcoming = google.filter((g) => {
     const start = Date.parse(g.start);
-    return (g.allDay ? g.day >= today : start >= cutoff) && start <= horizon;
+    return (g.allDay ? g.day >= today : start >= cutoff) && g.day <= lastDay;
   });
   return {
     now,
-    upcoming: mergeCalendar(((events.data ?? []) as unknown as Post[]).map(postToItem), googleUpcoming).slice(0, 10),
+    upcoming: mergeCalendar((guest ? [] : ((events.data ?? []) as unknown as Post[])).map(postToItem), googleUpcoming).filter(
+      (e) => e.day <= lastDay,
+    ),
     announcements: (announcements.data ?? []) as unknown as Post[],
     failed: !!(events.error || announcements.error),
   };
 }
 
-/** Calendar: board posts and Google Calendar events from about 4 months back to 8 months ahead. */
-export async function getCalendar() {
+/**
+ * Calendar: board posts and Google Calendar events from about 4 months back to
+ * 8 months ahead. Guests get made-up events instead.
+ */
+export async function getCalendar(guest = false) {
   await connection();
   const now = new Date();
   const [events, google] = await Promise.all([
@@ -112,12 +126,12 @@ export async function getCalendar() {
       .gte("starts_at", new Date(now.getTime() - 120 * DAY).toISOString())
       .order("starts_at", { ascending: true })
       .limit(300),
-    getGoogleEvents(),
+    guest ? sampleEvents(now) : getGoogleEvents(),
   ]);
   if (events.error) console.error("Loading calendar events failed:", events.error.message);
   return {
     now,
-    items: mergeCalendar(((events.data ?? []) as unknown as Post[]).map(postToItem), google),
+    items: mergeCalendar((guest ? [] : ((events.data ?? []) as unknown as Post[])).map(postToItem), google),
     failed: !!events.error,
   };
 }
@@ -190,8 +204,8 @@ export type Reminder = { key: string; at: number; event: CalendarItem };
  * Reminders that are out by now: one an hour before each event, until it
  * starts. All-day events don't get them (no start time).
  */
-export async function getReminders(): Promise<{ now: Date; reminders: Reminder[] }> {
-  const { now, upcoming } = await getHomeFeed();
+export async function getReminders(guest = false): Promise<{ now: Date; reminders: Reminder[] }> {
+  const { now, upcoming } = await getHomeFeed(undefined, guest);
   const t = now.getTime();
   const reminders: Reminder[] = [];
   for (const event of upcoming) {
@@ -244,7 +258,7 @@ export async function getLatestPostAt(scope: Scope): Promise<number | null> {
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
-    getReminders(),
+    getReminders(scope.owner !== null),
   ]);
   const times = [...(data ? [Date.parse(data.created_at as string)] : []), ...reminders.map((r) => r.at)];
   return times.length ? Math.max(...times) : null;

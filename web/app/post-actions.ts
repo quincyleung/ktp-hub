@@ -1,7 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import {
   cleanUrl,
   FILE_TYPES,
@@ -28,17 +28,22 @@ const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim
 
 const folderFor = (userId: string) => `uploads/${userId.replace(/[^\w-]/g, "")}/`;
 
-/** The board, and committee leads who lead a committee, can post. */
+/** The board, and committee leads who lead a committee, can post. Guests too, to themselves. */
 async function poster(): Promise<Viewer | null> {
   const viewer = await getViewer();
-  if (!viewer || viewer.role === "guest") return null;
+  if (!viewer) return null;
+  if (viewer.role === "guest") return viewer;
   const scope = await getScope(viewer);
   return scope.board || scope.leads.length > 0 ? viewer : null;
 }
 
 /** Can the person looking see this post? For likes and votes. */
 async function seesPost(viewer: Viewer, postId: string): Promise<boolean> {
-  const { data } = await db().from("posts").select("audience, committee_id, author_email").eq("id", postId).maybeSingle();
+  const { data } = await db()
+    .from("posts")
+    .select("audience, committee_id, author_email, demo_owner")
+    .eq("id", postId)
+    .maybeSingle();
   return !!data && canSee(data, await getScope(viewer));
 }
 
@@ -144,6 +149,7 @@ function readExtras(form: FormData): Extras | string {
 
 // Board only: posts an announcement to the chapter and, unless "Notify
 // everyone" is unchecked, sends a notification to every member's phone.
+// A guest's post (and its notification) reaches only themselves.
 // Events aren't posted here: the board adds them to the chapter's Google
 // Calendar, and the app shows them from there.
 export async function createPost(form: FormData): Promise<PostResult> {
@@ -168,6 +174,7 @@ export async function createPost(form: FormData): Promise<PostResult> {
   if (body.length > 2000) return { ok: false, error: "Keep the details under 2,000 characters." };
   const extras = readExtras(form);
   if (typeof extras === "string") return { ok: false, error: extras };
+  const guest = viewer.role === "guest";
 
   // Only this board member's own uploads, and only ones that really arrived.
   // The size and type come from Storage, not from the form.
@@ -196,8 +203,9 @@ export async function createPost(form: FormData): Promise<PostResult> {
   const { data, error } = await db()
     .from("posts")
     .insert({
-      audience,
-      committee_id: committeeId,
+      audience: guest ? "demo" : audience,
+      demo_owner: guest ? viewer.userId : null,
+      committee_id: guest ? null : committeeId,
       kind: "announcement",
       title,
       body: body || null,
@@ -242,7 +250,11 @@ export async function createPost(form: FormData): Promise<PostResult> {
     const payload = { title, body: body ? (body.length > 140 ? `${body.slice(0, 139)}…` : body) : fallback, url };
     try {
       // A group's announcement only goes to that group's phones.
-      const only = audience === "chapter" ? undefined : await audienceEmails(audience, committeeId);
+      const only = guest
+        ? new Set([viewer.email])
+        : audience === "chapter"
+          ? undefined
+          : await audienceEmails(audience, committeeId);
       const { people, failed } = await notifyChapter(payload, "announcement", new Set(), only);
       const to = audience === "chapter" ? "" : ` to ${picked.label}`;
       message =
@@ -260,15 +272,18 @@ export async function createPost(form: FormData): Promise<PostResult> {
   return { ok: true, message };
 }
 
-// The board, or whoever posted it: removes a post, with its photos and files.
+// Whoever posted it (only them): removes a post, with its photos and files.
 export async function deletePost(id: string): Promise<PostResult> {
   const viewer = await getViewer();
   if (!viewer) return { ok: false, error: "Sign in first." };
   if (typeof id !== "string" || !UUID.test(id)) return { ok: false, error: "That post doesn't exist." };
-  const { data: post } = await db().from("posts").select("author_email, audience").eq("id", id).maybeSingle();
-  if (!post || post.audience === "demo") return { ok: false, error: "That post doesn't exist." };
-  const mine = (post.author_email as string | null)?.toLowerCase() === viewer.email;
-  if (viewer.role !== "board" && !mine) return { ok: false, error: "Only the board or whoever posted it can delete it." };
+  const { data: post } = await db().from("posts").select("author_email, audience, demo_owner").eq("id", id).maybeSingle();
+  if (!post || (post.audience === "demo" && post.demo_owner !== viewer.userId)) {
+    return { ok: false, error: "That post doesn't exist." };
+  }
+  // Only whoever posted it can delete it (not the rest of the board).
+  const mine = !!viewer.email && (post.author_email as string | null)?.toLowerCase() === viewer.email;
+  if (!mine) return { ok: false, error: "Only whoever posted it can delete it." };
 
   const { data: files } = await db().from("post_attachments").select("path").eq("post_id", id);
   const { error } = await db().from("posts").delete().eq("id", id);
@@ -282,6 +297,8 @@ export async function deletePost(id: string): Promise<PostResult> {
     if (removeError) console.error("Removing a post's files failed:", removeError.message);
   }
   refresh();
+  // Also drop the phone's saved copy of Home (where Delete goes next), so the post is gone there too.
+  revalidatePath("/");
   return { ok: true, message: "Deleted." };
 }
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { CalendarItem } from "@/lib/calendar-feed";
 import { eventType } from "@/lib/event-types";
 import { getExtras, NO_EXTRAS, type Extras } from "@/lib/post-extras";
-import { getScope } from "@/lib/audience";
+import { getScope, postsAsBoard } from "@/lib/audience";
 import { getHomeFeed, groupLabel, type Post } from "@/lib/posts";
 import { withRsvps } from "@/lib/rsvp-data";
 import type { Viewer } from "@/lib/viewer";
@@ -36,7 +36,6 @@ function Attached({ extras }: { extras: Extras }) {
 }
 
 const SHOW_ANNOUNCEMENTS = 3;
-const SHOW_EVENTS = 3;
 
 function AnnouncementCard({ post, extras, now }: { post: Post; extras: Extras; now: Date }) {
   const photo = extras.photos[0];
@@ -80,13 +79,13 @@ function AddButton({ href, label }: { href: string; label: string }) {
   );
 }
 
-function EventList({ items, now, isGuest, empty }: { items: CalendarItem[]; now: Date; isGuest: boolean; empty: string }) {
+function EventList({ items, now, empty }: { items: CalendarItem[]; now: Date; empty: string }) {
   if (items.length === 0) return <p className="mt-3 text-muted">{empty}</p>;
   return (
     <ul className="mt-3 space-y-2">
       {items.map((item) => (
         <li key={item.key}>
-          <EventCard item={item} now={now} isGuest={isGuest} />
+          <EventCard item={item} now={now} />
         </li>
       ))}
     </ul>
@@ -102,15 +101,15 @@ const forYou = (e: CalendarItem) => e.rsvp?.mine === true || !!e.committee?.mine
 // to post an announcement. `tab`: ?tab=all opens All events.
 export default async function HomeFeed({ viewer, tab }: { viewer: Viewer; tab?: string }) {
   const scope = await getScope(viewer);
-  // The board posts to anyone; committee leads to the committees they lead.
-  const canPost = scope.board || scope.leads.length > 0;
+  // The board posts to anyone; committee leads to the committees they lead;
+  // guests like the board, though only they see their posts.
+  const canPost = postsAsBoard(scope) || scope.leads.length > 0;
   const feed = await getHomeFeed(scope);
   const { now, announcements, failed } = feed;
   const [extras, upcoming] = await Promise.all([
     getExtras(announcements, viewer.userId, { fileLinks: false }),
     withRsvps(feed.upcoming, viewer, now),
   ]);
-  const isGuest = viewer.role === "guest";
   const extrasOf = (p: Post) => extras.get(p.id) ?? NO_EXTRAS;
   const recent = announcements.slice(0, SHOW_ANNOUNCEMENTS);
   const older = announcements.slice(SHOW_ANNOUNCEMENTS);
@@ -177,9 +176,8 @@ export default async function HomeFeed({ viewer, tab }: { viewer: Viewer; tab?: 
               label: "For you",
               content: (
                 <EventList
-                  items={upcoming.filter(forYou).slice(0, SHOW_EVENTS)}
+                  items={upcoming.filter(forYou)}
                   now={now}
-                  isGuest={isGuest}
                   empty="Nothing coming up for you."
                 />
               ),
@@ -189,10 +187,9 @@ export default async function HomeFeed({ viewer, tab }: { viewer: Viewer; tab?: 
               label: "All events",
               content: (
                 <EventList
-                  items={upcoming.slice(0, SHOW_EVENTS)}
+                  items={upcoming}
                   now={now}
-                  isGuest={isGuest}
-                  empty="Nothing on the calendar for the next month."
+                  empty="Nothing on the calendar in the next 7 days."
                 />
               ),
             },

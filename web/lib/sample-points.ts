@@ -6,7 +6,7 @@ import { SAMPLE_PROFILES } from "./sample-people";
 // look and work like they do for members without showing anyone's real points.
 // For the course only: after it, guests won't get Points at all.
 
-export const SAMPLE_EVENT = { title: "Sample chapter meeting", category: "chapter" as Category, points: 5 };
+export const SAMPLE_EVENT = { title: "Chapter Meeting", category: "chapter" as Category, points: 5 };
 
 const entry = (id: string, category: Category, points: number, note: string, at: string): HistoryItem => ({
   id,
@@ -27,7 +27,7 @@ const GUEST_HISTORY: HistoryItem[] = [
   entry("s-1", "membership", 15, "Rush info session", "2026-10-01T23:00:00Z"),
 ];
 
-const SAMPLE_TOTALS: Record<string, number> = {
+export const SAMPLE_TOTALS: Record<string, number> = {
   "sample-1": 115,
   "sample-2": 100,
   "sample-3": 95,
@@ -37,10 +37,20 @@ const SAMPLE_TOTALS: Record<string, number> = {
   "sample-7": 45,
 };
 
-/** The guest's Points tab. `checkedIn`: they've tried the sample check-in. */
-export function sampleStandings(checkedIn: boolean, at: string | null): Standings {
+type Event = { title: string; category: Category; points: number };
+
+/**
+ * The guest's Points tab. `checkedIn`: they've checked in (to `event`, or the
+ * chapter meeting). `totals`: the made-up brothers' totals with the guest's
+ * adds; `name`: the guest's, for the leaderboard.
+ */
+export function sampleStandings(
+  checkedIn: boolean,
+  at: string | null,
+  { event = SAMPLE_EVENT, totals = SAMPLE_TOTALS, name = "You" }: { event?: Event; totals?: Record<string, number>; name?: string } = {},
+): Standings {
   const history = checkedIn
-    ? [entry("s-guest", SAMPLE_EVENT.category, SAMPLE_EVENT.points, SAMPLE_EVENT.title, at ?? new Date().toISOString()), ...GUEST_HISTORY]
+    ? [entry("s-guest", event.category, event.points, event.title, at ?? new Date().toISOString()), ...GUEST_HISTORY]
     : GUEST_HISTORY;
   const mine = tally(history);
   const ranked = rank([
@@ -48,9 +58,9 @@ export function sampleStandings(checkedIn: boolean, at: string | null): Standing
       id: p.id,
       name: p.name,
       imageUrl: null,
-      total: SAMPLE_TOTALS[p.id] ?? 0,
+      total: totals[p.id] ?? 0,
     })),
-    { id: "you", name: "You", imageUrl: null, total: mine.total },
+    { id: "you", name, imageUrl: null, total: mine.total },
   ]);
   return {
     mine,
@@ -66,5 +76,5 @@ export function sampleStandings(checkedIn: boolean, at: string | null): Standing
 export function sampleAttendees(now: number) {
   return SAMPLE_PROFILES.filter((p) => p.type !== "alumni")
     .slice(0, 5)
-    .map((p, i) => ({ id: p.id, name: p.name, imageUrl: null, at: new Date(now - (i + 2) * 3 * 60_000).toISOString() }));
+    .map((p, i) => ({ id: p.id, name: p.name, imageUrl: null as string | null, at: new Date(now - (i + 2) * 3 * 60_000).toISOString() }));
 }

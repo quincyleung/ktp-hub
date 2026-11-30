@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { getGuestBrothers } from "@/lib/guest";
 import { currentQuarter, getBoardEntries, getBrothers } from "@/lib/points-data";
 import { quarterLabel } from "@/lib/quarters";
 import { getViewer } from "@/lib/viewer";
@@ -23,13 +24,16 @@ export default function ManagePointsPage({ searchParams }: PageProps<"/points/ma
 async function ManageContent({ searchParams }: Pick<PageProps<"/points/manage">, "searchParams">) {
   const viewer = await getViewer();
   if (!viewer) redirect("/");
-  if (viewer.role !== "board") redirect("/points");
+  const guest = viewer.role === "guest"; // the board's tools, on the made-up brothers
+  if (!guest && viewer.role !== "board") redirect("/points");
   const quarter = await currentQuarter();
-  const [{ people, failed }, entries, { add }] = await Promise.all([
-    getBrothers(quarter),
-    getBoardEntries(quarter),
+  const [brothers, { add }] = await Promise.all([
+    guest
+      ? getGuestBrothers(viewer.userId)
+      : Promise.all([getBrothers(quarter), getBoardEntries(quarter)]).then(([b, entries]) => ({ ...b, entries })),
     searchParams,
   ]);
+  const { people, entries, failed } = brothers;
   return (
     <>
       <PageHeader title="Brothers&apos; points" />
@@ -44,6 +48,7 @@ async function ManageContent({ searchParams }: Pick<PageProps<"/points/manage">,
         entries={entries}
         myId={viewer.memberId}
         addFor={typeof add === "string" ? add : null}
+        linkRows={!guest}
       />
     </>
   );

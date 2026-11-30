@@ -13,6 +13,7 @@ import {
   InstagramField,
   InterestsField,
   LinkedInField,
+  NameField,
   ListInputs,
   PhoneField,
   PledgeClassField,
@@ -21,7 +22,8 @@ import {
 import { Spinner } from "./spinner";
 import { errorBox, primaryButton, secondaryButton } from "./ui";
 
-export default function ProfileForm({ profile, years }: { profile: Profile; years: string[] }) {
+// `askName`: guests aren't on the roster, so they can change their name here.
+export default function ProfileForm({ profile, years, askName = false }: { profile: Profile; years: string[]; askName?: boolean }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -40,6 +42,7 @@ export default function ProfileForm({ profile, years }: { profile: Profile; year
 
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-4">
+      {askName && <NameField defaultValue={profile.name} />}
       <div>
         <p className="mb-2 font-semibold">Photo</p>
         <PhotoPicker name={profile.name} onBusyChange={setUploading} />

@@ -134,7 +134,7 @@ async function PostView({ params }: Pick<PageProps<"/posts/[id]">, "params">) {
           <Linkified text={post.body} />
         </p>
       )}
-      <PostExtrasView postId={post.id} extras={extras} isGuest={viewer.role === "guest"} />
+      <PostExtrasView postId={post.id} extras={extras} />
       <div className="mt-3">
         <LikeButton postId={post.id} initialLiked={liked} initialCount={likes} />
       </div>
@@ -153,7 +153,8 @@ async function PostView({ params }: Pick<PageProps<"/posts/[id]">, "params">) {
         </section>
       )}
 
-      {(scope.board || post.author_email === viewer.email) && <DeletePost id={post.id} redirectTo="/" />}
+      {/* Only whoever posted it can delete it. */}
+      {!!viewer.email && post.author_email?.toLowerCase() === viewer.email && <DeletePost id={post.id} redirectTo="/" />}
     </article>
   );
 }

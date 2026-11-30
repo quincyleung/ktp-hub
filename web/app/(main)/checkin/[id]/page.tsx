@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { requirement, type Category } from "@/lib/points";
 import { UUID } from "@/lib/posts";
-import { SAMPLE_EVENT } from "@/lib/sample-points";
+import { getGuestCheckin } from "@/lib/guest";
 import { db } from "@/lib/supabase";
 import { getViewer } from "@/lib/viewer";
 import BackButton from "../../../back-button";
@@ -24,13 +24,14 @@ async function CodeContent({ params }: Pick<PageProps<"/checkin/[id]">, "params"
   if (!viewer) redirect("/");
   const { id } = await params;
 
+  // A guest's check-in (they run one like the board; it stays on their phone).
   if (id === "sample") {
+    if (viewer.role !== "guest") notFound();
+    const run = await getGuestCheckin();
+    if (!run) redirect("/checkin/new");
     return (
       <>
-        <Heading title={SAMPLE_EVENT.title} category={SAMPLE_EVENT.category} points={SAMPLE_EVENT.points} />
-        <p className="mt-1 text-sm text-muted">
-          A sample for guests. Scan it with KTP Hub&apos;s Check in on another phone, or type SAMPLE.
-        </p>
+        <Heading title={run.title} category={run.category} points={run.points} />
         <CheckinDisplay id="sample" canRemove={false} canEnd={false} />
       </>
     );

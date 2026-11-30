@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { GUEST_PROFILE_ID } from "@/lib/guest";
 import { getViewer } from "@/lib/viewer";
 import { PageSuspense } from "../../spinner";
 
@@ -11,11 +12,11 @@ export default function MePage() {
   );
 }
 
-async function GoToMyProfile() {
+async function GoToMyProfile(): Promise<React.ReactNode> {
   const viewer = await getViewer();
   if (!viewer) redirect("/");
-  if (!viewer.memberId) {
-    return <p className="pt-8 text-center text-muted">You&apos;re signed in as a guest.</p>;
-  }
+  // Guests' own profile is /people/me (set up first, like a new brother's).
+  if (viewer.role === "guest") redirect(viewer.needsProfile ? "/welcome" : `/people/${GUEST_PROFILE_ID}`);
+  if (!viewer.memberId) redirect("/");
   redirect(`/people/${viewer.memberId}`);
 }

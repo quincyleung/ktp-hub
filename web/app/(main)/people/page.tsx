@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { readFilters } from "@/lib/directory";
+import { getGuestProfileRow, GUEST_PROFILE_ID, guestProfile } from "@/lib/guest";
 import { getPeople } from "@/lib/people";
-import { SAMPLE_PROFILES } from "@/lib/sample-people";
+import { currentQuarter, getInactive } from "@/lib/points-data";
+import { SAMPLE_INACTIVE, SAMPLE_PROFILES } from "@/lib/sample-people";
 import { getViewer } from "@/lib/viewer";
 import PageHeader from "../../page-header";
 import PeopleView from "../../people-view";
@@ -23,15 +25,17 @@ async function PeopleContent({ searchParams }: Pick<PageProps<"/people">, "searc
   if (!viewer) redirect("/");
   // ?major=economics&year=2027&interest=tennis
   const filters = readFilters(await searchParams);
+  // Guests: the made-up brothers, and themselves once they've set up a profile.
   if (viewer.role === "guest") {
-    return (
-      <>
-        <p className="mt-1 text-sm text-muted">Sample profiles for guests.</p>
-        <PeopleView people={SAMPLE_PROFILES} isBoard={false} myId={null} initialFilters={filters} />
-      </>
-    );
+    const { row } = await getGuestProfileRow(viewer.userId);
+    const people = [
+      ...SAMPLE_PROFILES.map((p) => ({ ...p, inactive: SAMPLE_INACTIVE.has(p.id) })),
+      ...(row ? [guestProfile(row, viewer.email)] : []),
+    ].sort((a, b) => a.name.localeCompare(b.name));
+    return <PeopleView people={people} isBoard={false} myId={row ? GUEST_PROFILE_ID : null} initialFilters={filters} />;
   }
-  const { people, failed } = await getPeople();
+  // Marked inactive this quarter, like on Brothers' points.
+  const [{ people, failed }, inactive] = await Promise.all([getPeople(), currentQuarter().then(getInactive)]);
   if (failed) {
     return (
       <p role="alert" className={`mt-4 ${errorBox}`}>
@@ -40,6 +44,6 @@ async function PeopleContent({ searchParams }: Pick<PageProps<"/people">, "searc
     );
   }
   return (
-    <PeopleView people={people} isBoard={viewer.role === "board"} myId={viewer.memberId} initialFilters={filters} />
+    <PeopleView people={people.map((p) => ({ ...p, inactive: inactive.has(p.id) }))} isBoard={viewer.role === "board"} myId={viewer.memberId} initialFilters={filters} />
   );
 }

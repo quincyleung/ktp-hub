@@ -200,6 +200,24 @@ export function InterestsField({ defaultValue }: { defaultValue: string[] }) {
 
 type Simple = { defaultValue: string | null };
 
+// Guests aren't on the roster, so they say who they are.
+export function NameField({ defaultValue }: Simple) {
+  return (
+    <label className="block">
+      <span className="font-semibold">Name</span>
+      <RequiredMark />
+      <input
+        name="name"
+        required
+        maxLength={80}
+        autoComplete="name"
+        defaultValue={defaultValue ?? ""}
+        className={`mt-1 ${field}`}
+      />
+    </label>
+  );
+}
+
 export const HometownField = ({ defaultValue }: Simple) => (
   <TextField name="hometown" label="Hometown" defaultValue={defaultValue} maxLength={100} />
 );

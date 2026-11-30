@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { isGradYear, MAX_LIST, MAX_NAME, normalizeInstagram, normalizePhone, splitList } from "@/lib/profile-fields";
 import { quarterOf } from "@/lib/quarters";
+import { GUEST_PROFILE_ID, saveGuestProfile } from "@/lib/guest";
 import { db } from "@/lib/supabase";
 import { getViewer } from "@/lib/viewer";
 
@@ -117,29 +118,52 @@ function readProfile(form: FormData): Values {
   return Object.assign({}, ...ONBOARDING_STEPS.map((read) => read(form)));
 }
 
+// Guests aren't on the roster, so they give their name (on the first step and in Edit).
+function readName(form: FormData): Values {
+  const name = String(form.get("name") ?? "").trim().replace(/\s+/g, " ");
+  if (!name) throw new Invalid("Add your name.");
+  if (name.length > 80) throw new Invalid("Keep your name under 80 characters.");
+  return { name };
+}
+
 // Members edit only their own row. The roster import keeps what they enter.
-async function save(form: FormData, read: (form: FormData) => Values, what: string): Promise<ProfileResult> {
+// Guests save to their own profile, which only they see.
+async function save(
+  form: FormData,
+  read: (form: FormData) => Values,
+  what: string,
+  withName = false,
+): Promise<ProfileResult> {
   const viewer = await getViewer();
-  if (!viewer?.memberId) return { ok: false, error: "Only chapter members have profiles." };
+  if (!viewer) return { ok: false, error: "Sign in first." };
+  const guest = viewer.role === "guest";
+  if (!guest && !viewer.memberId) return { ok: false, error: "Only chapter members have profiles." };
 
   let values: Values;
   try {
-    values = read(form);
+    values = { ...(guest && withName ? readName(form) : {}), ...read(form) };
   } catch (err) {
     if (err instanceof Invalid) return { ok: false, error: err.message };
     throw err;
   }
 
-  const { error } = await db().from("members").update(values).eq("id", viewer.memberId);
+  if (guest) {
+    if (!(await saveGuestProfile(viewer.userId, values))) {
+      return { ok: false, error: "Your profile couldn't be saved. Try again." };
+    }
+    return { ok: true, id: GUEST_PROFILE_ID };
+  }
+
+  const { error } = await db().from("members").update(values).eq("id", viewer.memberId!);
   if (error) {
     console.error(`${what} failed:`, error.message);
     return { ok: false, error: "Your profile couldn't be saved. Try again." };
   }
-  return { ok: true, id: viewer.memberId };
+  return { ok: true, id: viewer.memberId! };
 }
 
 export async function updateProfile(form: FormData): Promise<ProfileResult> {
-  const result = await save(form, readProfile, "updateProfile");
+  const result = await save(form, readProfile, "updateProfile", true);
   if (result.ok) refresh();
   return result;
 }
@@ -149,26 +173,31 @@ export async function updateProfile(form: FormData): Promise<ProfileResult> {
 export async function saveOnboardingStep(step: number, form: FormData): Promise<ProfileResult> {
   const read = Number.isInteger(step) ? ONBOARDING_STEPS[step - 1] : undefined;
   if (!read) return { ok: false, error: "That didn't look right." };
-  return save(form, read, `onboarding step ${step}`);
+  return save(form, read, `onboarding step ${step}`, step === 1);
 }
 
 // Board only: makes a brother a committee lead (they can run check-ins for
-// committee meetings) or takes it away. Board members' own role isn't touched.
+// committee meetings) or takes it away. Board members can lead a committee too;
+// their own role stays board, and turning it off just ends leading committees.
 export async function setCommitteeLead(memberId: string, lead: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
   const viewer = await getViewer();
   if (!viewer || viewer.role !== "board") return { ok: false, error: "Only the board can choose committee leads." };
   if (typeof memberId !== "string" || !/^[0-9a-f-]{36}$/i.test(memberId) || typeof lead !== "boolean") {
     return { ok: false, error: "That didn't look right." };
   }
-  const { data, error } = await db()
-    .from("members")
-    .update({ role: lead ? "lead" : "member" })
-    .eq("id", memberId)
-    .in("role", ["member", "lead"])
-    .select("id");
-  if (error || !data?.length) {
-    if (error) console.error("setCommitteeLead failed:", error.message);
-    return { ok: false, error: error ? "That couldn't be saved. Try again." : "Board members can already run check-ins." };
+  const { data: who, error: whoError } = await db().from("members").select("role").eq("id", memberId).maybeSingle();
+  if (whoError) console.error("setCommitteeLead lookup failed:", whoError.message);
+  if (!who) return { ok: false, error: whoError ? "That couldn't be saved. Try again." : "That brother isn't on the roster." };
+  if (who.role !== "board") {
+    const { error } = await db()
+      .from("members")
+      .update({ role: lead ? "lead" : "member" })
+      .eq("id", memberId)
+      .in("role", ["member", "lead"]);
+    if (error) {
+      console.error("setCommitteeLead failed:", error.message);
+      return { ok: false, error: "That couldn't be saved. Try again." };
+    }
   }
   // No longer a lead: no longer leading any of this quarter's committees either.
   if (!lead) {

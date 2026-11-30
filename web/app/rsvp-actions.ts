@@ -3,16 +3,16 @@
 import { refresh } from "next/cache";
 import { notOver } from "@/lib/calendar-feed";
 import { MAX_REASON } from "@/lib/rsvp";
-import { getGoogleEvents } from "@/lib/gcal";
+import { eventsFor } from "@/lib/sample-events";
 import { db } from "@/lib/supabase";
-import { getViewer } from "@/lib/viewer";
+import { getViewer, type Viewer } from "@/lib/viewer";
 
 type Result = { ok: true } | { ok: false; error: string };
 const fail = (error: string): Result => ({ ok: false, error });
 
-/** The Google Calendar event an RSVP is for. */
-async function findEvent(eventId: string) {
-  return (await getGoogleEvents()).find((e) => e.id === eventId) ?? null;
+/** The Google Calendar event an RSVP is for (a made-up one, for guests). */
+async function findEvent(eventId: string, viewer: Viewer) {
+  return (await eventsFor(viewer)).find((e) => e.id === eventId) ?? null;
 }
 
 /**
@@ -40,7 +40,7 @@ export async function setRsvp(eventId: string, going: boolean | null, reason: st
     return { ok: true };
   }
 
-  const event = await findEvent(eventId);
+  const event = await findEvent(eventId, viewer);
   if (!event) return fail("That event isn't on the calendar anymore.");
   if (!notOver(event, new Date())) return fail(`${event.title} is over.`);
   const { error } = await rsvps.upsert(

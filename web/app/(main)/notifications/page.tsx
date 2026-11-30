@@ -76,7 +76,7 @@ function UpdateCard({
         )}
         {update.body && <p className="mt-1 line-clamp-6 whitespace-pre-line break-words">{update.body}</p>}
       </Link>
-      <PostExtrasView postId={update.id} extras={extras} isGuest={isGuest} />
+      <PostExtrasView postId={update.id} extras={extras} />
       <div className="mt-2">
         <LikeButton postId={update.id} initialLiked={update.liked} initialCount={update.likes} />
       </div>
@@ -161,7 +161,7 @@ async function NotificationsContent() {
   if (!viewer) redirect("/");
   const [{ now, updates, failed }, { reminders }, points] = await Promise.all([
     getUpdates(viewer.userId, await getScope(viewer)),
-    getReminders(),
+    getReminders(viewer.role === "guest"),
     getPointUpdates(viewer.memberId),
   ]);
   const extras = await getExtras(updates, viewer.userId);

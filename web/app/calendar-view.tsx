@@ -35,12 +35,10 @@ export default function CalendarView({
   items,
   nowIso,
   initialDay = null,
-  isGuest = false,
 }: {
   items: CalendarItem[];
   nowIso: string;
   initialDay?: string | null;
-  isGuest?: boolean;
 }) {
   const now = useMemo(() => new Date(nowIso), [nowIso]);
   const today = dayKey(now);
@@ -212,7 +210,7 @@ export default function CalendarView({
                     <ul className="space-y-2">
                       {((mode === "week" ? upcomingByDay : byDay).get(day) ?? []).map((item) => (
                         <li key={item.key}>
-                          <EventCard item={item} now={now} showDate={false} isGuest={isGuest} />
+                          <EventCard item={item} now={now} showDate={false} />
                         </li>
                       ))}
                     </ul>

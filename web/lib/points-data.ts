@@ -179,11 +179,11 @@ export async function getCheckins(quarter: string, onlyBy: string | null = null)
 }
 
 /** Timed events on the chapter calendar today that aren't over yet: what a check-in can be for. */
-export async function getTodaysEvents(): Promise<CalendarItem[]> {
+export async function getTodaysEvents(load: () => Promise<CalendarItem[]> = getGoogleEvents): Promise<CalendarItem[]> {
   await connection();
   const now = new Date();
   const today = dayKey(now);
-  const events = await getGoogleEvents();
+  const events = await load();
   return events.filter((e) => !e.allDay && e.end && e.day === today && notOver(e, now));
 }
 

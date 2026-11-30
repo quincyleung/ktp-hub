@@ -28,3 +28,6 @@ export const SAMPLE_PROFILES: Profile[] = [
 ];
 
 export const getSampleProfile = (id: string) => SAMPLE_PROFILES.find((p) => p.id === id) ?? null;
+
+/** The made-up brothers who are inactive this quarter (People's Inactive tab, Brothers' points). */
+export const SAMPLE_INACTIVE = new Set(["sample-6"]);
