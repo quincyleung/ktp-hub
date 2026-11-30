@@ -1,56 +1,15 @@
 import Link from "next/link";
 import { GOAL, requirement, type LeaderRow, type Tally } from "@/lib/points";
 import type { CheckinSummary, HistoryItem } from "@/lib/points-data";
-import { quarterLabel } from "@/lib/quarters";
 import { clockTime, timeAgo } from "@/lib/time";
 import Avatar from "./avatar";
-import { CheckIcon, ChevronLeft, ChevronRight } from "./icons";
-import { ShowAll } from "./tabs";
-import { card, secondaryButton, sectionTitle } from "./ui";
+import { CheckIcon, ChevronRight } from "./icons";
+export { default as QuarterSwitcher } from "./quarter-picker";
+import { card, panel, secondaryButton, sectionTitle } from "./ui";
 
 // The Points tab: your progress this quarter (a ring and each requirement, in
 // one card), your committees, the leaderboard, and every check-in or entry
 // that added up to your points.
-
-/** Arrows to step between quarters, when there's more than one. */
-export function QuarterSwitcher({
-  quarter,
-  quarters,
-  base = "/points",
-}: {
-  quarter: string;
-  quarters: string[];
-  base?: string; // a brother's points page steps through their quarters
-}) {
-  const i = quarters.indexOf(quarter);
-  const prev = i > 0 ? quarters[i - 1] : null;
-  const next = i >= 0 && i < quarters.length - 1 ? quarters[i + 1] : null;
-  const arrow = "flex h-9 w-9 items-center justify-center rounded-lg text-accent";
-  if (!prev && !next) return <span className="text-[15px] font-semibold text-muted">{quarterLabel(quarter)}</span>;
-  return (
-    <div className="flex items-center">
-      {prev ? (
-        <Link href={`${base}?q=${prev}`} aria-label={`Back to ${quarterLabel(prev)}`} className={arrow}>
-          <ChevronLeft className="h-5 w-5" />
-        </Link>
-      ) : (
-        <span className={`${arrow} opacity-30`} aria-hidden="true">
-          <ChevronLeft className="h-5 w-5" />
-        </span>
-      )}
-      <span className="text-[15px] font-semibold">{quarterLabel(quarter)}</span>
-      {next ? (
-        <Link href={`${base}?q=${next}`} aria-label={`On to ${quarterLabel(next)}`} className={arrow}>
-          <ChevronRight className="h-5 w-5" />
-        </Link>
-      ) : (
-        <span className={`${arrow} opacity-30`} aria-hidden="true">
-          <ChevronRight className="h-5 w-5" />
-        </span>
-      )}
-    </div>
-  );
-}
 
 const RADIUS = 42;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -119,7 +78,7 @@ export function Progress({
       </div>
 
       {!inactive && (
-        <ul className="mt-5 space-y-4 border-t border-line pt-5">
+        <ul className="mt-6 space-y-4">
           {tally.rows.map((r) => {
             const bonusEarned = r.counted > r.required;
             return (
@@ -189,53 +148,43 @@ function LeaderItem({ row, me, href }: { row: LeaderRow; me: boolean; href: stri
   );
 }
 
-/** The top 5, then Show all. Your own place shows under the top 5 if you're not in it. */
+/** The top 10, plus your own place under it if you're not in it. */
 export function Leaderboard({
   leaders,
   myRank,
   linkQuarter = null,
 }: {
-  leaders: LeaderRow[]; // everyone, in order
+  leaders: LeaderRow[]; // the top 10
   myRank: LeaderRow | null;
   linkQuarter?: string | null; // the board: names open that brother's points for this quarter
 }) {
   const hrefFor = (row: LeaderRow) =>
     linkQuarter && row.id !== myRank?.id ? `/points/${row.id}?q=${linkQuarter}` : null;
-  const item = (row: LeaderRow) => <LeaderItem key={row.id} row={row} me={row.id === myRank?.id} href={hrefFor(row)} />;
-  const top = leaders.slice(0, TOP);
-  const rest = leaders.slice(TOP);
-  const inTop = myRank && top.some((l) => l.id === myRank.id);
   if (leaders.length === 0) return <p className="mt-4 text-muted">No points yet this quarter.</p>;
+  const inTop = myRank && leaders.some((l) => l.id === myRank.id);
   return (
-    <div className="mt-4">
-      <ShowAll
-        className={`${card} space-y-0.5 p-2`}
-        total={leaders.length}
-        first={top.map(item)}
-        rest={rest.length > 0 ? rest.map(item) : null}
-        tail={
-          myRank && !inTop ? (
-            <>
-              <li aria-hidden="true" className="py-0.5 text-center text-muted">
-                ⋯
-              </li>
-              <LeaderItem row={myRank} me href={null} />
-            </>
-          ) : null
-        }
-      />
-    </div>
+    <ol className={`${panel} mt-4 space-y-0.5 p-2`}>
+      {leaders.map((row) => (
+        <LeaderItem key={row.id} row={row} me={row.id === myRank?.id} href={hrefFor(row)} />
+      ))}
+      {myRank && !inTop && (
+        <>
+          <li aria-hidden="true" className="py-0.5 text-center text-muted">
+            ⋯
+          </li>
+          <LeaderItem row={myRank} me href={null} />
+        </>
+      )}
+    </ol>
   );
 }
-
-const TOP = 5;
 
 /** Every entry that added up to your points, newest first. */
 export function History({ items, now, empty }: { items: HistoryItem[]; now: Date; empty: string }) {
   return (
-    <section className="mt-2" aria-label="Your points">
+    <section className={`${panel} mt-4 px-4`} aria-label="Your points">
       {items.length === 0 ? (
-        <p className="mt-4 text-muted">{empty}</p>
+        <p className="py-4 text-muted">{empty}</p>
       ) : (
         <ul className="divide-y divide-line">
           {items.map((item) => (
@@ -259,11 +208,11 @@ export function History({ items, now, empty }: { items: HistoryItem[]; now: Date
   );
 }
 
-/** For the board and committee leads: this quarter's check-ins. */
+/** For the board and committee leads: this quarter's check-ins, in a card. */
 export function CheckinList({ checkins, now }: { checkins: CheckinSummary[]; now: Date }) {
   if (checkins.length === 0) return null;
   return (
-    <ul className="mt-3 divide-y divide-line">
+    <ul className={`${panel} mt-3 divide-y divide-line px-4`}>
       {checkins.map((c) => {
         const open = Date.parse(c.startsAt) <= now.getTime() && now.getTime() < Date.parse(c.endsAt);
         return (

@@ -14,11 +14,12 @@ import { CheckinList, History, Leaderboard, Progress, QuarterSwitcher, YourCommi
 import ResetSample from "../../reset-sample";
 import Tabs from "../../tabs";
 import { PageSuspense } from "../../spinner";
-import { primaryButton, secondaryButton, sectionTitle } from "../../ui";
+import { ChevronRight } from "../../icons";
+import { panel, primaryButton, sectionTitle } from "../../ui";
 
 // Tabs: Progress (your ring and requirements, then your committees),
-// Leaderboard, Your points, and for the board (or a committee lead) their
-// tools. /points?q=2026-autumn shows an earlier quarter; ?tab=… opens a tab.
+// Leaderboard, Your points, and for the board (or a committee lead) the
+// quarter's check-ins (running one is on the Check-in tab). /points?q=2026-autumn shows an earlier quarter; ?tab=… opens a tab.
 export default function PointsPage({ searchParams }: PageProps<"/points">) {
   return (
     <PageSuspense label="Loading your points">
@@ -148,21 +149,20 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
                   label: isBoard ? "Board" : "Check-ins",
                   content: (
                     <>
-                      {isCurrent && (
-                        <Link href="/checkin/new" className={primaryButton}>
-                          Run a check-in
-                        </Link>
-                      )}
                       {isBoard && isCurrent && (
-                        <Link href="/points/manage" className={secondaryButton}>
-                          Brothers&apos; points and dues
+                        <Link
+                          href="/points/manage"
+                          className={`${panel} mt-4 flex h-14 items-center gap-3 px-4 font-semibold transition active:opacity-70`}
+                        >
+                          <span className="flex-1">Brothers&apos; points and dues</span>
+                          <ChevronRight className="h-5 w-5 shrink-0 text-muted" />
                         </Link>
                       )}
-                      <h2 className={`${sectionTitle} mt-8`}>Check-ins {isCurrent ? "this" : "that"} quarter</h2>
+                      <h2 className={`${sectionTitle} mt-6`}>Check-ins {isCurrent ? "this" : "that"} quarter</h2>
                       {checkins.length > 0 ? (
                         <CheckinList checkins={checkins} now={now} />
                       ) : (
-                        <p className="mt-2 text-muted">None yet.</p>
+                        <p className={`${panel} mt-3 px-4 py-4 text-muted`}>None yet.</p>
                       )}
                     </>
                   ),

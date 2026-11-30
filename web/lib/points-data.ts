@@ -24,7 +24,7 @@ export type Standings = {
   mine: Tally | null; // null for someone not on the roster
   inactive: boolean; // they're inactive this quarter: not ranked, and 100 points isn't required
   history: HistoryItem[];
-  leaders: LeaderRow[]; // everyone, in order
+  leaders: LeaderRow[]; // the top 10
   myRank: LeaderRow | null;
   failed: boolean;
 };
@@ -65,7 +65,6 @@ export async function getQuarters(): Promise<string[]> {
   return [...all].filter((q) => compareQuarters(q, now) <= 0).sort(compareQuarters);
 }
 
-/** Everyone's totals for a quarter, in order, and one member's own points. */
 /** Who the board marked inactive for a quarter. */
 export async function getInactive(quarter: string): Promise<Set<string>> {
   const { data, error } = await db().from("inactive_members").select("member_id").eq("quarter", quarter);
@@ -73,6 +72,7 @@ export async function getInactive(quarter: string): Promise<Set<string>> {
   return new Set((data ?? []).map((r) => r.member_id as string));
 }
 
+/** Everyone's totals for a quarter, the top 10, and one member's own points. */
 export async function getStandings(quarter: string, memberId: string | null): Promise<Standings> {
   const [points, members, inactive] = await Promise.all([
     db()
@@ -108,7 +108,7 @@ export async function getStandings(quarter: string, memberId: string | null): Pr
     mine: mine ? tally(mine) : null,
     inactive: !!memberId && inactive.has(memberId),
     history: (mine ?? []).filter((r) => isCategory(r.category)).map(toHistory),
-    leaders: ranked,
+    leaders: ranked.slice(0, 10),
     myRank: ranked.find((r) => r.id === memberId) ?? null,
     failed: !!(points.error || members.error),
   };

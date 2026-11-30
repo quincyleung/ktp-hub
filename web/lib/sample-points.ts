@@ -55,7 +55,7 @@ export function sampleStandings(checkedIn: boolean, at: string | null): Standing
   return {
     mine,
     history,
-    leaders: ranked,
+    leaders: ranked.slice(0, 10),
     myRank: ranked.find((r) => r.id === "you") ?? null,
     inactive: false,
     failed: false,
