@@ -19,17 +19,21 @@ const PRIVATE: { key: "slack" | "messenger"; label: string }[] = [
   { key: "messenger", label: "Messenger chat" },
 ];
 
-// They rarely change, so they're read at most every few minutes.
+// They rarely change, so they're read at most every few minutes. A failure
+// throws instead, so it isn't kept: the next page tries again.
 async function privateLinks(): Promise<Record<string, string>> {
   "use cache";
   cacheLife("minutes");
   const { data, error } = await db().from("chapter_links").select("key, url");
-  if (error) console.error("Loading the chapter's links failed:", error.message);
+  if (error) throw new Error(error.message);
   return Object.fromEntries((data ?? []).map((r) => [r.key as string, r.url as string]));
 }
 
 export async function quickLinks(viewer: Viewer | null): Promise<QuickLink[]> {
   if (!viewer || viewer.role === "guest") return PUBLIC;
-  const urls = await privateLinks();
+  const urls = await privateLinks().catch((e: Error) => {
+    console.error("Loading the chapter's links failed:", e.message);
+    return {} as Record<string, string>;
+  });
   return [...PUBLIC, ...PRIVATE.filter((l) => urls[l.key]).map((l) => ({ ...l, href: urls[l.key] }))];
 }
