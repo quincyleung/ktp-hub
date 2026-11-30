@@ -5,11 +5,20 @@ import { formatPhone, MAX_LIST, MAX_NAME } from "@/lib/profile-fields";
 import { ChevronRight, XIcon } from "./icons";
 import { field } from "./ui";
 
+// Marks a box you have to fill in, in the site's green. Screen readers hear
+// "required" from the box itself, so the star is hidden from them.
+const RequiredMark = () => (
+  <span aria-hidden="true" className="text-eyebrow">
+    {" "}*
+  </span>
+);
+
 export function GradYearSelect({ years, defaultValue }: { years: string[]; defaultValue: string | null }) {
   const current = defaultValue?.trim() ?? "";
   return (
     <label className="block">
       <span className="font-semibold">Graduation year</span>
+      <RequiredMark />
       <span className="relative mt-1 block">
         <select
           name="year"
@@ -69,7 +78,7 @@ export function ListInputs({
     <fieldset>
       <legend className="font-semibold">
         {label}
-        {!required && <span className="font-normal text-muted"> (optional)</span>}
+        {required && <RequiredMark />}
       </legend>
       {items.map((item, i) => (
         <div key={item.id} className="mt-1 flex gap-2">
@@ -115,19 +124,16 @@ export function TextField({
   defaultValue,
   placeholder,
   maxLength,
-  optional = false,
 }: {
   name: string;
   label: string;
   defaultValue: string | null;
   placeholder?: string;
   maxLength: number;
-  optional?: boolean; // says "(optional)", like Minor, where other boxes are required
 }) {
   return (
     <label className="block">
       <span className="font-semibold">{label}</span>
-      {optional && <span className="text-muted"> (optional)</span>}
       <input
         name={name}
         defaultValue={defaultValue ?? ""}
@@ -192,32 +198,24 @@ export function InterestsField({ defaultValue }: { defaultValue: string[] }) {
   );
 }
 
-type Simple = { defaultValue: string | null; optional?: boolean };
+type Simple = { defaultValue: string | null };
 
-export const HometownField = ({ defaultValue, optional }: Simple) => (
-  <TextField name="hometown" label="Hometown" defaultValue={defaultValue} maxLength={100} optional={optional} />
+export const HometownField = ({ defaultValue }: Simple) => (
+  <TextField name="hometown" label="Hometown" defaultValue={defaultValue} maxLength={100} />
 );
 
-export const PledgeClassField = ({ defaultValue, optional }: Simple) => (
+export const PledgeClassField = ({ defaultValue }: Simple) => (
   <TextField
     name="pledge_class"
     label="Pledge class"
     defaultValue={defaultValue}
     placeholder="e.g. Alpha Gamma (Fall '24)"
     maxLength={60}
-    optional={optional}
   />
 );
 
-export const PronounsField = ({ defaultValue, optional }: Simple) => (
-  <TextField
-    name="pronouns"
-    label="Pronouns"
-    defaultValue={defaultValue}
-    placeholder="e.g. she/her"
-    maxLength={30}
-    optional={optional}
-  />
+export const PronounsField = ({ defaultValue }: Simple) => (
+  <TextField name="pronouns" label="Pronouns" defaultValue={defaultValue} placeholder="e.g. she/her" maxLength={30} />
 );
 
 export const LinkedInField = ({ defaultValue }: Simple) => (

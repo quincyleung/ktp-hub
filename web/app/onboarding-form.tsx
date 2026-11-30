@@ -39,10 +39,11 @@ export type MoreAnswers = {
 // saveOnboardingStep); then notifications.
 type Step = 1 | 2 | 3 | "notifications";
 
-const HEADINGS: Record<1 | 2 | 3, { title: (first: string) => string; text: string }> = {
+// Boxes you have to fill in (year and major) have a green star.
+const HEADINGS: Record<1 | 2 | 3, { title: (first: string) => string; text?: string }> = {
   1: { title: (first) => `Hi ${first}, set up your profile`, text: "A few details so brothers know who you are." },
-  2: { title: () => "A bit more about you", text: "All optional." },
-  3: { title: () => "What are you into?", text: "All optional." },
+  2: { title: () => "A bit more about you" },
+  3: { title: () => "Beyond the resume" },
 };
 
 // Back goes one step back, with everything still filled in: every step's
@@ -134,7 +135,7 @@ export default function OnboardingForm({
         {heading && (
           <>
             <h1 className={`${pageTitle} mt-1`}>{heading.title(firstName)}</h1>
-            <p className="mt-2 text-muted">{heading.text}</p>
+            {heading.text && <p className="mt-2 text-muted">{heading.text}</p>}
           </>
         )}
       </header>
@@ -150,7 +151,7 @@ export default function OnboardingForm({
           <p className="mb-3 font-semibold">Profile photo</p>
           <PhotoPicker name={name} onBusyChange={setUploading} />
         </div>
-        <PronounsField defaultValue={more.pronouns} optional />
+        <PronounsField defaultValue={more.pronouns} />
         <GradYearSelect years={years} defaultValue={year} />
         <ListInputs
           name="major"
