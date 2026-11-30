@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { setInactive } from "./points-actions";
-import { card } from "./ui";
+import { card, errorText } from "./ui";
 
 // Board only, on a brother's points: inactive this quarter takes them off the
 // leaderboard, and the 100-point requirement doesn't apply to them.
@@ -41,7 +41,7 @@ export default function InactiveToggle({ memberId, inactive }: { memberId: strin
         </button>
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-[15px] text-red-700 dark:text-red-300">
+        <p role="alert" className={`mt-2 ${errorText}`}>
           {error}
         </p>
       )}

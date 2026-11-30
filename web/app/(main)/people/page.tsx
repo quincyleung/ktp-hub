@@ -6,6 +6,7 @@ import { getViewer } from "@/lib/viewer";
 import PageHeader from "../../page-header";
 import PeopleView from "../../people-view";
 import { PageSuspense } from "../../spinner";
+import { errorBox } from "../../ui";
 
 export default function PeoplePage({ searchParams }: PageProps<"/people">) {
   return (
@@ -33,7 +34,7 @@ async function PeopleContent({ searchParams }: Pick<PageProps<"/people">, "searc
   const { people, failed } = await getPeople();
   if (failed) {
     return (
-      <p role="alert" className="mt-4 rounded-lg bg-red-500/10 px-3 py-2 text-red-700 dark:text-red-300">
+      <p role="alert" className={`mt-4 ${errorBox}`}>
         The directory couldn&apos;t load. Close and reopen the app to try again.
       </p>
     );

@@ -9,8 +9,10 @@ import Avatar from "./avatar";
 import { CheckIcon, ChevronRight, SearchIcon, XIcon } from "./icons";
 import InactivePill from "./inactive-pill";
 import { addPoints, removePoints } from "./points-actions";
+import { RemoveButton } from "./confirm-action";
 import { Spinner } from "./spinner";
-import { card, chip, field, primaryButton, sectionTitle } from "./ui";
+import { TabList } from "./tabs";
+import { card, chip, errorBox, field, panel, primaryButton, sectionTitle, successBox } from "./ui";
 
 const SOURCE: Record<Source, string> = {
   checkin: "Check-in",
@@ -19,10 +21,15 @@ const SOURCE: Record<Source, string> = {
   board: "Added by the board",
 };
 
-type Tab = "brothers" | "add";
+const TABS = [
+  { key: "brothers", label: "Brothers" },
+  { key: "add", label: "Add points" },
+  { key: "added", label: "Added" },
+];
 
-// Board, this quarter: two tabs. "Brothers" lists everyone's points (tap one
-// to open their page); "Add points" gives the same points, or dues, to many at once.
+// Board, this quarter: three tabs. "Brothers" lists everyone's points (tap one
+// to open their page); "Add points" gives the same points, or dues, to many at
+// once; "Added" is what the board added this quarter, each with a Remove.
 export function ManagePoints({
   people,
   entries,
@@ -34,36 +41,21 @@ export function ManagePoints({
   myId: string | null;
   addFor: string | null; // opened from a brother's page: start on Add points with them ticked
 }) {
-  const [tab, setTab] = useState<Tab>(addFor ? "add" : "brothers");
+  const [tab, setTab] = useState(addFor ? "add" : "brothers");
   return (
     <>
-      <div role="tablist" aria-label="Brothers' points" className="mt-4 flex gap-2">
-        {(
-          [
-            ["brothers", "Brothers"],
-            ["add", "Add points or dues"],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            id={`tab-${key}`}
-            aria-selected={tab === key}
-            aria-controls={`panel-${key}`}
-            onClick={() => setTab(key)}
-            className={chip(tab === key)}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="mt-4">
+        <TabList label="Brothers' points" tabs={TABS} value={tab} onChange={setTab} idPrefix="manage" look="bar" />
       </div>
-      {/* Both stay mounted, so a half-filled form survives switching tabs. */}
-      <div role="tabpanel" id="panel-brothers" aria-labelledby="tab-brothers" hidden={tab !== "brothers"}>
+      {/* All stay mounted, so a half-filled form survives switching tabs. */}
+      <div role="tabpanel" id="manage-panel-brothers" aria-labelledby="manage-tab-brothers" hidden={tab !== "brothers"}>
         <BrothersList people={people} myId={myId} />
       </div>
-      <div role="tabpanel" id="panel-add" aria-labelledby="tab-add" hidden={tab !== "add"}>
-        <AddPoints people={people} entries={entries} initial={addFor} />
+      <div role="tabpanel" id="manage-panel-add" aria-labelledby="manage-tab-add" hidden={tab !== "add"}>
+        <AddPoints people={people} initial={addFor} />
+      </div>
+      <div role="tabpanel" id="manage-panel-added" aria-labelledby="manage-tab-added" hidden={tab !== "added"}>
+        <AddedList entries={entries} />
       </div>
     </>
   );
@@ -253,17 +245,14 @@ function BrothersChecklist({
     <fieldset aria-label="Brothers">
       <div className="flex items-baseline justify-between gap-3">
         <span className="font-semibold">Brothers</span>
-        <span className="text-sm text-muted">
-          {picked.length === 0 ? "Tick everyone who gets them" : `${picked.length} picked`}
-          {picked.length > 0 && (
-            <>
-              {" · "}
-              <button type="button" onClick={() => setPicked([])} className="font-semibold text-accent">
-                Clear
-              </button>
-            </>
-          )}
-        </span>
+        {picked.length > 0 && (
+          <span className="text-sm text-muted">
+            {picked.length} picked ·{" "}
+            <button type="button" onClick={() => setPicked([])} className="font-semibold text-accent">
+              Clear
+            </button>
+          </span>
+        )}
       </div>
       {picked.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-1.5">
@@ -294,7 +283,8 @@ function BrothersChecklist({
           }}
         />
       </div>
-      <ul className="mt-2 max-h-72 divide-y divide-line overflow-y-auto rounded-xl border border-line px-3">
+      {/* relative: keeps the hidden checkboxes inside the scrolling list (otherwise they stretch the page). */}
+      <ul className="relative mt-2 max-h-72 divide-y divide-line overflow-y-auto rounded-xl border border-line px-3">
         {shown.length === 0 && <li className="py-3 text-muted">Nobody matches &quot;{query}&quot;.</li>}
         {shown.map((p) => {
           const on = picked.includes(p.id);
@@ -327,15 +317,7 @@ function BrothersChecklist({
 
 const DUES_NOTE = "Dues paid";
 
-export function AddPoints({
-  people,
-  entries,
-  initial,
-}: {
-  people: BrotherRow[];
-  entries: BoardEntry[];
-  initial: string | null;
-}) {
+export function AddPoints({ people, initial }: { people: BrotherRow[]; initial: string | null }) {
   const [picked, setPicked] = useState<string[]>(initial && people.some((p) => p.id === initial) ? [initial] : []);
   const [category, setCategory] = useState<Category>("service");
   const [points, setPoints] = useState(requirement("service").perEvent);
@@ -384,95 +366,84 @@ export function AddPoints({
   }
 
   return (
-    <section className="mt-4">
-      <p className="text-[15px] text-muted">
-        Use a negative number to take points away.
-      </p>
-      <form onSubmit={onSubmit} className="mt-3 space-y-4">
-        <BrothersChecklist people={people} picked={picked} setPicked={setPicked} dues={dues} />
-        <div className="flex gap-3">
-          <label className="block min-w-0 flex-1">
-            <span className="font-semibold">Counts toward</span>
-            <select value={category} onChange={(e) => pick(e.target.value as Category)} className={`mt-1 ${field}`}>
-              {REQUIREMENTS.map((c) => (
-                <option key={c.key} value={c.key}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block w-24 shrink-0">
-            <span className="font-semibold">Points</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              min={-30}
-              max={30}
-              value={amount}
-              disabled={dues}
-              onChange={(e) => setPoints(Number(e.target.value))}
-              className={`mt-1 ${field} disabled:opacity-60`}
-            />
-          </label>
-        </div>
-        <label className="block">
-          <span className="font-semibold">What for</span>
+    <form onSubmit={onSubmit} className="mt-4 space-y-4">
+      <label className="block">
+        <span className="font-semibold">What for</span>
+        <input
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          required
+          maxLength={120}
+          placeholder="e.g. Food bank volunteering"
+          className={`mt-1 ${field}`}
+        />
+      </label>
+      <div className="flex gap-3">
+        <label className="block min-w-0 flex-1">
+          <span className="font-semibold">Counts toward</span>
+          <select value={category} onChange={(e) => pick(e.target.value as Category)} className={`mt-1 ${field}`}>
+            {REQUIREMENTS.map((c) => (
+              <option key={c.key} value={c.key}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block w-24 shrink-0">
+          <span className="font-semibold">Points</span>
           <input
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            required
-            maxLength={120}
-            placeholder="e.g. Food bank volunteering"
-            className={`mt-1 ${field}`}
+            type="number"
+            inputMode="numeric"
+            min={-30}
+            max={30}
+            value={amount}
+            disabled={dues}
+            onChange={(e) => setPoints(Number(e.target.value))}
+            className={`mt-1 ${field} disabled:opacity-60`}
           />
         </label>
-        {message && (
-          <p
-            role={message.ok ? "status" : "alert"}
-            className={`rounded-lg px-3 py-2 text-[15px] ${
-              message.ok ? "bg-accent/10 text-accent" : "bg-red-500/10 text-red-700 dark:text-red-300"
-            }`}
-          >
-            {message.text}
-          </p>
-        )}
-        <button type="submit" className={primaryButton} disabled={pending}>
-          {pending ? (
-            <>
-              <Spinner /> {dues ? "Saving…" : "Adding…"}
-            </>
-          ) : dues ? (
-            picked.length > 1 ? `Mark ${picked.length} brothers paid` : "Mark paid"
-          ) : picked.length > 1 ? (
-            `Add ${amount} points for ${picked.length} brothers`
-          ) : (
-            "Add points"
-          )}
-        </button>
-      </form>
-
-      {entries.length > 0 && (
-        <div className={`${card} mt-6`}>
-          <h3 className="font-bold">Added this quarter</h3>
-          <ul className="mt-1 divide-y divide-line">
-            {entries.map((e) => (
-              <EntryItem
-                key={e.id}
-                title={e.name}
-                detail={`${e.note} · ${requirement(e.category).label}`}
-                points={e.points}
-                label={`Remove ${e.name}'s ${e.points} points`}
-                onRemove={() => removePoints(e.id)}
-              />
-            ))}
-          </ul>
-        </div>
+      </div>
+      <BrothersChecklist people={people} picked={picked} setPicked={setPicked} dues={dues} />
+      {message && (
+        <p role={message.ok ? "status" : "alert"} className={message.ok ? successBox : errorBox}>
+          {message.text}
+        </p>
       )}
-    </section>
+      <button type="submit" className={primaryButton} disabled={pending}>
+        {pending ? (
+          <>
+            <Spinner /> {dues ? "Saving…" : "Adding…"}
+          </>
+        ) : dues ? (
+          "Mark paid"
+        ) : (
+          "Add points"
+        )}
+      </button>
+    </form>
   );
 }
 
-// One entry with a two-tap Remove (the first tap turns it red).
+/** What the board added this quarter, newest first, each with a Remove. */
+function AddedList({ entries }: { entries: BoardEntry[] }) {
+  if (entries.length === 0) return <p className={`${card} mt-4 text-muted`}>Nothing added yet this quarter.</p>;
+  return (
+    <ul className={`${panel} mt-4 divide-y divide-line px-4`}>
+      {entries.map((e) => (
+        <EntryItem
+          key={e.id}
+          title={e.name}
+          detail={`${e.note} · ${requirement(e.category).label}`}
+          points={e.points}
+          label={`Remove ${e.name}'s ${e.points} points`}
+          onRemove={() => removePoints(e.id)}
+        />
+      ))}
+    </ul>
+  );
+}
+
+// One entry with a two-tap Remove.
 function EntryItem({
   title,
   detail,
@@ -486,8 +457,6 @@ function EntryItem({
   label: string;
   onRemove: () => Promise<unknown>;
 }) {
-  const [confirm, setConfirm] = useState(false);
-  const [pending, startTransition] = useTransition();
   return (
     <li className="flex items-center gap-3 py-2.5">
       <span className="min-w-0 flex-1">
@@ -495,25 +464,7 @@ function EntryItem({
         <span className="block truncate text-sm text-muted">{detail}</span>
       </span>
       <span className="shrink-0 font-bold tabular-nums">{points > 0 ? `+${points}` : points}</span>
-      {confirm ? (
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => startTransition(async () => void (await onRemove()))}
-          className="h-9 shrink-0 rounded-lg bg-red-600 px-3 text-sm font-semibold text-white disabled:opacity-60"
-        >
-          {pending ? <Spinner className="h-4 w-4" /> : "Remove"}
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setConfirm(true)}
-          aria-label={label}
-          className="h-9 shrink-0 rounded-lg px-2 text-sm font-semibold text-red-600 dark:text-red-400"
-        >
-          Remove
-        </button>
-      )}
+      <RemoveButton label={label} onRemove={onRemove} />
     </li>
   );
 }

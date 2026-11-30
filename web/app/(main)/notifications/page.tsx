@@ -10,25 +10,18 @@ import { getViewer } from "@/lib/viewer";
 import Avatar from "../../avatar";
 import GroupTag from "../../group-tag";
 import { MarkNotificationsSeen } from "../../bell";
-import { ChevronRight, ClockIcon, SettingsIcon, TrophyIcon } from "../../icons";
+import { ChevronRight, ClockIcon, TrophyIcon } from "../../icons";
 import LikeButton from "../../like-button";
 import PageHeader from "../../page-header";
 import PostExtrasView from "../../post-extras-view";
 import { PageSuspense } from "../../spinner";
 import RoleBadge from "../../role-badge";
+import { errorBox } from "../../ui";
 
 export default function NotificationsPage() {
   return (
     <PageSuspense label="Loading posts">
-      <PageHeader title="Notifications">
-        <Link
-          href="/settings"
-          aria-label="Settings"
-          className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground"
-        >
-          <SettingsIcon />
-        </Link>
-      </PageHeader>
+      <PageHeader title="Notifications" />
       <NotificationsContent />
     </PageSuspense>
   );
@@ -186,7 +179,7 @@ async function NotificationsContent() {
       <MarkNotificationsSeen latest={latest} />
 
       {failed && (
-        <p role="alert" className="mt-6 rounded-lg bg-red-500/10 px-3 py-2 text-red-700 dark:text-red-300">
+        <p role="alert" className={`mt-6 ${errorBox}`}>
           Posts couldn&apos;t load. Close and reopen the app to try again.
         </p>
       )}

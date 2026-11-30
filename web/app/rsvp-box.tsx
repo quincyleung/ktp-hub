@@ -5,6 +5,7 @@ import { MAX_REASON, type RsvpSummary } from "@/lib/rsvp";
 import { CheckIcon, XIcon } from "./icons";
 import PeopleStack from "./people-stack";
 import { setRsvp } from "./rsvp-actions";
+import { errorText } from "./ui";
 
 const choice = (on: boolean) =>
   `inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border font-semibold transition active:opacity-80 disabled:opacity-60 ${
@@ -124,7 +125,7 @@ export default function RsvpBox({
         {isGuest && " As a guest, your answer only counts for you."}
       </p>
       {error && (
-        <p role="alert" className="mt-1 text-sm text-red-700 dark:text-red-300">
+        <p role="alert" className={`mt-1 ${errorText}`}>
           {error}
         </p>
       )}

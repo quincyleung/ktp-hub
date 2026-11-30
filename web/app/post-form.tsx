@@ -21,7 +21,7 @@ import {
 import { FileIcon, LinkIcon, PaperclipIcon, PhotoIcon, PlusIcon, PollIcon, XIcon } from "./icons";
 import { createPost, discardUploads, prepareUploads, type PostResult } from "./post-actions";
 import { Spinner } from "./spinner";
-import { card, field, primaryButton, secondaryButton } from "./ui";
+import { card, errorBox, errorText, field, primaryButton, secondaryButton } from "./ui";
 
 type Upload = {
   key: string;
@@ -309,7 +309,7 @@ export default function PostForm({ audiences }: { audiences: { value: string; la
           }}
         />
         {note && (
-          <p role="alert" className="mt-2 text-[15px] text-red-700 dark:text-red-300">
+          <p role="alert" className={`mt-2 ${errorText}`}>
             {note}
           </p>
         )}
@@ -448,7 +448,7 @@ export default function PostForm({ audiences }: { audiences: { value: string; la
       </label>
 
       {result && !result.ok && (
-        <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-[15px] text-red-700 dark:text-red-300">
+        <p role="alert" className={errorBox}>
           {result.error}
         </p>
       )}

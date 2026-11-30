@@ -21,7 +21,7 @@ import {
 } from "./profile-fields";
 import { usePush } from "./push-setup";
 import { Spinner } from "./spinner";
-import { eyebrow, pageTitle, primaryButton } from "./ui";
+import { errorBox, eyebrow, pageTitle, primaryButton } from "./ui";
 
 // The rest of the profile, filled in from the roster where it has it.
 export type MoreAnswers = {
@@ -100,7 +100,7 @@ export default function OnboardingForm({
     return (
       <>
         {step === n && error && (
-          <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-[15px] text-red-700 dark:text-red-300">
+          <p role="alert" className={errorBox}>
             {error}
           </p>
         )}

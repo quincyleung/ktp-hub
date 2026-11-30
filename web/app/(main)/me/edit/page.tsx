@@ -4,7 +4,7 @@ import { gradYearOptions } from "@/lib/profile-fields";
 import { getViewer } from "@/lib/viewer";
 import BackButton from "../../../back-button";
 import ProfileForm from "../../../profile-form";
-import { pageTitle } from "../../../ui";
+import { errorBox, pageTitle } from "../../../ui";
 import { PageSuspense } from "../../../spinner";
 
 export default function EditProfilePage() {
@@ -23,7 +23,7 @@ async function EditProfile() {
   if (!viewer.memberId) return <p className="mt-2 text-muted">Profiles are for chapter members.</p>;
   const profile = await getProfile(viewer.memberId);
   if (!profile) {
-    return <p className="mt-2 text-muted">Your profile couldn&apos;t load. Close and reopen the app to try again.</p>;
+    return <p role="alert" className={`mt-4 ${errorBox}`}>Your profile couldn&apos;t load. Close and reopen the app to try again.</p>;
   }
   return <ProfileForm profile={profile} years={gradYearOptions(new Date(), profile.year)} />;
 }

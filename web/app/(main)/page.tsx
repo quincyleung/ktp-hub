@@ -7,15 +7,15 @@ import { PageSuspense } from "../spinner";
 import { pageTitle } from "../ui";
 import RoleBadge from "../role-badge";
 
-export default function Home() {
+export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <PageSuspense>
-      <HomeContent />
+      <HomeContent searchParams={searchParams} />
     </PageSuspense>
   );
 }
 
-async function HomeContent() {
+async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
   const viewer = await getViewer();
 
   if (!viewer) {
@@ -48,7 +48,7 @@ async function HomeContent() {
         <RoleBadge role={viewer.type} />
         {viewer.role === "lead" && <RoleBadge role="lead" />}
       </div>
-      <HomeFeed viewer={viewer} />
+      <HomeFeed viewer={viewer} tab={(await searchParams).tab === "all" ? "all" : undefined} />
     </>
   );
 }

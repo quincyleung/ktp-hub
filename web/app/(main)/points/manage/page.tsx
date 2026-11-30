@@ -6,6 +6,7 @@ import BackButton from "../../../back-button";
 import PageHeader from "../../../page-header";
 import { ManagePoints } from "../../../points-manage";
 import { PageSuspense } from "../../../spinner";
+import { errorBox } from "../../../ui";
 
 // Board only, this quarter: everyone's points (tap one to see or remove
 // what adds up to them), and adding dues or points to many brothers at once.
@@ -34,7 +35,7 @@ async function ManageContent({ searchParams }: Pick<PageProps<"/points/manage">,
       <PageHeader title="Brothers&apos; points" />
       <p className="mt-1 text-[15px] text-muted">{quarterLabel(quarter)}</p>
       {failed && (
-        <p role="alert" className="mt-4 rounded-lg bg-red-500/10 px-3 py-2 text-red-700 dark:text-red-300">
+        <p role="alert" className={`mt-4 ${errorBox}`}>
           Points couldn&apos;t load. Close and reopen the app to try again.
         </p>
       )}

@@ -6,7 +6,7 @@ import { eventType, type EventType } from "@/lib/event-types";
 import { CHECKIN_CATEGORIES, requirement, type Category } from "@/lib/points";
 import { startCheckin } from "./points-actions";
 import { Spinner } from "./spinner";
-import { field, primaryButton } from "./ui";
+import { errorBox, field, primaryButton } from "./ui";
 
 export type TodayEvent = { key: string; title: string; time: string };
 
@@ -169,7 +169,7 @@ export default function StartCheckin({ events, isLead }: { events: TodayEvent[];
       </p>
 
       {error && (
-        <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-[15px] text-red-700 dark:text-red-300">
+        <p role="alert" className={errorBox}>
           {error}
         </p>
       )}

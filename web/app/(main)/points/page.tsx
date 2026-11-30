@@ -15,7 +15,7 @@ import ResetSample from "../../reset-sample";
 import Tabs from "../../tabs";
 import { PageSuspense } from "../../spinner";
 import { ChevronRight } from "../../icons";
-import { panel, primaryButton, sectionTitle } from "../../ui";
+import { errorBox, panel, primaryButton, sectionTitle } from "../../ui";
 
 // Tabs: Progress (your ring and requirements, then your committees),
 // Leaderboard, Your points, and for the board (or a committee lead) the
@@ -110,7 +110,7 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
         <QuarterSwitcher quarter={quarter} quarters={quarters} />
       </PageHeader>
       {s.failed && (
-        <p role="alert" className="mt-4 rounded-lg bg-red-500/10 px-3 py-2 text-red-700 dark:text-red-300">
+        <p role="alert" className={`mt-4 ${errorBox}`}>
           Points couldn&apos;t load. Close and reopen the app to try again.
         </p>
       )}

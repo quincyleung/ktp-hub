@@ -12,7 +12,7 @@ import BackButton from "../../back-button";
 import { CommitteeEditor, CommitteesHeader, JoinButton } from "../../committees-view";
 import PeopleStack from "../../people-stack";
 import { PageSuspense } from "../../spinner";
-import { card } from "../../ui";
+import { card, errorBox } from "../../ui";
 
 // This quarter's committees, straight from the calendar (each meeting with
 // "Committee" in its title): join the ones you're on, and see who else is.
@@ -64,7 +64,7 @@ async function CommitteesContent() {
         </p>
       </CommitteesHeader>
       {failed && (
-        <p role="alert" className="mt-4 rounded-lg bg-red-500/10 px-3 py-2 text-red-700 dark:text-red-300">
+        <p role="alert" className={`mt-4 ${errorBox}`}>
           Committees couldn&apos;t load. Close and reopen the app to try again.
         </p>
       )}

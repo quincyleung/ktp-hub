@@ -1,4 +1,6 @@
 import Link from "next/link";
+import type { CalendarItem } from "@/lib/calendar-feed";
+import { eventType } from "@/lib/event-types";
 import { getExtras, NO_EXTRAS, type Extras } from "@/lib/post-extras";
 import { getScope } from "@/lib/audience";
 import { getHomeFeed, groupLabel, type Post } from "@/lib/posts";
@@ -8,7 +10,8 @@ import { timeAgo } from "@/lib/time";
 import EventCard from "./event-card";
 import GroupTag from "./group-tag";
 import { ChevronRight, LinkIcon, MegaphoneIcon, PaperclipIcon, PhotoIcon, PlusIcon, PollIcon } from "./icons";
-import { sectionTitle, tappable } from "./ui";
+import Tabs from "./tabs";
+import { errorBox, sectionTitle, tappable } from "./ui";
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -77,9 +80,27 @@ function AddButton({ href, label }: { href: string; label: string }) {
   );
 }
 
+function EventList({ items, now, isGuest, empty }: { items: CalendarItem[]; now: Date; isGuest: boolean; empty: string }) {
+  if (items.length === 0) return <p className="mt-3 text-muted">{empty}</p>;
+  return (
+    <ul className="mt-3 space-y-2">
+      {items.map((item) => (
+        <li key={item.key}>
+          <EventCard item={item} now={now} isGuest={isGuest} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// Yours: chapter events, your committees' meetings, and anything you said
+// you're going to.
+const forYou = (e: CalendarItem) => e.rsvp?.mine === true || !!e.committee?.mine || eventType(e.title) === "chapter";
+
 // Home: announcements first, then the next few events (from the chapter's
-// Google Calendar). Board members get a + button to post an announcement.
-export default async function HomeFeed({ viewer }: { viewer: Viewer }) {
+// Google Calendar), "For you" or "All events". Board members get a + button
+// to post an announcement. `tab`: ?tab=all opens All events.
+export default async function HomeFeed({ viewer, tab }: { viewer: Viewer; tab?: string }) {
   const scope = await getScope(viewer);
   // The board posts to anyone; committee leads to the committees they lead.
   const canPost = scope.board || scope.leads.length > 0;
@@ -87,8 +108,9 @@ export default async function HomeFeed({ viewer }: { viewer: Viewer }) {
   const { now, announcements, failed } = feed;
   const [extras, upcoming] = await Promise.all([
     getExtras(announcements, viewer.userId, { fileLinks: false }),
-    withRsvps(feed.upcoming.slice(0, SHOW_EVENTS), viewer, now),
+    withRsvps(feed.upcoming, viewer, now),
   ]);
+  const isGuest = viewer.role === "guest";
   const extrasOf = (p: Post) => extras.get(p.id) ?? NO_EXTRAS;
   const recent = announcements.slice(0, SHOW_ANNOUNCEMENTS);
   const older = announcements.slice(SHOW_ANNOUNCEMENTS);
@@ -96,7 +118,7 @@ export default async function HomeFeed({ viewer }: { viewer: Viewer }) {
   return (
     <>
       {failed && (
-        <p role="alert" className="mt-6 rounded-lg bg-red-500/10 px-3 py-2 text-red-700 dark:text-red-300">
+        <p role="alert" className={`mt-6 ${errorBox}`}>
           Some posts couldn&apos;t load. Close and reopen the app to try again.
         </p>
       )}
@@ -146,17 +168,36 @@ export default async function HomeFeed({ viewer }: { viewer: Viewer }) {
             Full calendar
           </Link>
         </div>
-        {upcoming.length === 0 ? (
-          <p className="mt-2 text-muted">Nothing on the calendar for the next month.</p>
-        ) : (
-          <ul className="mt-3 space-y-2">
-            {upcoming.map((item) => (
-              <li key={item.key}>
-                <EventCard item={item} now={now} isGuest={viewer.role === "guest"} />
-              </li>
-            ))}
-          </ul>
-        )}
+        <Tabs
+          label="Coming up"
+          initial={tab}
+          tabs={[
+            {
+              key: "mine",
+              label: "For you",
+              content: (
+                <EventList
+                  items={upcoming.filter(forYou).slice(0, SHOW_EVENTS)}
+                  now={now}
+                  isGuest={isGuest}
+                  empty="Nothing coming up for you."
+                />
+              ),
+            },
+            {
+              key: "all",
+              label: "All events",
+              content: (
+                <EventList
+                  items={upcoming.slice(0, SHOW_EVENTS)}
+                  now={now}
+                  isGuest={isGuest}
+                  empty="Nothing on the calendar for the next month."
+                />
+              ),
+            },
+          ]}
+        />
       </section>
     </>
   );

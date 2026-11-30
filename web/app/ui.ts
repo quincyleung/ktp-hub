@@ -32,3 +32,19 @@ export const chip = (on: boolean) =>
   `inline-flex h-9 shrink-0 items-center rounded-full border px-4 text-[15px] font-semibold transition-colors ${
     on ? "border-navy bg-navy text-white" : "border-line bg-surface text-foreground"
   }`;
+
+// When something goes wrong: errorBox for a whole page or form (a light red
+// box), errorText right under the one button or switch that failed.
+export const errorBox = "rounded-lg bg-red-500/10 px-3 py-2 text-[15px] text-red-700 dark:text-red-300";
+export const errorText = "text-[15px] text-red-700 dark:text-red-300";
+
+// When it worked ("Saved."): the same box in blue.
+export const successBox = "rounded-lg bg-accent/10 px-3 py-2 text-[15px] text-accent";
+
+// Red words that start deleting something ("Delete post", "Remove"); the
+// next step asks to be sure (see confirm-action.tsx).
+export const dangerText = "font-semibold text-red-700 dark:text-red-300";
+
+// The red button that deletes or ends something, once you've said you're sure.
+export const dangerButton =
+  "mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 font-semibold text-white transition active:opacity-80 disabled:opacity-60";

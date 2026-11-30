@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from "react";
 import Avatar from "./avatar";
 import PhotoCropper from "./photo-cropper";
 import { Spinner } from "./spinner";
+import { errorText } from "./ui";
 
 const MAX_SIDE = 800; // pixels; plenty for a profile circle
 
@@ -137,7 +138,7 @@ export default function PhotoPicker({
           )}
         </div>
         {error && (
-          <p role="alert" className="mt-1 text-[15px] text-red-700 dark:text-red-300">
+          <p role="alert" className={`mt-1 ${errorText}`}>
             {error}
           </p>
         )}

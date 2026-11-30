@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { setLeadOf } from "./committee-actions";
 import { CheckIcon } from "./icons";
 import { setCommitteeLead } from "./profile-actions";
-import { card } from "./ui";
+import { card, errorText } from "./ui";
 
 type Choice = { id: string; name: string; led: boolean };
 
@@ -106,7 +106,7 @@ export default function LeadToggle({
         </div>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-[15px] text-red-700 dark:text-red-300">
+        <p role="alert" className={`mt-2 ${errorText}`}>
           {error}
         </p>
       )}

@@ -58,11 +58,8 @@ export default function EventCard({
           {when}
           {item.location && <> · {item.location}</>}
         </p>
-        {(rsvp || committee?.mine) && (
+        {rsvp && (
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">
-            {committee?.mine && (
-              <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-bold text-accent">Your committee</span>
-            )}
             {rsvp?.mine === true && (
               <span className="inline-flex items-center gap-1 text-accent">
                 <CheckIcon className="h-4 w-4 [stroke-width:3]" /> You&apos;re going

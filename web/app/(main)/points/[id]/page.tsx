@@ -12,7 +12,7 @@ import InactiveToggle from "../../../inactive-toggle";
 import { BrotherHistory } from "../../../points-manage";
 import { Progress, QuarterSwitcher } from "../../../points-view";
 import { PageSuspense } from "../../../spinner";
-import { pageTitle, secondaryButton } from "../../../ui";
+import { errorBox, pageTitle, secondaryButton } from "../../../ui";
 
 // Board only: one brother's Points tab, as they see it, plus where each entry
 // came from and a Remove button. The leaderboard and Dues and points open it.
@@ -60,7 +60,7 @@ async function BrotherContent({ params, searchParams }: Pick<PageProps<"/points/
         </div>
       </div>
       {s.failed && (
-        <p role="alert" className="mt-4 rounded-lg bg-red-500/10 px-3 py-2 text-red-700 dark:text-red-300">
+        <p role="alert" className={`mt-4 ${errorBox}`}>
           Points couldn&apos;t load. Close and reopen the app to try again.
         </p>
       )}

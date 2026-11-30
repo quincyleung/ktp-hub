@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { GOAL, requirement } from "@/lib/points";
 import { checkIn, type CheckInResult } from "./points-actions";
 import { Spinner } from "./spinner";
-import { primaryButton } from "./ui";
+import { errorBox, primaryButton } from "./ui";
 
 // One tap to check in from a code's link (opened by a phone's camera app).
 // A button, not automatic, so opening the link by accident does nothing.
@@ -31,7 +31,7 @@ export default function LinkCheckin({ scanned }: { scanned: string }) {
   return (
     <div className="mt-6">
       {result && (
-        <p role="alert" className="mb-2 rounded-lg bg-red-500/10 px-3 py-2 text-red-700 dark:text-red-300">
+        <p role="alert" className={`mb-2 ${errorBox}`}>
           {result.error}
         </p>
       )}

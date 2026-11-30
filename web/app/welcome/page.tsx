@@ -4,6 +4,7 @@ import { gradYearOptions, splitList } from "@/lib/profile-fields";
 import { getViewer } from "@/lib/viewer";
 import OnboardingForm from "../onboarding-form";
 import { PageSuspense } from "../spinner";
+import { errorBox } from "../ui";
 
 // First sign-in for members: photo, pronouns, graduation year, majors and
 // minors; then hometown, pledge class, LinkedIn, phone and Instagram; then
@@ -25,7 +26,7 @@ async function Welcome() {
   if (!viewer?.memberId) redirect("/"); // signed out, or a guest (guests have no profile)
   const profile = await getProfile(viewer.memberId);
   if (!profile) {
-    return <p className="text-muted">Your profile couldn&apos;t load. Close and reopen the app to try again.</p>;
+    return <p role="alert" className={errorBox}>Your profile couldn&apos;t load. Close and reopen the app to try again.</p>;
   }
 
   return (

@@ -6,9 +6,7 @@ import Avatar from "./avatar";
 import { CheckIcon, PlusIcon, SearchIcon, XIcon } from "./icons";
 import PageHeader from "./page-header";
 import { Spinner } from "./spinner";
-import { field, primaryButton, secondaryButton } from "./ui";
-
-const errorText = "mt-2 text-sm text-red-700 dark:text-red-300";
+import { errorBox, errorText, field, primaryButton, secondaryButton, successBox } from "./ui";
 
 /** Join, or "Joined" with a tap to leave. */
 export function JoinButton({ id, name, joined }: { id: string; name: string; joined: boolean }) {
@@ -47,7 +45,11 @@ export function JoinButton({ id, name, joined }: { id: string; name: string; joi
           "Join"
         )}
       </button>
-      {error && <p role="alert" className={errorText}>{error}</p>}
+      {error && (
+        <p role="alert" className={`mt-2 ${errorText}`}>
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -226,7 +228,7 @@ export function CommitteeEditor({
             />
           </label>
           {message && (
-            <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-sm text-accent" : errorText}>
+            <p role={message.ok ? "status" : "alert"} className={message.ok ? successBox : errorBox}>
               {message.text}
             </p>
           )}
@@ -354,7 +356,11 @@ function AddCommitteeDialog({
             onRemove={(m) => setLeads((ls) => ls.filter((l) => l.id !== m))}
           />
 
-          {error && <p role="alert" className={errorText}>{error}</p>}
+          {error && (
+            <p role="alert" className={errorBox}>
+              {error}
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-2">

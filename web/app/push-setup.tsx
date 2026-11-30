@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { forgetDevice, saveDevice, sendTestToMe, setReminders } from "./actions";
 import { useDevice } from "./device";
+import { errorBox, successBox } from "./ui";
 
 export type Status = "checking" | "unsupported" | "ready" | "blocked" | "on";
 
@@ -180,12 +181,12 @@ export function PushFeedback({ message, error }: { message: string | null; error
   return (
     <>
       {message && (
-        <p role="status" className="mt-4 rounded-lg bg-accent/10 px-3 py-2 text-[15px]">
+        <p role="status" className={`mt-4 ${successBox}`}>
           {message}
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-4 rounded-lg bg-red-500/10 px-3 py-2 text-[15px] text-red-700 dark:text-red-300">
+        <p role="alert" className={`mt-4 ${errorBox}`}>
           {error}
         </p>
       )}

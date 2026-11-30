@@ -19,7 +19,7 @@ import {
   PronounsField,
 } from "./profile-fields";
 import { Spinner } from "./spinner";
-import { primaryButton, secondaryButton } from "./ui";
+import { errorBox, primaryButton, secondaryButton } from "./ui";
 
 export default function ProfileForm({ profile, years }: { profile: Profile; years: string[] }) {
   const router = useRouter();
@@ -74,7 +74,7 @@ export default function ProfileForm({ profile, years }: { profile: Profile; year
       <AboutField defaultValue={profile.about} />
 
       {error && (
-        <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-[15px] text-red-700 dark:text-red-300">
+        <p role="alert" className={errorBox}>
           {error}
         </p>
       )}
