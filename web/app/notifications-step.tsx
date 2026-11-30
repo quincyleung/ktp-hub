@@ -28,8 +28,7 @@ export default function NotificationsStep({ push }: { push: ReturnType<typeof us
     <div className="animate-fade-in motion-reduce:animate-none">
       <h1 className={pageTitle}>Don&apos;t miss an event</h1>
       <p className="mt-2 text-muted">
-        Turn on notifications to hear when the board posts an event or announcement, plus a reminder an hour
-        before events.
+        Turn on notifications to stay up to date with events and announcements.
       </p>
 
       {/* What one looks like on the lock screen. */}

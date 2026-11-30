@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import BackButton from "./back-button";
 import NotificationsStep, { shouldAskForPush } from "./notifications-step";
 import { BrandMark } from "./page-header";
 import PhotoPicker from "./photo-picker";
@@ -52,6 +53,17 @@ export default function OnboardingForm({
     <>
       <header className="relative isolate">
         <div aria-hidden="true" className="halftone pointer-events-none absolute -right-6 -top-14 -z-10 h-56 w-64" />
+        {/* From notifications, back to the profile step, with everything still filled in. */}
+        {step === "notifications" && (
+          <div>
+            <BackButton
+              onClick={() => {
+                setStep("profile");
+                window.scrollTo(0, 0);
+              }}
+            />
+          </div>
+        )}
         <BrandMark size={48} />
         <p className={`mt-5 ${eyebrow}`}>Welcome to KTP Hub</p>
         {step === "profile" && (
@@ -63,59 +75,59 @@ export default function OnboardingForm({
           </>
         )}
       </header>
-      {step === "notifications" ? (
+      {step === "notifications" && (
         <div className="mt-1">
           <NotificationsStep push={push} />
         </div>
-      ) : (
-        <form onSubmit={onSubmit} className="mt-6 space-y-6">
-          <div>
-            <p className="mb-3 font-semibold">Profile photo</p>
-            <PhotoPicker name={name} onBusyChange={setUploading} />
-          </div>
-
-          <GradYearSelect years={years} defaultValue={year} />
-
-          <ListInputs
-            name="major"
-            label="Major"
-            noun="major"
-            initial={majors}
-            required
-            placeholder="e.g. Computer Science, or Undeclared"
-            addFirst="Add a major"
-            addMore="Add another major"
-          />
-
-          <ListInputs
-            name="minor"
-            label="Minor"
-            noun="minor"
-            initial={minors}
-            placeholder="e.g. Economics"
-            addFirst="Add a minor"
-            addMore="Add another minor"
-          />
-
-          {error && (
-            <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-[15px] text-red-700 dark:text-red-300">
-              {error}
-            </p>
-          )}
-
-          <div>
-            <button type="submit" className={primaryButton} disabled={pending || uploading}>
-              {pending || uploading ? (
-                <>
-                  <Spinner /> {pending ? "Saving…" : "Uploading photo…"}
-                </>
-              ) : (
-                "Continue"
-              )}
-            </button>
-          </div>
-        </form>
       )}
+      {/* Stays on the page (hidden) during the notifications step, so Back keeps what they entered. */}
+      <form onSubmit={onSubmit} hidden={step !== "profile"} className="mt-6 space-y-6">
+        <div>
+          <p className="mb-3 font-semibold">Profile photo</p>
+          <PhotoPicker name={name} onBusyChange={setUploading} />
+        </div>
+
+        <GradYearSelect years={years} defaultValue={year} />
+
+        <ListInputs
+          name="major"
+          label="Major"
+          noun="major"
+          initial={majors}
+          required
+          placeholder="e.g. Computer Science, or Undeclared"
+          addFirst="Add a major"
+          addMore="Add another major"
+        />
+
+        <ListInputs
+          name="minor"
+          label="Minor"
+          noun="minor"
+          initial={minors}
+          placeholder="e.g. Economics"
+          addFirst="Add a minor"
+          addMore="Add another minor"
+        />
+
+        {error && (
+          <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-[15px] text-red-700 dark:text-red-300">
+            {error}
+          </p>
+        )}
+
+        <div>
+          <button type="submit" className={primaryButton} disabled={pending || uploading}>
+            {pending || uploading ? (
+              <>
+                <Spinner /> {pending ? "Saving…" : "Uploading photo…"}
+              </>
+            ) : (
+              "Continue"
+            )}
+          </button>
+        </div>
+      </form>
     </>
   );
 }
