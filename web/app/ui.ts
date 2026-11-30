@@ -27,11 +27,12 @@ export const eyebrow = "text-[13px] font-semibold uppercase tracking-[0.1em] tex
 // A card you can tap: it gives a little as your finger presses it.
 export const tappable = "transition active:scale-[0.98] active:opacity-90";
 
-// Filter chips, like the term pills in KTP's app: solid blue when chosen, white otherwise.
-export const chip = (on: boolean) =>
-  `inline-flex h-9 shrink-0 items-center rounded-full border px-4 text-[15px] font-semibold transition-colors ${
-    on ? "border-navy bg-navy text-white" : "border-line bg-surface text-foreground"
-  }`;
+// Filter chips, like the term pills in KTP's app: solid blue when chosen,
+// white otherwise. `small` for a row of several under a search box (sorting).
+export const chip = (on: boolean, small = false) =>
+  `inline-flex shrink-0 items-center rounded-full border font-semibold transition-colors ${
+    small ? "h-8 px-2.5 text-sm" : "h-9 px-4 text-[15px]"
+  } ${on ? "border-navy bg-navy text-white" : "border-line bg-surface text-foreground"}`;
 
 // When something goes wrong: errorBox for a whole page or form (a light red
 // box), errorText right under the one button or switch that failed.

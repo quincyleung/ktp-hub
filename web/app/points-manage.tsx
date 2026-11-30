@@ -61,11 +61,14 @@ export function ManagePoints({
   );
 }
 
-type Sort = "name" | "most" | "fewest";
-const SORTS: [Sort, string][] = [
+// The first three sort the active brothers; Inactive shows only the brothers
+// marked inactive this quarter (A–Z).
+type View = "name" | "most" | "fewest" | "inactive";
+const VIEWS: [View, string][] = [
   ["name", "A–Z"],
   ["most", "Most points"],
   ["fewest", "Fewest points"],
+  ["inactive", "Inactive"],
 ];
 
 function SearchBox({
@@ -103,16 +106,15 @@ function SearchBox({
 // up to their points and remove what shouldn't count.
 function BrothersList({ people, myId }: { people: BrotherRow[]; myId: string | null }) {
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<Sort>("name");
+  const [view, setView] = useState<View>("name");
   const q = query.trim().toLowerCase();
-  const matching = (q ? people.filter((p) => p.name.toLowerCase().includes(q)) : [...people]).sort((a, b) =>
-    sort === "most" ? b.total - a.total : sort === "fewest" ? a.total - b.total : 0,
-  );
   const active = people.filter((p) => !p.inactive);
   const done = active.filter((p) => p.total >= GOAL).length;
   const paid = active.filter((p) => p.paid).length;
   const inactiveCount = people.length - active.length;
-  const inactiveShown = matching.filter((p) => p.inactive);
+  const shown = people
+    .filter((p) => (view === "inactive" ? p.inactive : !p.inactive) && (!q || p.name.toLowerCase().includes(q)))
+    .sort((a, b) => (view === "most" ? b.total - a.total : view === "fewest" ? a.total - b.total : 0));
   return (
     <section className="mt-4">
       <p className="text-[15px] text-muted">
@@ -122,31 +124,23 @@ function BrothersList({ people, myId }: { people: BrotherRow[]; myId: string | n
       <div className="mt-3">
         <SearchBox value={query} onChange={setQuery} placeholder={`Search ${people.length} brothers`} />
       </div>
-      <div className="mt-2 flex gap-2 overflow-x-auto" role="group" aria-label="Sort">
-        {SORTS.map(([key, label]) => (
+      <div className="mt-2 flex gap-1.5" role="group" aria-label="Sort or show inactive">
+        {VIEWS.filter(([key]) => key !== "inactive" || inactiveCount > 0).map(([key, label]) => (
           <button
             key={key}
             type="button"
-            aria-pressed={sort === key}
-            onClick={() => setSort(key)}
-            className={`${chip(sort === key)} h-8 px-3 text-sm`}
+            aria-pressed={view === key}
+            onClick={() => setView(key)}
+            className={chip(view === key, true)}
           >
             {label}
           </button>
         ))}
       </div>
-      {matching.length === 0 ? (
-        <p className="mt-4 text-muted">Nobody matches &quot;{query}&quot;.</p>
+      {shown.length === 0 ? (
+        <p className="mt-4 text-muted">{q ? <>Nobody matches &quot;{query}&quot;.</> : "Nobody yet."}</p>
       ) : (
-        <>
-          <BrotherRows people={matching.filter((p) => !p.inactive)} myId={myId} />
-          {inactiveShown.length > 0 && (
-            <>
-              <h2 className="mt-6 font-bold">Inactive this quarter ({inactiveShown.length})</h2>
-              <BrotherRows people={inactiveShown} myId={myId} />
-            </>
-          )}
-        </>
+        <BrotherRows people={shown} myId={myId} />
       )}
     </section>
   );
