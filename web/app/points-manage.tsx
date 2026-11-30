@@ -274,7 +274,7 @@ function BrothersChecklist({
         <SearchBox
           value={query}
           onChange={setQuery}
-          placeholder="Search, then Enter to tick"
+          placeholder="Search brother"
           // Enter ticks the only match, so you can type a name, Enter, the next name, Enter…
           onEnter={() => {
             if (shown.length !== 1) return;
