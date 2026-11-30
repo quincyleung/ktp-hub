@@ -178,9 +178,9 @@ export default function OnboardingForm({
       <form onSubmit={submit(2)} hidden={step !== 2} className="mt-6 space-y-6">
         <HometownField defaultValue={more.hometown} />
         <PledgeClassField defaultValue={more.pledgeClass} />
-        <LinkedInField defaultValue={more.linkedin} />
         <PhoneField defaultValue={more.phone} />
         <InstagramField defaultValue={more.instagram} />
+        <LinkedInField defaultValue={more.linkedin} />
         {footer(2)}
       </form>
 

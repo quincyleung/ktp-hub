@@ -67,9 +67,9 @@ export default function ProfileForm({ profile, years }: { profile: Profile; year
       />
       <HometownField defaultValue={profile.hometown} />
       <PledgeClassField defaultValue={profile.pledgeClass} />
-      <LinkedInField defaultValue={profile.linkedin} />
       <PhoneField defaultValue={profile.phone} />
       <InstagramField defaultValue={profile.instagram} />
+      <LinkedInField defaultValue={profile.linkedin} />
       <InterestsField defaultValue={profile.interests} />
       <AboutField defaultValue={profile.about} />
 
