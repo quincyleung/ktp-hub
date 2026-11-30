@@ -9,7 +9,7 @@ import { PageSuspense } from "../../../spinner";
 import { panel } from "../../../ui";
 
 // A quarter's check-ins, newest first: all of them for the board, a committee
-// lead's own for a lead. Opened from the Board (or Check-ins) tab on Points.
+// lead's own for a lead. Opened from "For Board" on Points.
 // /points/checkins?q=2026-autumn shows an earlier quarter.
 export default function CheckinsPage({ searchParams }: PageProps<"/points/checkins">) {
   return (

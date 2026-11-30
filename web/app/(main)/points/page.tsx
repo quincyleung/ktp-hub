@@ -15,11 +15,11 @@ import ResetSample from "../../reset-sample";
 import Tabs from "../../tabs";
 import { PageSuspense } from "../../spinner";
 import { ChevronRight } from "../../icons";
-import { errorBox, panel, primaryButton } from "../../ui";
+import { errorBox, panel, primaryButton, sectionTitle } from "../../ui";
 
-// Tabs: Progress (your ring and requirements, then your committees),
-// Leaderboard, Your points, and for the board (or a committee lead) the
-// quarter's check-ins (running one is on the Check-in tab). /points?q=2026-autumn shows an earlier quarter; ?tab=… opens a tab.
+// Tabs: Progress (your ring and requirements, your committees, and for the
+// board or a committee lead their tools: brothers' points and the quarter's
+// check-ins), Leaderboard, Your points. Running a check-in is on the Check-in tab. /points?q=2026-autumn shows an earlier quarter; ?tab=… opens a tab.
 export default function PointsPage({ searchParams }: PageProps<"/points">) {
   return (
     <PageSuspense label="Loading your points">
@@ -43,7 +43,7 @@ async function myCommittees(viewer: Viewer, now: Date): Promise<MyCommittee[]> {
     });
 }
 
-// One of the board's (or a lead's) tools on the Board tab: a row that opens its page.
+// One of the board's (or a lead's) tools under "For Board": a row that opens its page.
 function ToolRow({ href, label, count }: { href: string; label: string; count?: number }) {
   return (
     <li>
@@ -138,6 +138,19 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
               <>
                 {s.mine && <Progress tally={s.mine} isCurrent={isCurrent} inactive={s.inactive} />}
                 {isCurrent && <YourCommittees committees={committees} />}
+                {runsCheckins && (
+                  <section className="mt-6">
+                    <h2 className={sectionTitle}>{isBoard ? "For Board" : "For committee leads"}</h2>
+                    <ul className={`${panel} mt-3 divide-y divide-line`}>
+                      {isBoard && isCurrent && <ToolRow href="/points/manage" label="Brothers' points and dues" />}
+                      <ToolRow
+                        href={`/points/checkins${isCurrent ? "" : `?q=${quarter}`}`}
+                        label={`Check-ins ${isCurrent ? "this" : "that"} quarter`}
+                        count={checkins.length}
+                      />
+                    </ul>
+                  </section>
+                )}
               </>
             ),
           },
@@ -152,24 +165,6 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
                   key: "yours",
                   label: "Your points",
                   content: <History items={s.history} now={now} empty={isCurrent ? "Nothing yet." : "No points this quarter."} />,
-                },
-              ]
-            : []),
-          ...(runsCheckins
-            ? [
-                {
-                  key: "tools",
-                  label: isBoard ? "Board" : "Check-ins",
-                  content: (
-                    <ul className={`${panel} mt-4 divide-y divide-line`}>
-                      {isBoard && isCurrent && <ToolRow href="/points/manage" label="Brothers' points and dues" />}
-                      <ToolRow
-                        href={`/points/checkins${isCurrent ? "" : `?q=${quarter}`}`}
-                        label={`Check-ins ${isCurrent ? "this" : "that"} quarter`}
-                        count={checkins.length}
-                      />
-                    </ul>
-                  ),
                 },
               ]
             : []),
