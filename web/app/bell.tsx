@@ -40,7 +40,7 @@ export function Bell({ latest }: { latest: number | null }) {
       aria-label={unread ? "Notifications (new)" : "Notifications"}
       aria-current={active ? "page" : undefined}
       className={`relative flex h-11 w-11 items-center justify-center rounded-full ${
-        active ? "bg-accent/15 text-accent" : "text-foreground"
+        active ? "bg-accent/10 text-accent" : "text-foreground"
       }`}
     >
       <BellIcon className={active ? "h-6 w-6 [stroke-width:2.5]" : "h-6 w-6"} />

@@ -60,12 +60,12 @@ export default function TabBar() {
                 <Link
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  className="-mt-5 flex flex-col items-center gap-0.5 transition active:scale-95"
+                  className="-mt-5 flex flex-col items-center gap-px transition active:scale-95"
                 >
                   <span className="flex h-14 w-14 items-center justify-center rounded-full bg-navy text-white shadow-lg ring-4 ring-background">
                     <Icon className="h-7 w-7" />
                   </span>
-                  <span className={`text-xs ${active ? "font-bold text-accent" : "font-semibold text-muted"}`}>
+                  <span className={`text-[13px] leading-4 font-semibold ${active ? "text-accent" : "text-muted"}`}>
                     {label}
                   </span>
                 </Link>
@@ -79,10 +79,12 @@ export default function TabBar() {
                 aria-current={active ? "page" : undefined}
                 className="flex h-16 items-center justify-center"
               >
-                {/* The current tab gets a shaded pill behind its icon and label. */}
+                {/* The current tab gets a shaded pill behind its icon and label, the
+                    same light blue as the app's other tags. Same weight either way, so
+                    the word doesn't shift. */}
                 <span
-                  className={`flex flex-col items-center gap-0.5 rounded-full px-4 py-1.5 text-xs transition-colors ${
-                    active ? "bg-accent/8 font-bold text-accent" : "font-semibold text-muted"
+                  className={`flex flex-col items-center gap-0.5 rounded-full px-4 py-1.5 text-[13px] leading-4 font-semibold transition-colors ${
+                    active ? "bg-accent/10 text-accent" : "text-muted"
                   }`}
                 >
                   <Icon className={active ? "h-6 w-6 [stroke-width:2.5]" : "h-6 w-6"} />
