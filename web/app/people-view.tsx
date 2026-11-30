@@ -36,12 +36,22 @@ function initialOf(name: string): string {
 // A to Z down the right edge, like a phone's Contacts: tap a letter, or slide
 // along them, to jump there. A letter nobody's under goes to the next one.
 // Touch and mouse only (hidden from screen readers); search does the same job.
+//
+// It sits centered between the top bar and the tab bar. Where it was when
+// your finger went down is kept for the whole press, so letters don't shift
+// under your finger if it moves (at the top of the list it starts lower, and
+// rises as the page scrolls). The letter you're on shows big beside it.
+const STRIP_HEIGHT = "min(27rem, calc(100dvh - 15rem))";
+const STRIP_TOP = `calc(env(safe-area-inset-top) + 3.5rem + (100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 7.5rem - ${STRIP_HEIGHT}) / 2)`;
+
 function LetterIndex({ have, onPick }: { have: Set<string>; onPick: (letter: string) => void }) {
-  const strip = useRef<HTMLDivElement>(null);
   const letters = have.has("#") ? [...ALPHABET, "#"] : ALPHABET;
+  const pressed = useRef<DOMRect | null>(null);
   const last = useRef<string | null>(null);
+  const [active, setActive] = useState<string | null>(null);
+
   function pickAt(y: number) {
-    const box = strip.current?.getBoundingClientRect();
+    const box = pressed.current;
     if (!box) return;
     const i = Math.min(letters.length - 1, Math.max(0, Math.floor(((y - box.top) / box.height) * letters.length)));
     // The letter that has someone: this one, else the next, else the last before it.
@@ -49,29 +59,51 @@ function LetterIndex({ have, onPick }: { have: Set<string>; onPick: (letter: str
       letters.slice(i).find((l) => have.has(l)) ?? [...letters.slice(0, i)].reverse().find((l) => have.has(l));
     if (target && target !== last.current) {
       last.current = target;
+      setActive(target);
       onPick(target);
     }
   }
+  function end() {
+    pressed.current = null;
+    last.current = null;
+    setActive(null);
+  }
+
   return (
     <div className="pointer-events-none absolute inset-y-0 right-0 w-6">
       <div
-        ref={strip}
         aria-hidden="true"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
+          pressed.current = e.currentTarget.getBoundingClientRect();
           last.current = null;
           pickAt(e.clientY);
         }}
-        onPointerMove={(e) => {
-          if (e.currentTarget.hasPointerCapture(e.pointerId)) pickAt(e.clientY);
-        }}
-        className="pointer-events-auto sticky top-[calc(env(safe-area-inset-top)+4.5rem)] flex cursor-pointer touch-none select-none flex-col items-center py-1 text-[11px] font-bold leading-4"
+        onPointerMove={(e) => pressed.current && pickAt(e.clientY)}
+        onPointerUp={end}
+        onPointerCancel={end}
+        style={{ top: STRIP_TOP, height: STRIP_HEIGHT }}
+        className="pointer-events-auto sticky flex cursor-pointer touch-none select-none flex-col"
       >
         {letters.map((l) => (
-          <span key={l} className={have.has(l) ? "text-accent" : "text-muted/50"}>
-            {l}
+          <span key={l} className="flex min-h-0 flex-1 items-center justify-center">
+            <span
+              className={`flex h-[18px] w-[18px] items-center justify-center rounded-full text-[11px] font-bold leading-none transition-colors duration-100 ${
+                l === active ? "bg-navy text-white" : have.has(l) ? "text-accent" : "text-muted/50"
+              }`}
+            >
+              {l}
+            </span>
           </span>
         ))}
+        {active && (
+          <span
+            className="pointer-events-none absolute right-12 flex h-14 w-14 -translate-y-1/2 items-center justify-center rounded-2xl bg-navy font-display text-3xl font-semibold text-white shadow-lg"
+            style={{ top: `${((letters.indexOf(active) + 0.5) / letters.length) * 100}%` }}
+          >
+            {active}
+          </span>
+        )}
       </div>
     </div>
   );

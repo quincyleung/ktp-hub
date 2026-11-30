@@ -29,19 +29,33 @@ async function boardOnly() {
   return viewer?.role === "board" ? viewer : null;
 }
 
-/** Board: adds a committee for this quarter. `otherNames` is comma-separated. */
-export async function addCommittee(name: string, otherNames = ""): Promise<Result> {
+/** Board: adds a committee for this quarter, with its leads (if picked). */
+export async function addCommittee(name: string, leadIds: string[] = []): Promise<Result> {
   const viewer = await boardOnly();
   if (!viewer) return fail("Only the board can add committees.");
-  const names = cleanNames(name, otherNames);
+  const names = cleanNames(name, "");
   if (typeof names === "string") return fail(names);
-  const { error } = await db()
+  if (!Array.isArray(leadIds) || leadIds.length > 5 || !leadIds.every((id) => typeof id === "string" && UUID.test(id))) {
+    return fail("That didn't look right.");
+  }
+  const { data, error } = await db()
     .from("committees")
-    .insert({ quarter: quarterOf(new Date()), ...names, created_by: viewer.memberId });
+    .insert({ quarter: quarterOf(new Date()), ...names, created_by: viewer.memberId })
+    .select("id")
+    .single();
   if (error?.code === "23505") return fail(`There's already a committee called ${names.name}.`);
-  if (error) {
-    console.error("addCommittee failed:", error.message);
+  if (error || !data) {
+    console.error("addCommittee failed:", error?.message);
     return fail("The committee couldn't be added. Try again.");
+  }
+  if (leadIds.length > 0) {
+    const { error: leadsError } = await db()
+      .from("committee_leads")
+      .insert(leadIds.map((member_id) => ({ committee_id: data.id, member_id })));
+    if (leadsError) console.error("Adding the new committee's leads failed:", leadsError.message);
+    // Leads also get the committee lead role, so they can run check-ins.
+    const { error: roleError } = await db().from("members").update({ role: "lead" }).in("id", leadIds).eq("role", "member");
+    if (roleError) console.error("Making them committee leads failed:", roleError.message);
   }
   refresh();
   return { ok: true };

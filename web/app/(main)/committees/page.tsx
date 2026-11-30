@@ -37,12 +37,12 @@ async function CommitteesContent() {
     getCommittees(viewer),
     // The board picks leads from the roster (not alumni).
     isBoard
-      ? db().from("members").select("id, name, role, status").order("name")
-      : Promise.resolve({ data: [] as { id: string; name: string; role: string; status: string | null }[] }),
+      ? db().from("members").select("id, name, role, status, image_url").order("name")
+      : Promise.resolve({ data: [] as { id: string; name: string; role: string; status: string | null; image_url: string | null }[] }),
   ]);
   const people = (roster.data ?? [])
     .filter((m) => memberType(m.role as string, m.status as string | null) !== "alumni")
-    .map((m) => ({ id: m.id as string, name: m.name as string }));
+    .map((m) => ({ id: m.id as string, name: m.name as string, imageUrl: (m.image_url as string | null) ?? null }));
   const now = new Date(); // getCommittees waited for the request, so the time is real
   const quarter = quarterOf(now);
   const isGuest = viewer.role === "guest";
@@ -57,7 +57,7 @@ async function CommitteesContent() {
 
   return (
     <>
-      <CommitteesHeader canAdd={isBoard}>
+      <CommitteesHeader canAdd={isBoard} people={people}>
         <p className="mt-1 text-[15px] text-muted">
           {quarterLabel(quarter)}.
           {isGuest && " As a guest, joining only counts for you."}
