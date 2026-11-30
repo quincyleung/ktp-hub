@@ -7,7 +7,7 @@ import Avatar from "./avatar";
 import { CheckIcon, PlusIcon, SearchIcon, XIcon } from "./icons";
 import PageHeader from "./page-header";
 import { Spinner } from "./spinner";
-import { card, field } from "./ui";
+import { field, primaryButton, secondaryButton } from "./ui";
 
 const errorText = "mt-2 text-sm text-red-700 dark:text-red-300";
 
@@ -233,14 +233,14 @@ export function CommitteesHeader({
         )}
       </PageHeader>
       {children}
-      {canAdd && <AddCommitteeSheet open={open} onClose={() => setOpen(false)} people={people} />}
+      {canAdd && <AddCommitteeDialog open={open} onClose={() => setOpen(false)} people={people} />}
     </>
   );
 }
 
-// Slides up from the bottom, like a phone's "New contact" sheet: Cancel and
-// Add along the top, then the name and who leads it.
-function AddCommitteeSheet({
+// A small card in the middle of the screen, sized to its two questions (like
+// the Photos app's "New Album" box).
+function AddCommitteeDialog({
   open,
   onClose,
   people,
@@ -308,32 +308,19 @@ function AddCommitteeSheet({
       aria-labelledby="new-committee"
       onClose={close}
       onClick={(e) => e.target === e.currentTarget && close()}
-      className="mx-auto mb-0 mt-auto h-[calc(100dvh-env(safe-area-inset-top)-2.5rem)] max-h-none w-full max-w-md rounded-t-2xl bg-background p-0 text-foreground shadow-2xl transition-transform duration-300 ease-out backdrop:bg-black/40 starting:translate-y-full"
+      className="m-auto max-h-[calc(100svh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-2xl bg-surface p-5 text-foreground shadow-2xl transition duration-200 ease-out backdrop:bg-black/40 starting:scale-95 starting:opacity-0"
     >
       <form
-        className="flex h-full flex-col"
         onSubmit={(e) => {
           e.preventDefault();
           add();
         }}
       >
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center border-b border-line px-2 py-1.5">
-          <button type="button" onClick={close} className="h-11 justify-self-start px-2 text-[17px] text-accent">
-            Cancel
-          </button>
-          <h2 id="new-committee" className="text-[17px] font-semibold">
+        <div className="space-y-4">
+          <h2 id="new-committee" className="text-center text-[17px] font-semibold">
             New committee
           </h2>
-          <button
-            type="submit"
-            disabled={pending || !name.trim()}
-            className="h-11 justify-self-end px-2 text-[17px] font-semibold text-accent disabled:text-muted"
-          >
-            {pending ? <Spinner /> : "Add"}
-          </button>
-        </div>
 
-        <div className="flex-1 space-y-6 overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-5">
           <label className="block">
             <span className="font-semibold">Name</span>
             <input
@@ -368,7 +355,7 @@ function AddCommitteeSheet({
                 ))}
               </ul>
             )}
-            <span className="relative mt-2 block">
+            <span className="relative mt-1 block">
               <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
               <input
                 id="new-committee-lead"
@@ -389,13 +376,13 @@ function AddCommitteeSheet({
               />
             </span>
             {matches.length > 0 && (
-              <ul className={`${card} mt-2 divide-y divide-line p-0`}>
+              <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line">
                 {matches.map((p) => (
                   <li key={p.id}>
                     <button
                       type="button"
                       onClick={() => pick(p)}
-                      className="flex h-12 w-full items-center gap-3 px-4 text-left transition active:bg-line/60"
+                      className="flex h-11 w-full items-center gap-3 px-3 text-left transition active:bg-line/60"
                     >
                       <Avatar name={p.name} imageUrl={p.imageUrl} size={28} />
                       <span className="truncate font-semibold">{p.name}</span>
@@ -408,6 +395,15 @@ function AddCommitteeSheet({
           </div>
 
           {error && <p role="alert" className={errorText}>{error}</p>}
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" onClick={close} className={secondaryButton}>
+            Cancel
+          </button>
+          <button type="submit" disabled={pending || !name.trim()} className={primaryButton}>
+            {pending ? <Spinner /> : "Add"}
+          </button>
         </div>
       </form>
     </dialog>
