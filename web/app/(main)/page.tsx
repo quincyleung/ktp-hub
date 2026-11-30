@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
-import { BADGE } from "@/lib/roles";
 import { getViewer } from "@/lib/viewer";
 import HomeFeed from "../feed";
 import { BrandMark } from "../page-header";
 import SignedOut from "../signed-out";
 import { PageSuspense } from "../spinner";
 import { pageTitle } from "../ui";
+import RoleBadge from "../role-badge";
 
 export default function Home() {
   return (
@@ -45,13 +45,8 @@ async function HomeContent() {
     <>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h1 className={pageTitle}>{firstName ? `Hi, ${firstName}` : "Welcome"}</h1>
-        <span
-          className={`rounded-full px-2.5 py-0.5 text-sm font-bold ${
-            viewer.type === "board" ? "bg-navy text-white" : "bg-accent/10 text-accent"
-          }`}
-        >
-          {BADGE[viewer.type]}
-        </span>
+        <RoleBadge role={viewer.type} />
+        {viewer.role === "lead" && <RoleBadge role="lead" />}
       </div>
       <HomeFeed viewer={viewer} />
     </>

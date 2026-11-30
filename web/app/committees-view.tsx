@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import type { RsvpPerson } from "@/lib/rsvp";
-import { addCommittee, joinCommittee, setLeadOf, updateCommittee } from "./committee-actions";
+import { addCommittee, joinCommittee, updateCommittee } from "./committee-actions";
 import Avatar from "./avatar";
 import { CheckIcon, PlusIcon, SearchIcon, XIcon } from "./icons";
 import PageHeader from "./page-header";
@@ -53,68 +52,53 @@ export function JoinButton({ id, name, joined }: { id: string; name: string; joi
   );
 }
 
-function NamesFields({
-  name,
-  setName,
-  other,
-  setOther,
-}: {
-  name: string;
-  setName: (v: string) => void;
-  other: string;
-  setOther: (v: string) => void;
-}) {
-  return (
-    <>
-      <label className="block">
-        <span className="font-semibold">Name</span>
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-          maxLength={60}
-          placeholder="e.g. Professional Development"
-          className={`mt-1 ${field}`}
-        />
-      </label>
-      <label className="block">
-        <span className="font-semibold">Other names on the calendar</span>
-        <input
-          value={other}
-          onChange={(e) => setOther(e.target.value)}
-          placeholder="e.g. Prof Dev (commas between)"
-          className={`mt-1 ${field}`}
-        />
-      </label>
-    </>
-  );
-}
+type Brother = { id: string; name: string; imageUrl: string | null };
 
-/** Board: who leads the committee. They can post to it and add its meetings. */
-function LeadsPicker({ id, leads, people }: { id: string; leads: RsvpPerson[]; people: { id: string; name: string }[] }) {
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-  const set = (memberId: string, lead: boolean) => {
-    setError(null);
-    startTransition(async () => {
-      const r = await setLeadOf(id, memberId, lead);
-      if (!r.ok) setError(r.error);
-    });
-  };
+// Who leads a committee, in both adding one and Edit: their names as chips
+// (tap one to take it off), then a box to type a name and tap a brother who
+// matches. Enter picks the top match.
+function LeadSearch({
+  inputId,
+  leads,
+  people,
+  onAdd,
+  onRemove,
+}: {
+  inputId: string;
+  leads: Brother[];
+  people: Brother[];
+  onAdd: (p: Brother) => void;
+  onRemove: (id: string) => void;
+}) {
+  const search = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
   const picked = new Set(leads.map((l) => l.id));
+  const matches = q
+    ? people
+        .filter((p) => !picked.has(p.id) && p.name.toLowerCase().includes(q))
+        .sort((a, b) => Number(!a.name.toLowerCase().startsWith(q)) - Number(!b.name.toLowerCase().startsWith(q)))
+        .slice(0, 4)
+    : [];
+  function pick(p: Brother) {
+    onAdd(p);
+    setQuery("");
+    search.current?.focus();
+  }
   return (
     <div>
-      <span className="font-semibold">Leads</span>
+      <label htmlFor={inputId} className="font-semibold">
+        Committee lead
+      </label>
       {leads.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-1.5">
           {leads.map((l) => (
             <li key={l.id}>
               <button
                 type="button"
-                disabled={pending}
-                onClick={() => set(l.id, false)}
-                aria-label={`Remove ${l.name} as a lead`}
-                className="inline-flex h-8 items-center gap-1 rounded-full bg-navy pl-3 pr-2 text-sm font-semibold text-white disabled:opacity-60"
+                onClick={() => onRemove(l.id)}
+                aria-label={`Remove ${l.name}`}
+                className="inline-flex h-8 items-center gap-1 rounded-full bg-navy pl-3 pr-2 text-sm font-semibold text-white"
               >
                 {l.name} <XIcon className="h-4 w-4" />
               </button>
@@ -122,30 +106,68 @@ function LeadsPicker({ id, leads, people }: { id: string; leads: RsvpPerson[]; p
           ))}
         </ul>
       )}
-      <label className="mt-2 block">
-        <span className="sr-only">Add a lead</span>
-        <select
-          value=""
-          disabled={pending}
-          onChange={(e) => e.target.value && set(e.target.value, true)}
-          className={field}
-        >
-          <option value="">{pending ? "Saving…" : "Add a lead"}</option>
-          {people
-            .filter((p) => !picked.has(p.id))
-            .map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-        </select>
-      </label>
-      {error && <p role="alert" className={errorText}>{error}</p>}
+      <span className="relative mt-1 block">
+        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
+        <input
+          id={inputId}
+          ref={search}
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter picks the top match instead of saving the form.
+            if (e.key === "Enter" && q) {
+              e.preventDefault();
+              if (matches[0]) pick(matches[0]);
+            }
+          }}
+          placeholder={leads.length > 0 ? "Add another" : "Search brothers"}
+          autoComplete="off"
+          className={`${field} pl-10`}
+        />
+      </span>
+      {matches.length > 0 && (
+        <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line">
+          {matches.map((p) => (
+            <li key={p.id}>
+              <button
+                type="button"
+                onClick={() => pick(p)}
+                className="flex h-11 w-full items-center gap-3 px-3 text-left transition active:bg-line/60"
+              >
+                <Avatar name={p.name} imageUrl={p.imageUrl} size={28} />
+                <span className="truncate font-semibold">{p.name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {q && matches.length === 0 && <p className="mt-2 text-[15px] text-muted">No one matches.</p>}
     </div>
   );
 }
 
-/** Board: leads, rename, or change the other names. */
+// The committee's name box, the same in adding one and Edit.
+const nameField = (value: string, onChange: (v: string) => void, ref?: React.Ref<HTMLInputElement>) => (
+  <label className="block">
+    <span className="font-semibold">Name</span>
+    <input
+      ref={ref}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      required
+      maxLength={60}
+      autoCapitalize="words"
+      placeholder="e.g. Professional Development"
+      className={`mt-1 ${field}`}
+    />
+  </label>
+);
+
+/**
+ * Board: the same questions as adding a committee (name and who leads it),
+ * plus its other names on the calendar, saved together.
+ */
 export function CommitteeEditor({
   id,
   name,
@@ -156,20 +178,21 @@ export function CommitteeEditor({
   id: string;
   name: string;
   aliases: string[];
-  leads: RsvpPerson[];
-  people: { id: string; name: string }[];
+  leads: Brother[];
+  people: Brother[];
 }) {
   const [newName, setNewName] = useState(name);
+  const [newLeads, setNewLeads] = useState<Brother[]>(leads);
   const [other, setOther] = useState(aliases.join(", "));
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
-  const run = (fn: () => Promise<{ ok: true } | { ok: false; error: string }>, done: string) => {
+  function save() {
     setMessage(null);
     startTransition(async () => {
-      const r = await fn();
-      setMessage(r.ok ? { ok: true, text: done } : { ok: false, text: r.error });
+      const r = await updateCommittee(id, newName, other, newLeads.map((l) => l.id));
+      setMessage(r.ok ? { ok: true, text: "Saved." } : { ok: false, text: r.error });
     });
-  };
+  }
   return (
     <details className="group/edit mt-3 border-t border-line pt-2">
       <summary className="cursor-pointer list-none py-1 text-sm font-semibold text-accent [&::-webkit-details-marker]:hidden">
@@ -177,23 +200,38 @@ export function CommitteeEditor({
         <span className="group-open/edit:hidden">Edit</span>
         <span className="hidden group-open/edit:inline">Close</span>
       </summary>
-      <div className="mt-2">
-        <LeadsPicker id={id} leads={leads} people={people} />
-      </div>
       <form
-        className="mt-4 space-y-3"
+        className="mt-2"
         onSubmit={(e) => {
           e.preventDefault();
-          run(() => updateCommittee(id, newName, other), "Saved.");
+          save();
         }}
       >
-        <NamesFields name={newName} setName={setNewName} other={other} setOther={setOther} />
-        {message && (
-          <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-sm text-accent" : errorText}>
-            {message.text}
-          </p>
-        )}
-        <button type="submit" disabled={pending} className="h-11 w-full rounded-xl bg-navy font-semibold text-white disabled:opacity-60">
+        <div className="space-y-4">
+          {nameField(newName, setNewName)}
+          <LeadSearch
+            inputId={`lead-${id}`}
+            leads={newLeads}
+            people={people}
+            onAdd={(p) => setNewLeads((ls) => [...ls, p])}
+            onRemove={(m) => setNewLeads((ls) => ls.filter((l) => l.id !== m))}
+          />
+          <label className="block">
+            <span className="font-semibold">Other names on the calendar</span>
+            <input
+              value={other}
+              onChange={(e) => setOther(e.target.value)}
+              placeholder="e.g. Prof Dev (commas between)"
+              className={`mt-1 ${field}`}
+            />
+          </label>
+          {message && (
+            <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-sm text-accent" : errorText}>
+              {message.text}
+            </p>
+          )}
+        </div>
+        <button type="submit" disabled={pending} className={primaryButton}>
           {pending ? <Spinner /> : "Save"}
         </button>
       </form>
@@ -201,7 +239,6 @@ export function CommitteeEditor({
   );
 }
 
-type Brother = { id: string; name: string; imageUrl: string | null };
 
 /**
  * The page title, with a + for the board to add a committee that isn't on
@@ -252,10 +289,9 @@ function AddCommitteeDialog({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const nameBox = useRef<HTMLInputElement>(null);
-  const search = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [leads, setLeads] = useState<Brother[]>([]);
-  const [query, setQuery] = useState("");
+  const [round, setRound] = useState(0); // a new one clears the lead search box
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -272,26 +308,12 @@ function AddCommitteeDialog({
   function reset() {
     setName("");
     setLeads([]);
-    setQuery("");
+    setRound((r) => r + 1);
     setError(null);
   }
   function close() {
     reset();
     onClose();
-  }
-
-  const q = query.trim().toLowerCase();
-  const picked = new Set(leads.map((l) => l.id));
-  const matches = q
-    ? people
-        .filter((p) => !picked.has(p.id) && p.name.toLowerCase().includes(q))
-        .sort((a, b) => Number(!a.name.toLowerCase().startsWith(q)) - Number(!b.name.toLowerCase().startsWith(q)))
-        .slice(0, 4)
-    : [];
-  function pick(p: Brother) {
-    setLeads((ls) => [...ls, p]);
-    setQuery("");
-    search.current?.focus();
   }
 
   function add() {
@@ -322,78 +344,15 @@ function AddCommitteeDialog({
             New committee
           </h2>
 
-          <label className="block">
-            <span className="font-semibold">Name</span>
-            <input
-              ref={nameBox}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              maxLength={60}
-              autoCapitalize="words"
-              placeholder="e.g. Professional Development"
-              className={`mt-1 ${field}`}
-            />
-          </label>
-
-          <div>
-            <label htmlFor="new-committee-lead" className="font-semibold">
-              Committee lead
-            </label>
-            {leads.length > 0 && (
-              <ul className="mt-2 flex flex-wrap gap-1.5">
-                {leads.map((l) => (
-                  <li key={l.id}>
-                    <button
-                      type="button"
-                      onClick={() => setLeads((ls) => ls.filter((x) => x.id !== l.id))}
-                      aria-label={`Remove ${l.name}`}
-                      className="inline-flex h-8 items-center gap-1 rounded-full bg-navy pl-3 pr-2 text-sm font-semibold text-white"
-                    >
-                      {l.name} <XIcon className="h-4 w-4" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <span className="relative mt-1 block">
-              <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
-              <input
-                id="new-committee-lead"
-                ref={search}
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  // Enter picks the top match instead of adding the committee.
-                  if (e.key === "Enter" && q) {
-                    e.preventDefault();
-                    if (matches[0]) pick(matches[0]);
-                  }
-                }}
-                placeholder={leads.length > 0 ? "Add another" : "Search brothers"}
-                autoComplete="off"
-                className={`${field} pl-10`}
-              />
-            </span>
-            {matches.length > 0 && (
-              <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line">
-                {matches.map((p) => (
-                  <li key={p.id}>
-                    <button
-                      type="button"
-                      onClick={() => pick(p)}
-                      className="flex h-11 w-full items-center gap-3 px-3 text-left transition active:bg-line/60"
-                    >
-                      <Avatar name={p.name} imageUrl={p.imageUrl} size={28} />
-                      <span className="truncate font-semibold">{p.name}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {q && matches.length === 0 && <p className="mt-2 text-[15px] text-muted">No one matches.</p>}
-          </div>
+          {nameField(name, setName, nameBox)}
+          <LeadSearch
+            key={round}
+            inputId="new-committee-lead"
+            leads={leads}
+            people={people}
+            onAdd={(p) => setLeads((ls) => [...ls, p])}
+            onRemove={(m) => setLeads((ls) => ls.filter((l) => l.id !== m))}
+          />
 
           {error && <p role="alert" className={errorText}>{error}</p>}
         </div>

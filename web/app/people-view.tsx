@@ -13,16 +13,18 @@ import {
   type Filters,
 } from "@/lib/directory";
 import type { DirectoryPerson } from "@/lib/people";
-import type { MemberType } from "@/lib/roles";
 import Avatar from "./avatar";
+import RoleBadge from "./role-badge";
+import { TabList } from "./tabs";
 import { CheckIcon, FilterIcon, SearchIcon } from "./icons";
-import { card, chip } from "./ui";
+import { card } from "./ui";
 
-const GROUPS: { key: string; label: string; noun: string; includes: MemberType[] }[] = [
-  { key: "brothers", label: "Brothers", noun: "brothers", includes: ["brother", "board"] },
-  { key: "board", label: "E-Board", noun: "e-board members", includes: ["board"] },
-  { key: "alumni", label: "Alumni", noun: "alumni", includes: ["alumni"] },
-  { key: "pledges", label: "Pledges", noun: "pledges", includes: ["pledge"] },
+const GROUPS: { key: string; label: string; noun: string; has: (p: DirectoryPerson) => boolean }[] = [
+  { key: "brothers", label: "Brothers", noun: "brothers", has: (p) => p.type === "brother" || p.type === "board" },
+  { key: "board", label: "E-Board", noun: "e-board members", has: (p) => p.type === "board" },
+  { key: "leads", label: "Committee leads", noun: "committee leads", has: (p) => p.isLead && p.type !== "board" },
+  { key: "alumni", label: "Alumni", noun: "alumni", has: (p) => p.type === "alumni" },
+  { key: "pledges", label: "Pledges", noun: "pledges", has: (p) => p.type === "pledge" },
 ];
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -189,7 +191,7 @@ export default function PeopleView({
   const group = GROUPS.find((g) => g.key === groupKey) ?? GROUPS[0];
 
   const [panelOpen, setPanelOpen] = useState(false);
-  const inGroup = people.filter((p) => group.includes.includes(p.type));
+  const inGroup = people.filter(group.has);
   const q = query.trim().toLowerCase();
   const picked = filters.majors.length + filters.years.length;
   const shown = inGroup.filter((p) => matches(p, filters) && searchHit(p, q));
@@ -213,24 +215,7 @@ export default function PeopleView({
 
   return (
     <div className="mt-4">
-      <div
-        role="tablist"
-        aria-label="Groups"
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
-      >
-        {GROUPS.map((g) => (
-          <button
-            key={g.key}
-            type="button"
-            role="tab"
-            aria-selected={g.key === groupKey}
-            onClick={() => setGroupKey(g.key)}
-            className={chip(g.key === groupKey)}
-          >
-            {g.label}
-          </button>
-        ))}
-      </div>
+      <TabList label="Groups" tabs={GROUPS} value={groupKey} onChange={setGroupKey} />
 
       <div className="mt-3 flex gap-2">
         <label className="relative block min-w-0 flex-1">
@@ -351,11 +336,8 @@ export default function PeopleView({
                       )}
                       <span className="flex items-center gap-2">
                         <span className="truncate font-bold">{p.name}</span>
-                        {p.type === "board" && (
-                          <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-bold text-accent">
-                            E-Board
-                          </span>
-                        )}
+                        {p.type === "board" && <RoleBadge role="board" size="sm" />}
+                        {p.isLead && p.type !== "board" && <RoleBadge role="lead" size="sm" />}
                         {p.id === myId && <span className="shrink-0 text-sm text-muted">(you)</span>}
                       </span>
                       {(p.major || p.year) && (

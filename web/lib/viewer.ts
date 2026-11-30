@@ -13,7 +13,7 @@ export type Viewer = {
   email: string;
   name: string;
   role: Role; // permissions: board can post and manage points; board and leads run check-ins
-  type: MemberType; // the badge: Board, Brother, Pledge, Alum, or Guest
+  type: MemberType; // the badge: E-Board, Brother, Pledge, Alumni, or Guest
   memberId: string | null; // their row on the roster (null for guests)
   needsProfile: boolean; // a member without a graduation year or major yet: Home sends them to /welcome
 };

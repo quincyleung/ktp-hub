@@ -3,7 +3,6 @@ import { notFound, redirect } from "next/navigation";
 import { getGoogleEvents } from "@/lib/gcal";
 import { getProfile } from "@/lib/people";
 import { getSampleProfile } from "@/lib/sample-people";
-import { BADGE } from "@/lib/roles";
 import { addCalendarCommittees, getCommittees } from "@/lib/rsvp-data";
 import { getViewer } from "@/lib/viewer";
 import Avatar from "../../../avatar";
@@ -12,6 +11,7 @@ import LeadToggle from "../../../lead-toggle";
 import { InstagramIcon, LinkedInLineIcon, MailIcon, MessageIcon, PinIcon } from "../../../icons";
 import { card, eyebrow, primaryButton } from "../../../ui";
 import { PageSuspense } from "../../../spinner";
+import RoleBadge from "../../../role-badge";
 
 export default function PersonPage({ params }: PageProps<"/people/[id]">) {
   return (
@@ -129,14 +129,8 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
         <h1 className="mt-4 font-display text-[30px] font-semibold leading-tight text-heading">{p.name}</h1>
         {p.pronouns && <p className="mt-0.5 text-[15px] text-muted">{p.pronouns}</p>}
         <div className="mt-2 flex flex-wrap justify-center gap-2">
-          <p
-            className={`rounded-full px-3 py-0.5 text-sm font-bold ${
-              p.type === "board" ? "bg-navy text-white" : "bg-accent/10 text-accent"
-            }`}
-          >
-            {p.type === "board" ? "E-Board" : BADGE[p.type]}
-          </p>
-          {p.isLead && <p className="rounded-full bg-accent/10 px-3 py-0.5 text-sm font-bold text-accent">Committee lead</p>}
+          <RoleBadge role={p.type} />
+          {p.isLead && <RoleBadge role="lead" />}
         </div>
         {actions.length > 0 && (
           <nav aria-label={`Contact ${first}`} className="mt-5 flex justify-center gap-2">

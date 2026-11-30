@@ -10,7 +10,7 @@ import BackButton from "../../../back-button";
 import InactivePill from "../../../inactive-pill";
 import InactiveToggle from "../../../inactive-toggle";
 import { BrotherHistory } from "../../../points-manage";
-import { QuarterSwitcher, Requirements, Summary } from "../../../points-view";
+import { Progress, QuarterSwitcher } from "../../../points-view";
 import { PageSuspense } from "../../../spinner";
 import { pageTitle, secondaryButton } from "../../../ui";
 
@@ -66,13 +66,12 @@ async function BrotherContent({ params, searchParams }: Pick<PageProps<"/points/
       )}
       {s.mine && (
         <>
-          <Summary tally={s.mine} isCurrent={isCurrent} name={first} inactive={s.inactive} />
+          <Progress tally={s.mine} isCurrent={isCurrent} name={first} inactive={s.inactive} />
           {s.myRank && (
             <p className="mt-2 text-[15px] text-muted">
               #{s.myRank.rank} on the leaderboard {isCurrent ? "this quarter" : "that quarter"}
             </p>
           )}
-          {!s.inactive && <Requirements tally={s.mine} />}
         </>
       )}
       <BrotherHistory items={s.history} now={now.toISOString()} name={first} />

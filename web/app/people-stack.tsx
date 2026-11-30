@@ -1,12 +1,13 @@
 import type { RsvpPerson } from "@/lib/rsvp";
 import Avatar from "./avatar";
 
-// A row of up to 5 faces and a "See who's going (12)" toggle that opens the full list.
+// A row of up to 5 faces and a "See who's going (12)" toggle that opens the full
+// list. Open, the faces row hides, so each face shows once (in the list).
 export default function PeopleStack({ title, people, note }: { title: string; people: RsvpPerson[]; note?: string }) {
   return (
     <details className="group/people mt-2">
       <summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-        <span className="flex -space-x-2">
+        <span className="flex -space-x-2 group-open/people:hidden">
           {people.slice(0, 5).map((p) => (
             <span key={p.id} className="rounded-full ring-2 ring-surface">
               <Avatar name={p.name} imageUrl={p.imageUrl} size={28} />

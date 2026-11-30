@@ -5,7 +5,6 @@ import { getScope } from "@/lib/audience";
 import { requirement } from "@/lib/points";
 import { getPointUpdates, type HistoryItem } from "@/lib/points-data";
 import { getReminders, groupLabel, getUpdates, type Reminder, type Update } from "@/lib/posts";
-import { BADGE } from "@/lib/roles";
 import { fullDateTime, timeAgo, timeUntil } from "@/lib/time";
 import { getViewer } from "@/lib/viewer";
 import Avatar from "../../avatar";
@@ -16,6 +15,7 @@ import LikeButton from "../../like-button";
 import PageHeader from "../../page-header";
 import PostExtrasView from "../../post-extras-view";
 import { PageSuspense } from "../../spinner";
+import RoleBadge from "../../role-badge";
 
 export default function NotificationsPage() {
   return (
@@ -54,11 +54,7 @@ function UpdateCard({
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
           <span className="truncate font-bold">{name}</span>
-          {update.author && (
-            <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-bold text-accent">
-              {BADGE[update.author.type]}
-            </span>
-          )}
+          {update.author && <RoleBadge role={update.author.type} size="sm" />}
         </span>
         <span className="block text-sm text-muted">
           {timeAgo(new Date(update.created_at), now)} · {start ? "Event" : "Announcement"}

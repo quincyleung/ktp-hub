@@ -13,8 +13,8 @@ export type Person = {
   major: string | null;
 };
 
-/** A row in the People directory: enough to filter by major, minor, year and interests. */
-export type DirectoryPerson = Person & { minor: string | null; interests: string[] };
+/** A row in the People directory: enough to filter by major, minor, year and interests, and tag leads. */
+export type DirectoryPerson = Person & { minor: string | null; interests: string[]; isLead: boolean };
 
 export type Profile = Person & {
   minor: string | null;
@@ -57,6 +57,7 @@ export async function getPeople(): Promise<{ people: DirectoryPerson[]; failed: 
     ...toPerson(m),
     minor: text(m.minor),
     interests: Array.isArray(m.interests) ? (m.interests as string[]) : [],
+    isLead: m.role === "lead",
   }));
   return { people, failed: !!error };
 }

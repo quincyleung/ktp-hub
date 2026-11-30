@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { readFilters } from "@/lib/directory";
 import { getPeople } from "@/lib/people";
@@ -11,11 +10,7 @@ import { PageSuspense } from "../../spinner";
 export default function PeoplePage({ searchParams }: PageProps<"/people">) {
   return (
     <PageSuspense label="Loading the directory">
-      <PageHeader title="People">
-        <Link href="/committees" className="text-[15px] font-semibold text-accent">
-          Committees
-        </Link>
-      </PageHeader>
+      <PageHeader title="People" />
       <PeopleContent searchParams={searchParams} />
     </PageSuspense>
   );

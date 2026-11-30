@@ -5,10 +5,12 @@ import { quarterLabel } from "@/lib/quarters";
 import { clockTime, timeAgo } from "@/lib/time";
 import Avatar from "./avatar";
 import { CheckIcon, ChevronLeft, ChevronRight } from "./icons";
-import { card, sectionTitle } from "./ui";
+import { ShowAll } from "./tabs";
+import { card, secondaryButton, sectionTitle } from "./ui";
 
-// The Points tab: your total this quarter as a ring, each requirement, the
-// top 10, and every check-in or entry that added up to it.
+// The Points tab: your progress this quarter (a ring and each requirement, in
+// one card), your committees, the leaderboard, and every check-in or entry
+// that added up to your points.
 
 /** Arrows to step between quarters, when there's more than one. */
 export function QuarterSwitcher({
@@ -53,9 +55,12 @@ export function QuarterSwitcher({
 const RADIUS = 42;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-/** The big ring: points so far out of 100. `name`: someone else's (the board looking). */
-// `inactive`: no requirements that quarter (dues included), so no goal or dues status.
-export function Summary({
+/**
+ * One card: your total as a ring, how many to go, then a bar per requirement
+ * (dues included). `name`: someone else's (the board looking). `inactive`: no
+ * requirements that quarter, so just the total.
+ */
+export function Progress({
   tally,
   isCurrent,
   name,
@@ -68,95 +73,86 @@ export function Summary({
 }) {
   const filled = inactive ? 0 : Math.min(tally.total, GOAL) / GOAL;
   return (
-    <section className={`${card} mt-4 flex items-center gap-5`} aria-label={name ? `${name}'s points` : "Your points"}>
-      <div className="relative h-32 w-32 shrink-0">
-        <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
-          <circle cx="50" cy="50" r={RADIUS} fill="none" strokeWidth="9" className="stroke-line" />
-          {/* At 0, the round end would still draw a dot. */}
-          {filled > 0 && (
-            <circle
-              cx="50"
-              cy="50"
-              r={RADIUS}
-              fill="none"
-              strokeWidth="9"
-              strokeLinecap="round"
-              strokeDasharray={`${filled * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
-              className="stroke-accent transition-[stroke-dasharray] duration-700"
-            />
+    <section className={`${card} mt-4`} aria-label={name ? `${name}'s points` : "Your points"}>
+      <div className="flex items-center gap-5">
+        <div className="relative h-28 w-28 shrink-0">
+          <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
+            <circle cx="50" cy="50" r={RADIUS} fill="none" strokeWidth="9" className="stroke-line" />
+            {/* At 0, the round end would still draw a dot. */}
+            {filled > 0 && (
+              <circle
+                cx="50"
+                cy="50"
+                r={RADIUS}
+                fill="none"
+                strokeWidth="9"
+                strokeLinecap="round"
+                strokeDasharray={`${filled * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
+                className="stroke-accent transition-[stroke-dasharray] duration-700"
+              />
+            )}
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-[30px] font-extrabold leading-none tracking-tight">{tally.total}</span>
+            <span className="mt-1 text-[13px] font-semibold text-muted">{inactive ? "points" : `of ${GOAL}`}</span>
+          </div>
+        </div>
+        <div className="min-w-0">
+          {inactive ? (
+            <>
+              <p className="text-xl font-bold leading-tight tracking-tight">
+                Inactive {isCurrent ? "this" : "that"} quarter
+              </p>
+              <p className="mt-1 text-[15px] text-muted">No requirements.</p>
+            </>
+          ) : (
+            <>
+              <p className="text-xl font-bold leading-tight tracking-tight">
+                {tally.toGo === 0 ? `${name ?? "You"} hit 100` : `${tally.toGo} to go`}
+              </p>
+              <p className="mt-1 text-[15px] text-muted">
+                {isCurrent ? `${GOAL} points needed this quarter` : `${GOAL} points were needed`}
+              </p>
+            </>
           )}
-        </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-[34px] font-extrabold leading-none tracking-tight">{tally.total}</span>
-          <span className="mt-1 text-[13px] font-semibold text-muted">{inactive ? "points" : `of ${GOAL}`}</span>
         </div>
       </div>
-      {inactive ? (
-        <div className="min-w-0">
-          <p className="text-xl font-bold leading-tight tracking-tight">
-            Inactive {isCurrent ? "this" : "that"} quarter
-          </p>
-          <p className="mt-1 text-[15px] text-muted">No requirements.</p>
-        </div>
-      ) : (
-        <div className="min-w-0">
-          <p className="text-xl font-bold leading-tight tracking-tight">
-            {tally.toGo === 0 ? `${name ?? "You"} hit 100` : `${tally.toGo} to go`}
-          </p>
-          <p className="mt-1 text-[15px] text-muted">
-            {isCurrent ? `${GOAL} points needed this quarter` : `${GOAL} points were needed`}
-          </p>
-          <p
-            className={`mt-3 inline-flex rounded-full px-2.5 py-0.5 text-sm font-bold ${
-              tally.duesPaid ? "bg-brand-green/15 text-eyebrow" : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
-            }`}
-          >
-            {tally.duesPaid ? "Dues paid" : "Dues not paid yet"}
-          </p>
-        </div>
-      )}
-    </section>
-  );
-}
 
-/** One bar per requirement. */
-export function Requirements({ tally }: { tally: Tally }) {
-  return (
-    <section className="mt-6">
-      <h2 className={sectionTitle}>Requirements</h2>
-      <ul className={`${card} mt-3 space-y-4 py-4`}>
-        {tally.rows.map((r) => {
-          const bonusEarned = r.counted > r.required;
-          return (
-            <li key={r.key}>
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="flex min-w-0 items-center gap-1.5 font-semibold">
-                  {r.met && <CheckIcon className="h-4 w-4 shrink-0 text-eyebrow [stroke-width:3]" />}
-                  <span className="truncate">{r.label}</span>
-                </span>
-                <span className="shrink-0 text-[15px] tabular-nums text-muted">
-                  {r.key === "dues" ? (
-                    r.met ? "Paid" : "Not paid"
-                  ) : (
-                    <>
-                      <span className="font-semibold text-foreground">{r.counted}</span> / {r.required}
-                      {bonusEarned && <span className="font-semibold text-accent"> +{r.counted - r.required}</span>}
-                    </>
-                  )}
-                </span>
-              </div>
-              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
-                <div
-                  // Green once it's met, like the site's green for done.
-                  className={`h-full rounded-full ${r.met ? "bg-brand-green" : "bg-accent"}`}
-                  style={{ width: `${Math.min(100, (r.counted / r.required) * 100)}%` }}
-                />
-              </div>
-              {r.bonus && r.met && !bonusEarned && <p className="mt-1 text-[13px] text-muted">{r.bonus}</p>}
-            </li>
-          );
-        })}
-      </ul>
+      {!inactive && (
+        <ul className="mt-5 space-y-4 border-t border-line pt-5">
+          {tally.rows.map((r) => {
+            const bonusEarned = r.counted > r.required;
+            return (
+              <li key={r.key}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="flex min-w-0 items-center gap-1.5 font-semibold">
+                    {r.met && <CheckIcon className="h-4 w-4 shrink-0 text-eyebrow [stroke-width:3]" />}
+                    <span className="truncate">{r.label}</span>
+                  </span>
+                  <span className="shrink-0 text-[15px] tabular-nums text-muted">
+                    {r.key === "dues" ? (
+                      r.met ? "Paid" : "Not paid yet"
+                    ) : (
+                      <>
+                        <span className="font-semibold text-foreground">{r.counted}</span> / {r.required}
+                        {bonusEarned && <span className="font-semibold text-accent"> +{r.counted - r.required}</span>}
+                      </>
+                    )}
+                  </span>
+                </div>
+                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
+                  <div
+                    // Green once it's met, like the site's green for done.
+                    className={`h-full rounded-full ${r.met ? "bg-brand-green" : "bg-accent"}`}
+                    style={{ width: `${Math.min(100, (r.counted / r.required) * 100)}%` }}
+                  />
+                </div>
+                {r.bonus && r.met && !bonusEarned && <p className="mt-1 text-[13px] text-muted">{r.bonus}</p>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }
@@ -193,52 +189,55 @@ function LeaderItem({ row, me, href }: { row: LeaderRow; me: boolean; href: stri
   );
 }
 
-/** The top 10, plus your own place if you're not in it. */
+/** The top 5, then Show all. Your own place shows under the top 5 if you're not in it. */
 export function Leaderboard({
   leaders,
   myRank,
   linkQuarter = null,
 }: {
-  leaders: LeaderRow[];
+  leaders: LeaderRow[]; // everyone, in order
   myRank: LeaderRow | null;
   linkQuarter?: string | null; // the board: names open that brother's points for this quarter
 }) {
-  const inTop = myRank && leaders.some((l) => l.id === myRank.id);
   const hrefFor = (row: LeaderRow) =>
     linkQuarter && row.id !== myRank?.id ? `/points/${row.id}?q=${linkQuarter}` : null;
+  const item = (row: LeaderRow) => <LeaderItem key={row.id} row={row} me={row.id === myRank?.id} href={hrefFor(row)} />;
+  const top = leaders.slice(0, TOP);
+  const rest = leaders.slice(TOP);
+  const inTop = myRank && top.some((l) => l.id === myRank.id);
+  if (leaders.length === 0) return <p className="mt-4 text-muted">No points yet this quarter.</p>;
   return (
-    <section className="mt-6">
-      <h2 className={sectionTitle}>Leaderboard</h2>
-      {leaders.length === 0 ? (
-        <p className="mt-2 text-muted">No points yet this quarter.</p>
-      ) : (
-        <ol className={`${card} mt-3 space-y-0.5 p-2`}>
-          {leaders.map((row) => (
-            <LeaderItem key={row.id} row={row} me={row.id === myRank?.id} href={hrefFor(row)} />
-          ))}
-          {myRank && !inTop && (
+    <div className="mt-4">
+      <ShowAll
+        className={`${card} space-y-0.5 p-2`}
+        total={leaders.length}
+        first={top.map(item)}
+        rest={rest.length > 0 ? rest.map(item) : null}
+        tail={
+          myRank && !inTop ? (
             <>
               <li aria-hidden="true" className="py-0.5 text-center text-muted">
                 ⋯
               </li>
               <LeaderItem row={myRank} me href={null} />
             </>
-          )}
-        </ol>
-      )}
-    </section>
+          ) : null
+        }
+      />
+    </div>
   );
 }
+
+const TOP = 5;
 
 /** Every entry that added up to your points, newest first. */
 export function History({ items, now, empty }: { items: HistoryItem[]; now: Date; empty: string }) {
   return (
-    <section className="mt-6">
-      <h2 className={sectionTitle}>Your points</h2>
+    <section className="mt-2" aria-label="Your points">
       {items.length === 0 ? (
-        <p className="mt-2 text-muted">{empty}</p>
+        <p className="mt-4 text-muted">{empty}</p>
       ) : (
-        <ul className="mt-2 divide-y divide-line">
+        <ul className="divide-y divide-line">
           {items.map((item) => (
             <li key={item.id} className="flex items-center gap-3 py-3">
               <span className="min-w-0 flex-1">
@@ -293,5 +292,41 @@ export function CheckinList({ checkins, now }: { checkins: CheckinSummary[]; now
         );
       })}
     </ul>
+  );
+}
+
+
+export type MyCommittee = { id: string; name: string; next: { day: string; label: string } | null };
+
+/** The committees you're on, each with its next meeting, then the full list. */
+export function YourCommittees({ committees }: { committees: MyCommittee[] }) {
+  return (
+    <section className="mt-6">
+      <h2 className={sectionTitle}>Your committees</h2>
+      <div className={`${card} mt-3`}>
+        {committees.length === 0 ? (
+          <p className="text-muted">None yet.</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {committees.map((c) => (
+              <li key={c.id} className="py-2.5 first:pt-0">
+                <span className="block truncate font-semibold">{c.name}</span>
+                {c.next && (
+                  <span className="block text-[15px]">
+                    <span className="text-muted">Next meeting: </span>
+                    <Link href={`/calendar?day=${c.next.day}`} className="font-semibold text-accent underline underline-offset-2">
+                      {c.next.label}
+                    </Link>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <Link href="/committees" className={secondaryButton}>
+          See all committees
+        </Link>
+      </div>
+    </section>
   );
 }

@@ -12,9 +12,9 @@ export function memberType(role: string | null, status: string | null): MemberTy
 }
 
 export const BADGE: Record<MemberType, string> = {
-  board: "Board",
+  board: "E-Board",
   brother: "Brother",
   pledge: "Pledge",
-  alumni: "Alum",
+  alumni: "Alumni",
   guest: "Guest",
 };

@@ -7,7 +7,6 @@ import { googleCalendarLink } from "@/lib/ics";
 import { getExtras, NO_EXTRAS } from "@/lib/post-extras";
 import type { Person } from "@/lib/people";
 import { getPost, getPostDetails, groupLabel } from "@/lib/posts";
-import { BADGE } from "@/lib/roles";
 import { clockTime, fullDateTime, longDate } from "@/lib/time";
 import { getViewer } from "@/lib/viewer";
 import Avatar from "../../../avatar";
@@ -20,6 +19,7 @@ import Linkified from "../../../linkified";
 import PostExtrasView from "../../../post-extras-view";
 import { pageTitle } from "../../../ui";
 import { PageSuspense } from "../../../spinner";
+import RoleBadge from "../../../role-badge";
 
 // One event or announcement. Notifications open this page.
 export default function PostPage({ params }: PageProps<"/posts/[id]">) {
@@ -39,11 +39,7 @@ function Byline({ author, name, at, linked }: { author: Person | null; name: str
       <span className="min-w-0">
         <span className="flex items-center gap-2">
           <span className="truncate font-semibold">{name}</span>
-          {author && (
-            <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-bold text-accent">
-              {BADGE[author.type]}
-            </span>
-          )}
+          {author && <RoleBadge role={author.type} size="sm" />}
         </span>
         <span className="block text-sm text-muted">Posted {fullDateTime(at)}</span>
       </span>

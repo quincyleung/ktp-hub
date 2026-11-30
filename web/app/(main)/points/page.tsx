@@ -1,17 +1,24 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { notOver } from "@/lib/calendar-feed";
+import { getGoogleEvents } from "@/lib/gcal";
 import { getCheckins, getQuarters, getStandings, currentQuarter } from "@/lib/points-data";
 import { isQuarter } from "@/lib/quarters";
+import { committeeOf, getCommittees } from "@/lib/rsvp-data";
 import { sampleStandings } from "@/lib/sample-points";
 import { db } from "@/lib/supabase";
-import { canRunCheckins, getViewer } from "@/lib/viewer";
+import { clockTime, dayLabel } from "@/lib/time";
+import { canRunCheckins, getViewer, type Viewer } from "@/lib/viewer";
 import PageHeader from "../../page-header";
-import { CheckinList, History, Leaderboard, QuarterSwitcher, Requirements, Summary } from "../../points-view";
+import { CheckinList, History, Leaderboard, Progress, QuarterSwitcher, YourCommittees, type MyCommittee } from "../../points-view";
 import ResetSample from "../../reset-sample";
+import Tabs from "../../tabs";
 import { PageSuspense } from "../../spinner";
-import { card, primaryButton, secondaryButton, sectionTitle } from "../../ui";
+import { primaryButton, secondaryButton, sectionTitle } from "../../ui";
 
-// /points?q=2026-autumn shows an earlier quarter.
+// Tabs: Progress (your ring and requirements, then your committees),
+// Leaderboard, Your points, and for the board (or a committee lead) their
+// tools. /points?q=2026-autumn shows an earlier quarter; ?tab=… opens a tab.
 export default function PointsPage({ searchParams }: PageProps<"/points">) {
   return (
     <PageSuspense label="Loading your points">
@@ -20,16 +27,34 @@ export default function PointsPage({ searchParams }: PageProps<"/points">) {
   );
 }
 
+// The committees you're on, each with its next meeting on the calendar.
+async function myCommittees(viewer: Viewer, now: Date): Promise<MyCommittee[]> {
+  const [{ committees }, events] = await Promise.all([getCommittees(viewer, now), getGoogleEvents()]);
+  return committees
+    .filter((c) => c.mine)
+    .map((c) => {
+      const e = events.find((ev) => notOver(ev, now) && committeeOf(ev.title, committees)?.id === c.id);
+      return {
+        id: c.id,
+        name: c.name,
+        next: e ? { day: e.day, label: `${dayLabel(e.day, now)}${e.allDay ? "" : `, ${clockTime(new Date(e.start))}`}` } : null,
+      };
+    });
+}
+
 async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searchParams">) {
   const viewer = await getViewer();
   if (!viewer) redirect("/");
   const now = new Date();
+  const { q, tab } = await searchParams;
+  const openTab = typeof tab === "string" ? tab : undefined;
 
   // Guests get a made-up quarter, so they see what members see.
   if (viewer.role === "guest") {
-    const [quarter, { data }] = await Promise.all([
+    const [quarter, { data }, committees] = await Promise.all([
       currentQuarter(),
       db().from("guest_checkins").select("created_at").eq("user_id", viewer.userId).maybeSingle(),
+      myCommittees(viewer, now),
     ]);
     const s = sampleStandings(!!data, (data?.created_at as string | undefined) ?? null);
     return (
@@ -38,28 +63,44 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
           <QuarterSwitcher quarter={quarter} quarters={[quarter]} />
         </PageHeader>
         <p className="mt-1 text-sm text-muted">Sample points for guests.</p>
-        <Summary tally={s.mine!} isCurrent />
-        <Requirements tally={s.mine!} />
-        <Leaderboard leaders={s.leaders} myRank={s.myRank} />
-        <History items={s.history} now={now} empty="" />
-        {data ? (
-          <ResetSample />
-        ) : (
-          <Link href="/checkin" className={primaryButton}>
-            Try checking in
-          </Link>
-        )}
+        <Tabs
+          label="Points"
+          initial={openTab}
+          tabs={[
+            {
+              key: "progress",
+              label: "Progress",
+              content: (
+                <>
+                  <Progress tally={s.mine!} isCurrent />
+                  {data ? (
+                    <ResetSample />
+                  ) : (
+                    <Link href="/checkin" className={primaryButton}>
+                      Try checking in
+                    </Link>
+                  )}
+                  <YourCommittees committees={committees} />
+                </>
+              ),
+            },
+            { key: "leaderboard", label: "Leaderboard", content: <Leaderboard leaders={s.leaders} myRank={s.myRank} /> },
+            { key: "yours", label: "Your points", content: <History items={s.history} now={now} empty="" /> },
+          ]}
+        />
       </>
     );
   }
 
-  const [{ q }, quarters, thisQuarter] = await Promise.all([searchParams, getQuarters(), currentQuarter()]);
+  const [quarters, thisQuarter] = await Promise.all([getQuarters(), currentQuarter()]);
   const quarter = isQuarter(q) && quarters.includes(q) ? q : thisQuarter;
   const isCurrent = quarter === thisQuarter;
   const runsCheckins = canRunCheckins(viewer);
-  const [s, checkins] = await Promise.all([
+  const isBoard = viewer.role === "board";
+  const [s, checkins, committees] = await Promise.all([
     getStandings(quarter, viewer.memberId),
     runsCheckins ? getCheckins(quarter, viewer.role === "lead" ? viewer.memberId : null) : Promise.resolve([]),
+    myCommittees(viewer, now),
   ]);
 
   return (
@@ -72,46 +113,64 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
           Points couldn&apos;t load. Close and reopen the app to try again.
         </p>
       )}
-      {s.mine && (
-        <>
-          <Summary tally={s.mine} isCurrent={isCurrent} inactive={s.inactive} />
-          {!s.inactive && <Requirements tally={s.mine} />}
-        </>
-      )}
-      <Leaderboard leaders={s.leaders} myRank={s.myRank} linkQuarter={viewer.role === "board" ? quarter : null} />
-      {s.mine && (
-        <History
-          items={s.history}
-          now={now}
-          empty={
-            isCurrent
-              ? "Nothing yet."
-              : "No points this quarter."
-          }
-        />
-      )}
-
-      {runsCheckins && (
-        <section className={`${card} mt-8`}>
-          <h2 className={sectionTitle}>{viewer.role === "board" ? "For the board" : "For committee leads"}</h2>
-          {isCurrent && (
-            <Link href="/checkin/new" className={primaryButton}>
-              Run a check-in
-            </Link>
-          )}
-          {viewer.role === "board" && isCurrent && (
-            <Link href="/points/manage" className={secondaryButton}>
-              Brothers&apos; points and dues
-            </Link>
-          )}
-          {checkins.length > 0 && (
-            <>
-              <h3 className="mt-6 font-bold">Check-ins this quarter</h3>
-              <CheckinList checkins={checkins} now={now} />
-            </>
-          )}
-        </section>
-      )}
+      <Tabs
+        label="Points"
+        initial={openTab}
+        tabs={[
+          {
+            key: "progress",
+            label: "Progress",
+            content: (
+              <>
+                {s.mine && <Progress tally={s.mine} isCurrent={isCurrent} inactive={s.inactive} />}
+                {isCurrent && <YourCommittees committees={committees} />}
+              </>
+            ),
+          },
+          {
+            key: "leaderboard",
+            label: "Leaderboard",
+            content: <Leaderboard leaders={s.leaders} myRank={s.myRank} linkQuarter={isBoard ? quarter : null} />,
+          },
+          ...(s.mine
+            ? [
+                {
+                  key: "yours",
+                  label: "Your points",
+                  content: <History items={s.history} now={now} empty={isCurrent ? "Nothing yet." : "No points this quarter."} />,
+                },
+              ]
+            : []),
+          ...(runsCheckins
+            ? [
+                {
+                  key: "tools",
+                  label: isBoard ? "Board" : "Check-ins",
+                  content: (
+                    <>
+                      {isCurrent && (
+                        <Link href="/checkin/new" className={primaryButton}>
+                          Run a check-in
+                        </Link>
+                      )}
+                      {isBoard && isCurrent && (
+                        <Link href="/points/manage" className={secondaryButton}>
+                          Brothers&apos; points and dues
+                        </Link>
+                      )}
+                      <h2 className={`${sectionTitle} mt-8`}>Check-ins {isCurrent ? "this" : "that"} quarter</h2>
+                      {checkins.length > 0 ? (
+                        <CheckinList checkins={checkins} now={now} />
+                      ) : (
+                        <p className="mt-2 text-muted">None yet.</p>
+                      )}
+                    </>
+                  ),
+                },
+              ]
+            : []),
+        ]}
+      />
     </>
   );
 }
