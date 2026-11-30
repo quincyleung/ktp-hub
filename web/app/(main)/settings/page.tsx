@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/viewer";
 import { AccountRow, SignOutRow } from "../../account-buttons";
@@ -6,8 +5,6 @@ import BackButton from "../../back-button";
 import NotificationSettings from "../../notification-settings";
 import PageHeader from "../../page-header";
 import { PageSuspense } from "../../spinner";
-
-export const metadata: Metadata = { title: "Settings · KTP Hub" };
 
 const sectionHeading = "mb-2 px-1 text-sm font-bold uppercase tracking-wide text-muted";
 

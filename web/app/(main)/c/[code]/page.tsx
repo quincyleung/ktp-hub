@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -13,8 +12,6 @@ import { BrandMark } from "../../../page-header";
 import LinkCheckin from "../../../link-checkin";
 import { PageSuspense } from "../../../spinner";
 import { card, primaryButton } from "../../../ui";
-
-export const metadata: Metadata = { title: "Check in · KTP Hub" };
 
 // Where a check-in QR code's link goes when it's scanned with a phone's own
 // Camera app (or the link is shared in a group chat). On iPhone that opens

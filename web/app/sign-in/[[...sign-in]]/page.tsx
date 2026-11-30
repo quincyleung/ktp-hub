@@ -1,9 +1,6 @@
 import { Suspense } from "react";
-import type { Metadata } from "next";
 import { SignIn } from "@clerk/nextjs";
 import { PageLoading } from "../../spinner";
-
-export const metadata: Metadata = { title: "Log In · KTP Hub" };
 
 export default function SignInPage() {
   return (

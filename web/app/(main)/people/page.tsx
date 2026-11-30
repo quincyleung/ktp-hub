@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { readFilters } from "@/lib/directory";
@@ -8,8 +7,6 @@ import { getViewer } from "@/lib/viewer";
 import PageHeader from "../../page-header";
 import PeopleView from "../../people-view";
 import { PageSuspense } from "../../spinner";
-
-export const metadata: Metadata = { title: "People · KTP Hub" };
 
 export default function PeoplePage({ searchParams }: PageProps<"/people">) {
   return (

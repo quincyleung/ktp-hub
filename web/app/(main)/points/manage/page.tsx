@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { currentQuarter, getBoardEntries, getBrothers } from "@/lib/points-data";
 import { quarterLabel } from "@/lib/quarters";
@@ -7,8 +6,6 @@ import BackButton from "../../../back-button";
 import PageHeader from "../../../page-header";
 import { ManagePoints } from "../../../points-manage";
 import { PageSuspense } from "../../../spinner";
-
-export const metadata: Metadata = { title: "Brothers' points · KTP Hub" };
 
 // Board only, this quarter: everyone's points (tap one to see or remove
 // what adds up to them), and adding dues or points to many brothers at once.

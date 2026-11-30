@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCheckins, getTodaysEvents, currentQuarter } from "@/lib/points-data";
 import { clockTime } from "@/lib/time";
@@ -9,8 +8,6 @@ import { CheckinList } from "../../../points-view";
 import { PageSuspense } from "../../../spinner";
 import StartCheckin from "../../../start-checkin";
 import { sectionTitle } from "../../../ui";
-
-export const metadata: Metadata = { title: "Run a check-in · KTP Hub" };
 
 export default function NewCheckinPage() {
   return (

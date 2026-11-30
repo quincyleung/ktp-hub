@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getProfile } from "@/lib/people";
 import { gradYearOptions } from "@/lib/profile-fields";
@@ -7,8 +6,6 @@ import BackButton from "../../../back-button";
 import ProfileForm from "../../../profile-form";
 import { pageTitle } from "../../../ui";
 import { PageSuspense } from "../../../spinner";
-
-export const metadata: Metadata = { title: "Edit profile · KTP Hub" };
 
 export default function EditProfilePage() {
   return (

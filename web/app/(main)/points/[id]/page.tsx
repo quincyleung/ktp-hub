@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { currentQuarter, getQuarters, getStandings } from "@/lib/points-data";
@@ -14,8 +13,6 @@ import { BrotherHistory } from "../../../points-manage";
 import { QuarterSwitcher, Requirements, Summary } from "../../../points-view";
 import { PageSuspense } from "../../../spinner";
 import { pageTitle, secondaryButton } from "../../../ui";
-
-export const metadata: Metadata = { title: "Points · KTP Hub" };
 
 // Board only: one brother's Points tab, as they see it, plus where each entry
 // came from and a Remove button. The leaderboard and Dues and points open it.

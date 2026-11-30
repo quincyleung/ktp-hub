@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getExtras, NO_EXTRAS, type Extras } from "@/lib/post-extras";
@@ -17,8 +16,6 @@ import LikeButton from "../../like-button";
 import PageHeader from "../../page-header";
 import PostExtrasView from "../../post-extras-view";
 import { PageSuspense } from "../../spinner";
-
-export const metadata: Metadata = { title: "Notifications · KTP Hub" };
 
 export default function NotificationsPage() {
   return (

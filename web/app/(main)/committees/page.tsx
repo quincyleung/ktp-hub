@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { notOver } from "@/lib/calendar-feed";
@@ -16,8 +15,6 @@ import PageHeader from "../../page-header";
 import PeopleStack from "../../people-stack";
 import { PageSuspense } from "../../spinner";
 import { card } from "../../ui";
-
-export const metadata: Metadata = { title: "Committees · KTP Hub" };
 
 // This quarter's committees: join the ones you're on, and see who else is.
 // Their meetings say "Your committee" on Home and Calendar. The board adds

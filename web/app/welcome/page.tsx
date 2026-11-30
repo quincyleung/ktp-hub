@@ -1,12 +1,9 @@
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getProfile } from "@/lib/people";
 import { gradYearOptions, splitList } from "@/lib/profile-fields";
 import { getViewer } from "@/lib/viewer";
 import OnboardingForm from "../onboarding-form";
 import { PageSuspense } from "../spinner";
-
-export const metadata: Metadata = { title: "Welcome · KTP Hub" };
 
 // First sign-in for members: photo, graduation year, majors and minors, then
 // turning on notifications.

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCheckins, getQuarters, getStandings, currentQuarter } from "@/lib/points-data";
@@ -11,8 +10,6 @@ import { CheckinList, History, Leaderboard, QuarterSwitcher, Requirements, Summa
 import ResetSample from "../../reset-sample";
 import { PageSuspense } from "../../spinner";
 import { card, primaryButton, secondaryButton, sectionTitle } from "../../ui";
-
-export const metadata: Metadata = { title: "Points · KTP Hub" };
 
 // /points?q=2026-autumn shows an earlier quarter.
 export default function PointsPage({ searchParams }: PageProps<"/points">) {

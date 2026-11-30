@@ -1,9 +1,6 @@
 import { Suspense } from "react";
-import type { Metadata } from "next";
 import { SignUp } from "@clerk/nextjs";
 import { PageLoading } from "../../spinner";
-
-export const metadata: Metadata = { title: "Sign Up · KTP Hub" };
 
 // The "use the email on file" hint is the form's subtitle (set in the root layout),
 // so it shows up together with the form.

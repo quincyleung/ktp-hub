@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCalendar } from "@/lib/posts";
 import { withRsvps } from "@/lib/rsvp-data";
@@ -7,8 +6,6 @@ import CalendarSubscribe from "../../calendar-subscribe";
 import CalendarView from "../../calendar-view";
 import PageHeader from "../../page-header";
 import { PageSuspense } from "../../spinner";
-
-export const metadata: Metadata = { title: "Calendar · KTP Hub" };
 
 // /calendar?day=2026-11-19 opens on that day (reminders link here).
 export default function CalendarPage({ searchParams }: PageProps<"/calendar">) {

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { requirement, type Category } from "@/lib/points";
 import { UUID } from "@/lib/posts";
@@ -9,8 +8,6 @@ import BackButton from "../../../back-button";
 import CheckinDisplay from "../../../checkin-display";
 import { PageSuspense } from "../../../spinner";
 import { pageTitle } from "../../../ui";
-
-export const metadata: Metadata = { title: "Check-in code · KTP Hub" };
 
 // /checkin/<id>: the code for one check-in. /checkin/sample: the guests' sample.
 export default function CheckinCodePage({ params }: PageProps<"/checkin/[id]">) {

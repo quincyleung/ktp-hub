@@ -1,12 +1,9 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { canRunCheckins, getViewer } from "@/lib/viewer";
 import PageHeader from "../../page-header";
 import Scanner from "../../scanner";
 import { PageSuspense } from "../../spinner";
-
-export const metadata: Metadata = { title: "Check in · KTP Hub" };
 
 // The round Check in button in the middle of the tabs.
 export default function CheckinPage() {

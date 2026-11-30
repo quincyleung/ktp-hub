@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { audienceOptions } from "@/lib/audience";
 import { getViewer } from "@/lib/viewer";
@@ -6,8 +5,6 @@ import BackButton from "../../back-button";
 import PostForm from "../../post-form";
 import { pageTitle } from "../../ui";
 import { PageSuspense } from "../../spinner";
-
-export const metadata: Metadata = { title: "New announcement · KTP Hub" };
 
 // The + button next to Announcements on Home opens this. The board can post to
 // anyone; committee leads only to the committees they lead.
