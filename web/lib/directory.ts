@@ -58,7 +58,6 @@ export type Filterable = {
   minor?: string | null;
   year: string | null;
   interests?: string[];
-  classes?: string[];
 };
 
 // Several majors match any of them (a minor counts); several years, any of them.
@@ -78,23 +77,12 @@ export function matches(p: Filterable, f: Filters): boolean {
   return true;
 }
 
-/** Does the search box text appear in their name, email, majors, minors, year, interests or classes? */
+/** Does the search box text appear in their name, email, majors, minors, year or interests? */
 export function searchHit(p: Filterable & { name: string; email: string }, q: string): boolean {
   if (!q) return true;
   const subjects = [...splitList(p.major), ...splitList(p.minor)];
-  const haystack = [
-    p.name,
-    p.email,
-    p.year ?? "",
-    ...subjects,
-    ...subjects.map(subjectName),
-    ...(p.interests ?? []),
-    ...(p.classes ?? []),
-  ];
-  // Spaces don't matter, so "cmsc14100" finds "CMSC 14100".
-  const squash = (s: string) => s.toLowerCase().replace(/\s+/g, "");
-  const qs = squash(q);
-  return haystack.some((s) => s.toLowerCase().includes(q) || squash(s).includes(qs));
+  const haystack = [p.name, p.email, p.year ?? "", ...subjects, ...subjects.map(subjectName), ...(p.interests ?? [])];
+  return haystack.some((s) => s.toLowerCase().includes(q));
 }
 
 export type FilterOption = { key: string; label: string; count: number };

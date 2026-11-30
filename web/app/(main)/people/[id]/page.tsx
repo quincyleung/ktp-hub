@@ -37,9 +37,8 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
     ["Hometown", p.hometown],
     ["Pledge class", p.pledgeClass],
   ].filter((d): d is [string, string] => !!d[1]);
-  const classes = p.classesNow.length + p.classesTaken.length;
   const empty =
-    details.length === 0 && p.interests.length === 0 && !p.about && !p.linkedin && !p.phone && !p.instagram && !classes;
+    details.length === 0 && p.interests.length === 0 && !p.about && !p.linkedin && !p.phone && !p.instagram;
   const first = p.name.split(" ")[0];
 
   return (
@@ -134,35 +133,6 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
             </li>
           ))}
         </ul>
-      )}
-
-      {classes > 0 && (
-        <section className="mt-6">
-          <h2 className="font-bold">Classes</h2>
-          {[
-            ["This quarter", p.classesNow],
-            ["Taken", p.classesTaken],
-          ].map(([label, list]) =>
-            list.length === 0 ? null : (
-              <div key={label as string} className="mt-2">
-                <h3 className="text-sm font-semibold text-muted">{label}</h3>
-                <ul className="mt-1.5 flex flex-wrap gap-2">
-                  {(list as string[]).map((c) => (
-                    <li key={c} className="max-w-full">
-                      {/* Who else has taken it: People, searched by the course code. */}
-                      <Link
-                        href={`/people?q=${encodeURIComponent(/^[A-Z]{4} \d{5}/.exec(c)?.[0] ?? c)}`}
-                        className="block truncate rounded-full bg-surface px-3 py-1 text-[15px] font-semibold transition active:opacity-70"
-                      >
-                        {c}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ),
-          )}
-        </section>
       )}
 
       {p.about && (

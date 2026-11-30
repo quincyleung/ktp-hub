@@ -1,19 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import {
-  courseList,
-  isGradYear,
-  MAX_CLASS,
-  MAX_CLASSES_NOW,
-  MAX_CLASSES_TAKEN,
-  MAX_LIST,
-  MAX_NAME,
-  normalizeInstagram,
-  normalizePhone,
-  splitList,
-} from "@/lib/profile-fields";
-import { quarterOf } from "@/lib/quarters";
+import { isGradYear, MAX_LIST, MAX_NAME, normalizeInstagram, normalizePhone, splitList } from "@/lib/profile-fields";
 import { db } from "@/lib/supabase";
 import { getViewer } from "@/lib/viewer";
 
@@ -22,25 +10,6 @@ export type ProfileResult = { ok: true; id: string } | { ok: false; error: strin
 class Invalid extends Error {}
 
 type Values = Record<string, string | string[] | null>;
-
-// Classes: "this quarter" is saved with today's quarter, so it moves to taken
-// on its own when the next quarter starts.
-function readClasses(form: FormData): Values {
-  const now = courseList(form.getAll("classes_now").map(String));
-  const taken = courseList(form.getAll("classes_taken").map(String));
-  if (now.length > MAX_CLASSES_NOW) throw new Invalid(`Add up to ${MAX_CLASSES_NOW} classes for this quarter.`);
-  if (taken.length > MAX_CLASSES_TAKEN) throw new Invalid(`Add up to ${MAX_CLASSES_TAKEN} classes you've taken.`);
-  if ([...now, ...taken].some((c) => c.length > MAX_CLASS)) {
-    throw new Invalid(`Keep each class under ${MAX_CLASS} characters.`);
-  }
-  // A class this quarter isn't also "taken".
-  const nowCodes = new Set(now.map((c) => /^[A-Z]{4} \d{5}/.exec(c)?.[0] ?? c.toLowerCase()));
-  return {
-    classes_now: now,
-    classes_now_quarter: quarterOf(new Date()),
-    classes_taken: taken.filter((c) => !nowCodes.has(/^[A-Z]{4} \d{5}/.exec(c)?.[0] ?? c.toLowerCase())),
-  };
-}
 
 const LIMITS = {
   pronouns: 30,
@@ -115,7 +84,6 @@ function readProfile(form: FormData): Values {
   const instagram = normalizeInstagram(String(form.get("instagram") ?? ""));
   if (instagram === "") throw new Invalid("That Instagram doesn't look right. Use your handle, like @name.");
   values.instagram = instagram;
-  Object.assign(values, readClasses(form));
 
   const interests = splitList(String(form.get("interests") ?? ""));
   if (interests.length > 10) throw new Invalid("Pick up to 10 interests.");

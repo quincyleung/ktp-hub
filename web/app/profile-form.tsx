@@ -3,10 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { Profile } from "@/lib/people";
-import { formatPhone, MAX_CLASSES_NOW, MAX_CLASSES_TAKEN, splitList } from "@/lib/profile-fields";
+import { formatPhone, splitList } from "@/lib/profile-fields";
 import PhotoPicker from "./photo-picker";
 import { updateProfile } from "./profile-actions";
-import { ClassesInput, GradYearSelect, ListInputs } from "./profile-fields";
+import { GradYearSelect, ListInputs } from "./profile-fields";
 import { Spinner } from "./spinner";
 import { field, primaryButton, secondaryButton } from "./ui";
 
@@ -37,15 +37,7 @@ function Field({
   );
 }
 
-export default function ProfileForm({
-  profile,
-  years,
-  quarter,
-}: {
-  profile: Profile;
-  years: string[];
-  quarter: string; // "Autumn 2026"
-}) {
+export default function ProfileForm({ profile, years }: { profile: Profile; years: string[] }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -121,22 +113,6 @@ export default function ProfileForm({
           />
         </span>
       </label>
-      <ClassesInput
-        name="classes_now"
-        label={`Taking this quarter (${quarter})`}
-        hint="Like CMSC 14100. Next quarter these move to the classes you've taken."
-        initial={profile.classesNow}
-        max={MAX_CLASSES_NOW}
-        placeholder="Add a class"
-      />
-      <ClassesInput
-        name="classes_taken"
-        label="Classes I've taken"
-        hint="Brothers can search People by class to find someone who's taken it."
-        initial={profile.classesTaken}
-        max={MAX_CLASSES_TAKEN}
-        placeholder="Add a class"
-      />
       <label className="block">
         <span className="font-semibold">Interests</span>{" "}
         <span className="text-muted">(separate with commas)</span>

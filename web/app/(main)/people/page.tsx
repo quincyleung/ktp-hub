@@ -29,20 +29,12 @@ async function PeopleContent({ searchParams }: Pick<PageProps<"/people">, "searc
   const viewer = await getViewer();
   if (!viewer) redirect("/");
   // ?major=economics&year=2027&interest=tennis
-  const params = await searchParams;
-  const filters = readFilters(params);
-  const q = typeof params.q === "string" ? params.q.slice(0, 80) : "";
+  const filters = readFilters(await searchParams);
   if (viewer.role === "guest") {
     return (
       <>
         <p className="mt-1 text-sm text-muted">Sample profiles for guests.</p>
-        <PeopleView
-          people={SAMPLE_PROFILES.map((p) => ({ ...p, classes: [...p.classesNow, ...p.classesTaken] }))}
-          isBoard={false}
-          myId={null}
-          initialFilters={filters}
-          initialQuery={q}
-        />
+        <PeopleView people={SAMPLE_PROFILES} isBoard={false} myId={null} initialFilters={filters} />
       </>
     );
   }
@@ -55,12 +47,6 @@ async function PeopleContent({ searchParams }: Pick<PageProps<"/people">, "searc
     );
   }
   return (
-    <PeopleView
-      people={people}
-      isBoard={viewer.role === "board"}
-      myId={viewer.memberId}
-      initialFilters={filters}
-      initialQuery={q}
-    />
+    <PeopleView people={people} isBoard={viewer.role === "board"} myId={viewer.memberId} initialFilters={filters} />
   );
 }

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getProfile } from "@/lib/people";
 import { gradYearOptions } from "@/lib/profile-fields";
-import { quarterLabel, quarterOf } from "@/lib/quarters";
 import { getViewer } from "@/lib/viewer";
 import BackButton from "../../../back-button";
 import ProfileForm from "../../../profile-form";
@@ -29,8 +28,5 @@ async function EditProfile() {
   if (!profile) {
     return <p className="mt-2 text-muted">Your profile couldn&apos;t load. Close and reopen the app to try again.</p>;
   }
-  const now = new Date();
-  return (
-    <ProfileForm profile={profile} years={gradYearOptions(now, profile.year)} quarter={quarterLabel(quarterOf(now))} />
-  );
+  return <ProfileForm profile={profile} years={gradYearOptions(new Date(), profile.year)} />;
 }

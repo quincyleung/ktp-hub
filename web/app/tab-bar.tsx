@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { CalendarIcon, HomeIcon, PeopleIcon, ScanIcon, TrophyIcon } from "./icons";
 
 const TABS = [
@@ -12,11 +13,41 @@ const TABS = [
   { href: "/people", label: "People", Icon: PeopleIcon },
 ];
 
+const NOT_TYPING = new Set(["button", "checkbox", "color", "file", "hidden", "image", "radio", "range", "reset", "submit"]);
+
+/** Does focusing this bring up the keyboard (or the iPhone's picker wheel)? */
+function opensKeyboard(el: EventTarget | null): boolean {
+  if (el instanceof HTMLInputElement) return !NOT_TYPING.has(el.type);
+  return el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || (el instanceof HTMLElement && el.isContentEditable);
+}
+
+// While the keyboard is up, iPhones let a bar fixed to the bottom drift up the
+// page as you scroll. The keyboard covers the tabs anyway, so tuck them away
+// while typing on a phone and bring them back when the field is left.
+function useTyping(): boolean {
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    if (!window.matchMedia("(pointer: coarse)").matches) return;
+    const onIn = (e: FocusEvent) => setTyping(opensKeyboard(e.target));
+    // Moving straight to the next field keeps them hidden.
+    const onOut = (e: FocusEvent) => setTyping(opensKeyboard(e.relatedTarget));
+    document.addEventListener("focusin", onIn);
+    document.addEventListener("focusout", onOut);
+    return () => {
+      document.removeEventListener("focusin", onIn);
+      document.removeEventListener("focusout", onOut);
+    };
+  }, []);
+  return typing;
+}
+
 export default function TabBar() {
   const pathname = usePathname();
+  const typing = useTyping();
   return (
     <nav
       aria-label="Main"
+      hidden={typing}
       className="fixed inset-x-0 bottom-0 z-20 animate-fade-in border-t border-line bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
     >
       <ul className="mx-auto grid max-w-md grid-cols-5">

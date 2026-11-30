@@ -1,7 +1,4 @@
 import "server-only";
-import { connection } from "next/server";
-import { courseList } from "./profile-fields";
-import { compareQuarters, isQuarter, quarterOf } from "./quarters";
 import { memberType, type MemberType } from "./roles";
 import { db } from "./supabase";
 
@@ -16,8 +13,8 @@ export type Person = {
   major: string | null;
 };
 
-/** A row in the People directory: enough to filter and search by major, year, interests and classes. */
-export type DirectoryPerson = Person & { minor: string | null; interests: string[]; classes: string[] };
+/** A row in the People directory: enough to filter by major, minor, year and interests. */
+export type DirectoryPerson = Person & { minor: string | null; interests: string[] };
 
 export type Profile = Person & {
   minor: string | null;
@@ -29,23 +26,7 @@ export type Profile = Person & {
   isLead: boolean; // a committee lead: can run check-ins for committee meetings
   phone: string | null; // "+13125550100"
   instagram: string | null; // handle, without the @
-  classesNow: string[]; // this quarter
-  classesTaken: string[]; // earlier quarters (last quarter's "now" moves here on its own)
 };
-
-/**
- * Splits the saved classes into this quarter's and earlier ones. Classes saved
- * as "this quarter" in an earlier quarter count as taken now.
- */
-function classesOf(m: Row, now: Date): { now: string[]; taken: string[] } {
-  const list = (v: unknown) => (Array.isArray(v) ? (v as string[]) : []);
-  const saved = list(m.classes_now);
-  const q = m.classes_now_quarter;
-  const current = isQuarter(q) && compareQuarters(q, quarterOf(now)) >= 0;
-  return current
-    ? { now: saved, taken: list(m.classes_taken) }
-    : { now: [], taken: courseList([...saved, ...list(m.classes_taken)]) };
-}
 
 type Row = Record<string, unknown>;
 const text = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
@@ -69,14 +50,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function getPeople(): Promise<{ people: DirectoryPerson[]; failed: boolean }> {
   const { data, error } = await db()
     .from("members")
-    .select("id, name, email, year, status, role, image_url, pronouns, major, minor, interests, classes_now, classes_taken")
+    .select("id, name, email, year, status, role, image_url, pronouns, major, minor, interests")
     .order("name", { ascending: true });
   if (error) console.error("Loading people failed:", error.message);
   const people = (data ?? []).map((m) => ({
     ...toPerson(m),
     minor: text(m.minor),
     interests: Array.isArray(m.interests) ? (m.interests as string[]) : [],
-    classes: [m.classes_now, m.classes_taken].flatMap((v) => (Array.isArray(v) ? (v as string[]) : [])),
   }));
   return { people, failed: !!error };
 }
@@ -84,11 +64,10 @@ export async function getPeople(): Promise<{ people: DirectoryPerson[]; failed: 
 /** One member's full profile. */
 export async function getProfile(id: string): Promise<Profile | null> {
   if (!UUID.test(id)) return null;
-  await connection(); // "this quarter" depends on today
   const { data, error } = await db()
     .from("members")
     .select(
-      "id, name, email, year, status, role, image_url, pronouns, major, minor, hometown, pledge_class, linkedin, interests, about, phone, instagram, classes_now, classes_now_quarter, classes_taken",
+      "id, name, email, year, status, role, image_url, pronouns, major, minor, hometown, pledge_class, linkedin, interests, about, phone, instagram",
     )
     .eq("id", id)
     .maybeSingle();
@@ -105,7 +84,6 @@ export async function getProfile(id: string): Promise<Profile | null> {
     isLead: data.role === "lead",
     phone: text(data.phone),
     instagram: text(data.instagram),
-    ...(({ now, taken }) => ({ classesNow: now, classesTaken: taken }))(classesOf(data, new Date())),
   };
 }
 
