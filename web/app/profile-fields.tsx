@@ -209,8 +209,15 @@ export const PledgeClassField = ({ defaultValue, optional }: Simple) => (
   />
 );
 
-export const PronounsField = ({ defaultValue }: Simple) => (
-  <TextField name="pronouns" label="Pronouns" defaultValue={defaultValue} placeholder="e.g. she/her" maxLength={30} />
+export const PronounsField = ({ defaultValue, optional }: Simple) => (
+  <TextField
+    name="pronouns"
+    label="Pronouns"
+    defaultValue={defaultValue}
+    placeholder="e.g. she/her"
+    maxLength={30}
+    optional={optional}
+  />
 );
 
 export const LinkedInField = ({ defaultValue }: Simple) => (

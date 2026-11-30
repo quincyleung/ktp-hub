@@ -79,15 +79,16 @@ function readText(form: FormData, names: (keyof typeof LIMITS)[]): Values {
   return values;
 }
 
-// Onboarding's first step: the basics, plus hometown and pledge class (optional).
-function readFirstStep(form: FormData): Values {
-  return { ...readBasics(form), ...readText(form, ["hometown", "pledge_class"]) };
+// The profile in onboarding's three steps; Edit profile saves all of it at once.
+
+// Step 1: photo (saved separately), pronouns, graduation year, majors, minors.
+function readStepOne(form: FormData): Values {
+  return { ...readBasics(form), ...readText(form, ["pronouns"]) };
 }
 
-// Pronouns, LinkedIn, phone, Instagram, interests and About me: onboarding's
-// second step (all optional), and the rest of the full profile.
-function readMore(form: FormData): Values {
-  const values = readText(form, ["pronouns", "about"]);
+// Step 2 (all optional): hometown, pledge class, LinkedIn, phone, Instagram.
+function readStepTwo(form: FormData): Values {
+  const values = readText(form, ["hometown", "pledge_class"]);
   values.linkedin = linkedinUrl(String(form.get("linkedin") ?? "").trim());
 
   const phone = normalizePhone(String(form.get("phone") ?? ""));
@@ -96,7 +97,12 @@ function readMore(form: FormData): Values {
   const instagram = normalizeInstagram(String(form.get("instagram") ?? ""));
   if (instagram === "") throw new Invalid("That Instagram doesn't look right. Use your handle, like @name.");
   values.instagram = instagram;
+  return values;
+}
 
+// Step 3 (all optional): interests and About me.
+function readStepThree(form: FormData): Values {
+  const values = readText(form, ["about"]);
   const interests = splitList(String(form.get("interests") ?? ""));
   if (interests.length > 10) throw new Invalid("Pick up to 10 interests.");
   if (interests.some((s) => s.length > 30)) throw new Invalid("Keep each interest under 30 characters.");
@@ -104,8 +110,10 @@ function readMore(form: FormData): Values {
   return values;
 }
 
+const ONBOARDING_STEPS = [readStepOne, readStepTwo, readStepThree];
+
 function readProfile(form: FormData): Values {
-  return { ...readFirstStep(form), ...readMore(form) };
+  return Object.assign({}, ...ONBOARDING_STEPS.map((read) => read(form)));
 }
 
 // Members edit only their own row. The roster import keeps what they enter.
@@ -135,14 +143,12 @@ export async function updateProfile(form: FormData): Promise<ProfileResult> {
   return result;
 }
 
-// Onboarding. (The photo goes straight from the browser to the sign-in account.)
-export async function saveBasics(form: FormData): Promise<ProfileResult> {
-  return save(form, readFirstStep, "saveBasics");
-}
-
-// Onboarding's second step.
-export async function saveMore(form: FormData): Promise<ProfileResult> {
-  return save(form, readMore, "saveMore");
+// One onboarding step (1, 2 or 3). The photo goes straight from the browser
+// to the sign-in account.
+export async function saveOnboardingStep(step: number, form: FormData): Promise<ProfileResult> {
+  const read = Number.isInteger(step) ? ONBOARDING_STEPS[step - 1] : undefined;
+  if (!read) return { ok: false, error: "That didn't look right." };
+  return save(form, read, `onboarding step ${step}`);
 }
 
 // Board only: makes a brother a committee lead (they can run check-ins for

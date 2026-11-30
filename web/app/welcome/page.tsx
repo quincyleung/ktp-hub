@@ -5,9 +5,9 @@ import { getViewer } from "@/lib/viewer";
 import OnboardingForm from "../onboarding-form";
 import { PageSuspense } from "../spinner";
 
-// First sign-in for members: photo, graduation year, majors, minors, hometown
-// and pledge class; then pronouns, LinkedIn, phone, Instagram, interests and
-// About me; then notifications.
+// First sign-in for members: photo, pronouns, graduation year, majors and
+// minors; then hometown, pledge class, LinkedIn, phone and Instagram; then
+// interests and About me; then notifications.
 // Home sends members here until they have a graduation year and a major.
 // It sits outside the tabs so it reads as one step, not another page.
 export default function WelcomePage() {
