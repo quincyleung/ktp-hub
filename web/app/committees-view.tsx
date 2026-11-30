@@ -238,8 +238,9 @@ export function CommitteesHeader({
   );
 }
 
-// A small card in the middle of the screen, sized to its two questions (like
-// the Photos app's "New Album" box).
+// A small card in the upper part of the screen, sized to its two questions
+// (like the Photos app's "New Album" box). It sits high so a phone's keyboard,
+// which takes about the bottom 40% of the screen, opens below it.
 function AddCommitteeDialog({
   open,
   onClose,
@@ -285,7 +286,7 @@ function AddCommitteeDialog({
     ? people
         .filter((p) => !picked.has(p.id) && p.name.toLowerCase().includes(q))
         .sort((a, b) => Number(!a.name.toLowerCase().startsWith(q)) - Number(!b.name.toLowerCase().startsWith(q)))
-        .slice(0, 6)
+        .slice(0, 4)
     : [];
   function pick(p: Brother) {
     setLeads((ls) => [...ls, p]);
@@ -308,7 +309,7 @@ function AddCommitteeDialog({
       aria-labelledby="new-committee"
       onClose={close}
       onClick={(e) => e.target === e.currentTarget && close()}
-      className="m-auto max-h-[calc(100svh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-2xl bg-surface p-5 text-foreground shadow-2xl transition duration-200 ease-out backdrop:bg-black/40 starting:scale-95 starting:opacity-0"
+      className="mx-auto mb-auto mt-[max(calc(env(safe-area-inset-top)+1rem),12svh)] max-h-[calc(100svh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-2xl bg-surface p-5 text-foreground shadow-2xl transition duration-200 ease-out backdrop:bg-black/40 starting:scale-95 starting:opacity-0"
     >
       <form
         onSubmit={(e) => {
