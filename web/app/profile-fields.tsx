@@ -8,7 +8,7 @@ import { field } from "./ui";
 // Marks a box you have to fill in, in the site's green. Screen readers hear
 // "required" from the box itself, so the star is hidden from them.
 const RequiredMark = () => (
-  <span aria-hidden="true" className="text-eyebrow">
+  <span aria-hidden="true" className="text-[17.5px] text-eyebrow">
     {" "}*
   </span>
 );
