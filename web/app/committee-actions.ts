@@ -1,13 +1,15 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { getGoogleEvents } from "@/lib/gcal";
 import { UUID } from "@/lib/posts";
 import { quarterOf } from "@/lib/quarters";
-import { splitNames } from "@/lib/rsvp";
+import { meetingMatch, splitNames } from "@/lib/rsvp";
 import { db } from "@/lib/supabase";
 import { getViewer } from "@/lib/viewer";
 
-// Committees: the board adds this quarter's; anyone signed in joins or leaves.
+// Committees come from this quarter's calendar (see addCalendarCommittees),
+// and the board can add more or edit them; anyone signed in joins or leaves.
 
 type Result = { ok: true } | { ok: false; error: string };
 const fail = (error: string): Result => ({ ok: false, error });
@@ -52,25 +54,26 @@ export async function updateCommittee(id: string, name: string, otherNames: stri
   if (typeof id !== "string" || !UUID.test(id)) return fail("That committee doesn't exist.");
   const names = cleanNames(name, otherNames);
   if (typeof names === "string") return fail(names);
+  // Renamed: keep the old name if this quarter's calendar still uses it, so
+  // those meetings stay with this committee instead of coming back as a new one.
+  const { data: old } = await db().from("committees").select("name").eq("id", id).maybeSingle();
+  const was = old?.name as string | undefined;
+  const same = (n: string) => n.toLowerCase() === was?.toLowerCase();
+  if (was && !same(names.name) && !names.aliases.some(same) && names.aliases.length < 10) {
+    const quarter = quarterOf(new Date());
+    const stillUsed = (await getGoogleEvents()).some(
+      (e) =>
+        quarterOf(new Date(e.start)) === quarter &&
+        meetingMatch(e.title, [was]) > 0 &&
+        meetingMatch(e.title, [names.name, ...names.aliases]) === 0,
+    );
+    if (stillUsed) names.aliases.push(was);
+  }
   const { error } = await db().from("committees").update(names).eq("id", id);
   if (error?.code === "23505") return fail(`There's already a committee called ${names.name}.`);
   if (error) {
     console.error("updateCommittee failed:", error.message);
     return fail("The changes didn't save. Try again.");
-  }
-  refresh();
-  return { ok: true };
-}
-
-/** Board: removes a committee and everyone's place on it. */
-export async function removeCommittee(id: string): Promise<Result> {
-  const viewer = await boardOnly();
-  if (!viewer) return fail("Only the board can remove committees.");
-  if (typeof id !== "string" || !UUID.test(id)) return fail("That committee doesn't exist.");
-  const { error } = await db().from("committees").delete().eq("id", id);
-  if (error) {
-    console.error("removeCommittee failed:", error.message);
-    return fail("The committee couldn't be removed. Try again.");
   }
   refresh();
   return { ok: true };

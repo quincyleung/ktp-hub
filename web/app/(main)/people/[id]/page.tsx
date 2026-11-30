@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { getMemberCommittees, getProfile, type MemberCommittee } from "@/lib/people";
+import { getGoogleEvents } from "@/lib/gcal";
+import { getProfile } from "@/lib/people";
 import { getSampleProfile } from "@/lib/sample-people";
 import { BADGE } from "@/lib/roles";
+import { addCalendarCommittees, getCommittees } from "@/lib/rsvp-data";
 import { getViewer } from "@/lib/viewer";
 import Avatar from "../../../avatar";
 import BackButton from "../../../back-button";
@@ -58,7 +60,7 @@ function Rows({ rows }: { rows: [string, React.ReactNode][] }) {
   );
 }
 
-const committeeList = (committees: MemberCommittee[]) => (
+const committeeList = (committees: { name: string; lead: boolean }[]) => (
   <ul>
     {committees.map((c) => (
       <li key={c.name}>
@@ -77,7 +79,13 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
   const isGuest = viewer.role === "guest";
   const p = isGuest ? getSampleProfile(id) : await getProfile(id);
   if (!p) notFound();
-  const committees = isGuest ? [] : await getMemberCommittees(p.id);
+  // The board's lead switch lists every committee, so make sure the calendar's are in.
+  if (viewer.role === "board") await addCalendarCommittees(await getGoogleEvents());
+  const all = isGuest ? [] : (await getCommittees(viewer)).committees;
+  const leads = (c: (typeof all)[number]) => c.leads.some((l) => l.id === p.id);
+  const committees = all
+    .filter((c) => leads(c) || c.members.some((m) => m.id === p.id))
+    .map((c) => ({ name: c.name, lead: leads(c) }));
 
   const isMe = viewer.memberId === p.id;
   const first = p.name.split(" ")[0];
@@ -139,7 +147,11 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
 
       {/* The board picks committee leads here. Board members already run check-ins. */}
       {viewer.role === "board" && p.type !== "board" && p.type !== "alumni" && (
-        <LeadToggle memberId={p.id} isLead={p.isLead} />
+        <LeadToggle
+          memberId={p.id}
+          isLead={p.isLead}
+          committees={all.map((c) => ({ id: c.id, name: c.name, led: leads(c) }))}
+        />
       )}
 
       {(p.hometown || p.about || p.interests.length > 0) && (

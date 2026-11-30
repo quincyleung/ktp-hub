@@ -2,7 +2,7 @@ import "server-only";
 import { connection } from "next/server";
 import { notOver, type CalendarItem } from "./calendar-feed";
 import { quarterOf } from "./quarters";
-import { meetingMatch, type CommitteeTag, type RsvpPerson, type RsvpSummary } from "./rsvp";
+import { committeeCore, meetingMatch, withoutCommittee, type CommitteeTag, type RsvpPerson, type RsvpSummary } from "./rsvp";
 import { db } from "./supabase";
 import type { Viewer } from "./viewer";
 
@@ -114,6 +114,34 @@ export async function getCommittees(viewer: Viewer, at?: Date): Promise<{ commit
     };
   });
   return { committees, failed: !!error };
+}
+
+/**
+ * Adds this quarter's committees from the calendar: each meeting with
+ * "Committee" in its title that no committee matches yet.
+ */
+export async function addCalendarCommittees(events: CalendarItem[]): Promise<void> {
+  await connection();
+  const quarter = quarterOf(new Date());
+  const { data, error } = await db().from("committees").select("name, aliases").eq("quarter", quarter);
+  if (error) {
+    console.error("Checking the calendar's committees failed:", error.message);
+    return;
+  }
+  const known = (data ?? []).map((c) => [c.name as string, ...((c.aliases as string[] | null) ?? [])]);
+  const found = new Map<string, string>();
+  for (const e of events) {
+    if (quarterOf(new Date(e.start)) !== quarter || !/\bcommittee\b/i.test(e.title)) continue;
+    if (known.some((names) => meetingMatch(e.title, names) > 0)) continue;
+    const name = withoutCommittee(e.title).slice(0, 60).trim();
+    const core = committeeCore(name);
+    if (core && !found.has(core)) found.set(core, name);
+  }
+  for (const name of found.values()) {
+    const { error } = await db().from("committees").insert({ quarter, name });
+    // 23505: someone else's visit added it a moment ago.
+    if (error && error.code !== "23505") console.error(`Adding the ${name} committee failed:`, error.message);
+  }
 }
 
 /** The committee whose meeting this is, if any (the closest match). */

@@ -3,22 +3,21 @@ import { redirect } from "next/navigation";
 import { notOver } from "@/lib/calendar-feed";
 import { getGoogleEvents } from "@/lib/gcal";
 import { quarterLabel, quarterOf } from "@/lib/quarters";
-import { committeeCore, withoutCommittee } from "@/lib/rsvp";
 import { memberType } from "@/lib/roles";
-import { committeeOf, getCommittees } from "@/lib/rsvp-data";
+import { addCalendarCommittees, committeeOf, getCommittees } from "@/lib/rsvp-data";
 import { db } from "@/lib/supabase";
 import { clockTime, dayLabel } from "@/lib/time";
 import { getViewer } from "@/lib/viewer";
 import BackButton from "../../back-button";
-import { AddCommittee, CommitteeEditor, JoinButton } from "../../committees-view";
-import PageHeader from "../../page-header";
+import { CommitteeEditor, CommitteesHeader, JoinButton } from "../../committees-view";
 import PeopleStack from "../../people-stack";
 import { PageSuspense } from "../../spinner";
 import { card } from "../../ui";
 
-// This quarter's committees: join the ones you're on, and see who else is.
-// Their meetings say "Your committee" on Home and Calendar. The board adds
-// them, with suggestions from this quarter's Google Calendar.
+// This quarter's committees, straight from the calendar (each meeting with
+// "Committee" in its title): join the ones you're on, and see who else is.
+// Their meetings say "Your committee" on Home and Calendar. The board can
+// add one that isn't on the calendar, rename them, and pick leads.
 export default function CommitteesPage() {
   return (
     <PageSuspense label="Loading committees">
@@ -32,9 +31,10 @@ async function CommitteesContent() {
   const viewer = await getViewer();
   if (!viewer) redirect("/");
   const isBoard = viewer.role === "board";
-  const [{ committees, failed }, events, roster] = await Promise.all([
+  const events = await getGoogleEvents();
+  await addCalendarCommittees(events);
+  const [{ committees, failed }, roster] = await Promise.all([
     getCommittees(viewer),
-    getGoogleEvents(),
     // The board picks leads from the roster (not alumni).
     isBoard
       ? db().from("members").select("id, name, role, status").order("name")
@@ -55,25 +55,14 @@ async function CommitteesContent() {
     if (c && !next.has(c.id)) next.set(c.id, e);
   }
 
-  // Board: committee meetings on this quarter's calendar that no committee matches yet.
-  const suggestions = new Map<string, string>();
-  if (isBoard) {
-    for (const e of events) {
-      if (quarterOf(new Date(e.start)) !== quarter || !/\bcommittee\b/i.test(e.title)) continue;
-      if (committeeOf(e.title, committees)) continue;
-      const name = withoutCommittee(e.title);
-      const core = committeeCore(name);
-      if (core && !suggestions.has(core)) suggestions.set(core, name);
-    }
-  }
-
   return (
     <>
-      <PageHeader title="Committees" />
-      <p className="mt-1 text-[15px] text-muted">
-        {quarterLabel(quarter)}.
-        {isGuest && " As a guest, joining only counts for you."}
-      </p>
+      <CommitteesHeader canAdd={isBoard}>
+        <p className="mt-1 text-[15px] text-muted">
+          {quarterLabel(quarter)}.
+          {isGuest && " As a guest, joining only counts for you."}
+        </p>
+      </CommitteesHeader>
       {failed && (
         <p role="alert" className="mt-4 rounded-lg bg-red-500/10 px-3 py-2 text-red-700 dark:text-red-300">
           Committees couldn&apos;t load. Close and reopen the app to try again.
@@ -81,9 +70,7 @@ async function CommitteesContent() {
       )}
 
       {committees.length === 0 && !failed ? (
-        <p className="mt-6 text-muted">
-          {isBoard ? "No committees yet this quarter. Add them below." : "The board hasn't added this quarter's committees yet."}
-        </p>
+        <p className="mt-6 text-muted">No committee meetings on the calendar yet this quarter.</p>
       ) : (
         <ul className="mt-4 space-y-3">
           {committees.map((c) => {
@@ -121,8 +108,6 @@ async function CommitteesContent() {
           })}
         </ul>
       )}
-
-      {isBoard && <AddCommittee suggestions={[...suggestions.values()]} />}
     </>
   );
 }

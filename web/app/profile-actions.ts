@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { isGradYear, MAX_LIST, MAX_NAME, normalizeInstagram, normalizePhone, splitList } from "@/lib/profile-fields";
+import { quarterOf } from "@/lib/quarters";
 import { db } from "@/lib/supabase";
 import { getViewer } from "@/lib/viewer";
 
@@ -168,6 +169,15 @@ export async function setCommitteeLead(memberId: string, lead: boolean): Promise
   if (error || !data?.length) {
     if (error) console.error("setCommitteeLead failed:", error.message);
     return { ok: false, error: error ? "That couldn't be saved. Try again." : "Board members can already run check-ins." };
+  }
+  // No longer a lead: no longer leading any of this quarter's committees either.
+  if (!lead) {
+    const { data: committees } = await db().from("committees").select("id").eq("quarter", quarterOf(new Date()));
+    const ids = (committees ?? []).map((c) => c.id as string);
+    const { error: leadsError } = ids.length
+      ? await db().from("committee_leads").delete().eq("member_id", memberId).in("committee_id", ids)
+      : { error: null };
+    if (leadsError) console.error("Removing them as a committee's lead failed:", leadsError.message);
   }
   refresh();
   return { ok: true };

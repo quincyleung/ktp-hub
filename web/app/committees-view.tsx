@@ -2,10 +2,11 @@
 
 import { useState, useTransition } from "react";
 import type { RsvpPerson } from "@/lib/rsvp";
-import { addCommittee, joinCommittee, removeCommittee, setLeadOf, updateCommittee } from "./committee-actions";
+import { addCommittee, joinCommittee, setLeadOf, updateCommittee } from "./committee-actions";
 import { CheckIcon, PlusIcon, XIcon } from "./icons";
+import PageHeader from "./page-header";
 import { Spinner } from "./spinner";
-import { field, primaryButton, sectionTitle } from "./ui";
+import { card, field, primaryButton } from "./ui";
 
 const errorText = "mt-2 text-sm text-red-700 dark:text-red-300";
 
@@ -143,7 +144,7 @@ function LeadsPicker({ id, leads, people }: { id: string; leads: RsvpPerson[]; p
   );
 }
 
-/** Board: leads, rename, change the other names, or remove (two taps). */
+/** Board: leads, rename, or change the other names. */
 export function CommitteeEditor({
   id,
   name,
@@ -159,7 +160,6 @@ export function CommitteeEditor({
 }) {
   const [newName, setNewName] = useState(name);
   const [other, setOther] = useState(aliases.join(", "));
-  const [confirm, setConfirm] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
   const run = (fn: () => Promise<{ ok: true } | { ok: false; error: string }>, done: string) => {
@@ -192,85 +192,66 @@ export function CommitteeEditor({
             {message.text}
           </p>
         )}
-        <div className="flex gap-2">
-          <button type="submit" disabled={pending} className="h-11 flex-1 rounded-xl bg-navy font-semibold text-white disabled:opacity-60">
-            {pending ? <Spinner /> : "Save"}
-          </button>
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => (confirm ? run(() => removeCommittee(id), "Removed.") : setConfirm(true))}
-            onBlur={() => setConfirm(false)}
-            className={`h-11 flex-1 rounded-xl font-semibold disabled:opacity-60 ${
-              confirm ? "bg-red-600 text-white" : "border border-line bg-background text-red-700 dark:text-red-300"
-            }`}
-          >
-            {confirm ? "Tap again to remove" : "Remove committee"}
-          </button>
-        </div>
+        <button type="submit" disabled={pending} className="h-11 w-full rounded-xl bg-navy font-semibold text-white disabled:opacity-60">
+          {pending ? <Spinner /> : "Save"}
+        </button>
       </form>
     </details>
   );
 }
 
-/** Board: add a committee, or one tap on a suggestion from this quarter's calendar. */
-export function AddCommittee({ suggestions }: { suggestions: string[] }) {
+/**
+ * The page title, with a + for the board to add a committee that isn't on
+ * the calendar. `children` (the quarter) goes under the title, above the form.
+ */
+export function CommitteesHeader({ canAdd, children }: { canAdd: boolean; children?: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [other, setOther] = useState("");
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const add = (n: string, o: string) => {
-    setMessage(null);
+  function add() {
+    setError(null);
     startTransition(async () => {
-      const r = await addCommittee(n, o);
-      if (r.ok) {
-        setMessage({ ok: true, text: `Added ${n.trim()}.` });
-        setName("");
-        setOther("");
-      } else {
-        setMessage({ ok: false, text: r.error });
-      }
+      const r = await addCommittee(name, other);
+      if (!r.ok) return setError(r.error);
+      setName("");
+      setOther("");
+      setOpen(false);
     });
-  };
+  }
   return (
-    <section className="mt-10">
-      <h2 className={sectionTitle}>Add a committee</h2>
-      {suggestions.length > 0 && (
-        <>
-          <p className="mt-1 text-[15px] text-muted">On this quarter&apos;s calendar:</p>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {suggestions.map((s) => (
-              <li key={s}>
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => add(s, "")}
-                  className="inline-flex h-9 items-center gap-1 rounded-full bg-accent/10 pl-3 pr-4 text-[15px] font-semibold text-accent transition active:opacity-80 disabled:opacity-60"
-                >
-                  <PlusIcon className="h-4 w-4" /> {s}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      <form
-        className="mt-4 space-y-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          add(name, other);
-        }}
-      >
-        <NamesFields name={name} setName={setName} other={other} setOther={setOther} />
-        {message && (
-          <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-[15px] text-accent" : errorText}>
-            {message.text}
-          </p>
+    <>
+      <PageHeader title="Committees">
+        {canAdd && (
+          <button
+            type="button"
+            onClick={() => setOpen(!open)}
+            aria-expanded={open}
+            aria-label={open ? "Close" : "Add a committee"}
+            title={open ? "Close" : "Add a committee"}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy text-white transition active:opacity-80"
+          >
+            {open ? <XIcon className="h-5 w-5" /> : <PlusIcon className="h-5 w-5" />}
+          </button>
         )}
-        <button type="submit" className={primaryButton} disabled={pending}>
-          {pending ? <Spinner /> : "Add committee"}
-        </button>
-      </form>
-    </section>
+      </PageHeader>
+      {children}
+      {open && (
+        <form
+          className={`${card} mt-4 space-y-3`}
+          onSubmit={(e) => {
+            e.preventDefault();
+            add();
+          }}
+        >
+          <NamesFields name={name} setName={setName} other={other} setOther={setOther} />
+          {error && <p role="alert" className={errorText}>{error}</p>}
+          <button type="submit" className={primaryButton} disabled={pending}>
+            {pending ? <Spinner /> : "Add committee"}
+          </button>
+        </form>
+      )}
+    </>
   );
 }
