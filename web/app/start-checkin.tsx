@@ -35,7 +35,7 @@ export default function StartCheckin({ events, isLead }: { events: TodayEvent[];
   const router = useRouter();
   const [choice, setChoice] = useState<string>(events[0]?.key ?? "other");
   const [title, setTitle] = useState("");
-  const [minutes, setMinutes] = useState(120);
+  const [minutes, setMinutes] = useState(60);
   const first = isLead ? "committee" : events[0] ? guessCategory(events[0].title) : "chapter";
   const [category, setCategory] = useState<Category>(first);
   const [points, setPoints] = useState(requirement(first).perEvent);
@@ -64,6 +64,7 @@ export default function StartCheckin({ events, isLead }: { events: TodayEvent[];
     });
   }
 
+  const req = requirement(category);
   const option = (on: boolean) =>
     `flex cursor-pointer items-center gap-3 rounded-xl border-2 px-4 py-3 transition-colors ${
       on ? "border-accent bg-accent/5" : "border-line bg-surface"
@@ -163,12 +164,9 @@ export default function StartCheckin({ events, isLead }: { events: TodayEvent[];
           />
         </label>
       </div>
-      {requirement(category).bonus && (
-        <p className="-mt-3 text-[15px] text-muted">
-          {requirement(category).label} counts up to {requirement(category).max} points (
-          {requirement(category).bonus}).
-        </p>
-      )}
+      <p className="-mt-3 text-[15px] text-muted">
+        {req.label} counts up to {req.max} points{req.bonus ? ` (${req.bonus})` : ""}.
+      </p>
 
       {error && (
         <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-[15px] text-red-700 dark:text-red-300">
