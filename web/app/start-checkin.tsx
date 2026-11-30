@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { eventType, type EventType } from "@/lib/event-types";
 import { CHECKIN_CATEGORIES, requirement, type Category } from "@/lib/points";
 import { startCheckin } from "./points-actions";
 import { Spinner } from "./spinner";
@@ -16,16 +17,17 @@ const LENGTHS = [
   { minutes: 180, label: "3 hours" },
 ];
 
-// A good first guess at the kind of event, from its name. Easy to change.
-function guessCategory(title: string): Category {
-  const t = title.toLowerCase();
-  if (/chapter/.test(t)) return "chapter";
-  if (/social|formal|mixer|party/.test(t)) return "social";
-  if (/service|volunteer|fundrais|philanthropy/.test(t)) return "service";
-  if (/rush|recruit|info session|coffee chat/.test(t)) return "membership";
-  if (/committee/.test(t)) return "committee";
-  return "chapter";
-}
+// A good first guess at the kind of event, from its name (the same rules as
+// the calendar's colors). Easy to change.
+const FOR_TYPE: Record<EventType, Category> = {
+  chapter: "chapter",
+  committee: "committee",
+  rush: "membership",
+  social: "social",
+  fundraising: "service",
+  other: "chapter",
+};
+const guessCategory = (title: string): Category => FOR_TYPE[eventType(title)];
 
 // Board and committee leads: pick today's event (or name one), what kind it
 // is and what it's worth, then show the code.
@@ -64,7 +66,7 @@ export default function StartCheckin({ events, isLead }: { events: TodayEvent[];
 
   const option = (on: boolean) =>
     `flex cursor-pointer items-center gap-3 rounded-xl border-2 px-4 py-3 transition-colors ${
-      on ? "border-accent bg-accent/5" : "border-transparent bg-surface"
+      on ? "border-accent bg-accent/5" : "border-line bg-surface"
     }`;
 
   return (

@@ -108,7 +108,7 @@ export function Summary({
           </p>
           <p
             className={`mt-3 inline-flex rounded-full px-2.5 py-0.5 text-sm font-bold ${
-              tally.duesPaid ? "bg-accent/10 text-accent" : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+              tally.duesPaid ? "bg-brand-green/15 text-eyebrow" : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
             }`}
           >
             {tally.duesPaid ? "Dues paid" : "Dues not paid yet"}
@@ -131,7 +131,7 @@ export function Requirements({ tally }: { tally: Tally }) {
             <li key={r.key}>
               <div className="flex items-baseline justify-between gap-3">
                 <span className="flex min-w-0 items-center gap-1.5 font-semibold">
-                  {r.met && <CheckIcon className="h-4 w-4 shrink-0 text-accent [stroke-width:3]" />}
+                  {r.met && <CheckIcon className="h-4 w-4 shrink-0 text-eyebrow [stroke-width:3]" />}
                   <span className="truncate">{r.label}</span>
                 </span>
                 <span className="shrink-0 text-[15px] tabular-nums text-muted">
@@ -147,7 +147,8 @@ export function Requirements({ tally }: { tally: Tally }) {
               </div>
               <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
                 <div
-                  className="h-full rounded-full bg-accent"
+                  // Green once it's met, like the site's green for done.
+                  className={`h-full rounded-full ${r.met ? "bg-brand-green" : "bg-accent"}`}
                   style={{ width: `${Math.min(100, (r.counted / r.required) * 100)}%` }}
                 />
               </div>

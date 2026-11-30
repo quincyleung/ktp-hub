@@ -30,7 +30,7 @@ export default function PollCard({ postId, poll, isGuest }: { postId: string; po
   const voted = shown.myVote !== null;
   return (
     <section className="mt-3 rounded-xl border border-line bg-background p-3" aria-label="Poll">
-      <p className="flex items-center gap-1.5 px-1 text-[13px] font-bold uppercase tracking-[0.08em] text-accent">
+      <p className="flex items-center gap-1.5 px-1 text-[13px] font-semibold uppercase tracking-[0.1em] text-eyebrow">
         <PollIcon className="h-4 w-4" /> Poll
       </p>
       <ul className="mt-2 space-y-2">

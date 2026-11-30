@@ -33,7 +33,7 @@ export default function NotificationsStep({ push }: { push: ReturnType<typeof us
       </p>
 
       {/* What one looks like on the lock screen. */}
-      <div aria-hidden="true" className="mt-6 rounded-2xl bg-surface p-3.5 shadow-sm">
+      <div aria-hidden="true" className="mt-6 rounded-2xl border border-line bg-surface p-3.5 shadow-card">
         <div className="flex items-start gap-3">
           <BrandMark size={38} />
           <div className="min-w-0 flex-1">

@@ -6,7 +6,7 @@ import { checkinUrl, isOpen } from "@/lib/checkin";
 import { getGoogleEvents } from "@/lib/gcal";
 import { isCategory, requirement, type Category } from "@/lib/points";
 import { getTotal } from "@/lib/points-data";
-import { UUID } from "@/lib/posts";
+import { notifyChapter, UUID } from "@/lib/posts";
 import { quarterOf } from "@/lib/quarters";
 import { sampleAttendees, sampleStandings, SAMPLE_EVENT } from "@/lib/sample-points";
 import { parseScan, SAMPLE_CODE } from "@/lib/scan";
@@ -367,6 +367,23 @@ export async function setInactive(memberId: string, inactive: boolean): Promise<
   return { ok: true };
 }
 
+/** Tells each brother who just got points, on their phones. It doesn't stop the points if it fails. */
+async function notifyPoints(memberIds: string[], category: Category, points: number, note: string) {
+  try {
+    const { data, error } = await db().from("members").select("email_lower").in("id", memberIds);
+    if (error) throw new Error(error.message);
+    const emails = new Set((data ?? []).map((m) => m.email_lower as string).filter(Boolean));
+    const label = requirement(category).label;
+    const amount = `${points > 0 ? "+" : "−"}${Math.abs(points)} ${Math.abs(points) === 1 ? "point" : "points"}`;
+    const title =
+      category === "dues" ? "Dues marked paid" : points > 0 ? `${amount} for ${label}` : `${amount} from ${label}`;
+    const body = category === "dues" ? `${amount} for Dues. Thanks!` : note;
+    await notifyChapter({ title, body, url: "/points" }, "announcement", new Set(), emails);
+  } catch (err) {
+    console.error("Point notification failed:", err);
+  }
+}
+
 /**
  * Board: the same points for one or more brothers, like everyone at a
  * fundraiser, or dues (always the full 20, once a quarter: anyone who
@@ -420,6 +437,7 @@ export async function addPoints(input: {
     console.error("addPoints failed:", error.message);
     return fail("The points couldn't be saved. Try again.");
   }
+  await notifyPoints(todo, category, points, note);
   refresh();
   return { ok: true, added: todo.length, skipped: ids.length - todo.length };
 }

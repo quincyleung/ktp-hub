@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import { getScope } from "@/lib/audience";
+import { getPointUpdates } from "@/lib/points-data";
 import { getLatestPostAt } from "@/lib/posts";
 import { getViewer } from "@/lib/viewer";
 import { Bell } from "../bell";
@@ -35,7 +36,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex h-14 w-full max-w-md items-center justify-between px-4">
           <Link href="/" className="flex items-center gap-2">
             <BrandMark size={30} />
-            <span className="text-lg font-bold tracking-tight">KTP Hub</span>
+            <span className="font-display text-xl font-semibold text-accent">KTP Hub</span>
           </Link>
           <div className="flex items-center gap-1">
             <Suspense fallback={<Bell latest={null} />}>
@@ -51,7 +52,11 @@ async function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
+// The dot is for anything newer than the last visit: posts, reminders, and points the board gave you.
 async function BellWithDot() {
   const viewer = await getViewer();
-  return <Bell latest={viewer ? await getLatestPostAt(await getScope(viewer)) : null} />;
+  if (!viewer) return <Bell latest={null} />;
+  const [post, points] = await Promise.all([getLatestPostAt(await getScope(viewer)), getPointUpdates(viewer.memberId, 1)]);
+  const latest = Math.max(post ?? 0, points[0] ? Date.parse(points[0].at) : 0);
+  return <Bell latest={latest || null} />;
 }

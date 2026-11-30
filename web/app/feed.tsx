@@ -40,7 +40,7 @@ function AnnouncementCard({ post, extras, now }: { post: Post; extras: Extras; n
   return (
     <Link
       href={`/posts/${post.id}`}
-      className={`flex items-start gap-3 rounded-2xl bg-surface p-4 ${tappable}`}
+      className={`flex items-start gap-3 rounded-2xl border border-line bg-surface shadow-card p-4 ${tappable}`}
     >
       <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
         <MegaphoneIcon className="h-5 w-5" />

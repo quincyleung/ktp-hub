@@ -8,7 +8,7 @@ import { setRsvp } from "./rsvp-actions";
 
 const choice = (on: boolean) =>
   `inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border font-semibold transition active:opacity-80 disabled:opacity-60 ${
-    on ? "border-navy bg-navy text-white" : "border-line bg-background"
+    on ? "border-navy bg-navy text-white" : "border-line bg-surface"
   }`;
 
 // Going / Can't go for one event, and who's going. Tapping your answer again

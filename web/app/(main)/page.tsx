@@ -25,7 +25,7 @@ async function HomeContent() {
           <BrandMark size={72} />
           <div className="relative mt-6">
             <div aria-hidden="true" className="halftone pointer-events-none absolute -right-10 -top-28 -z-10 h-56 w-64" />
-            <h1 className="text-[30px] font-extrabold uppercase leading-tight tracking-[0.04em]">
+            <h1 className="font-display text-[36px] font-semibold leading-tight text-heading">
               Kappa Theta Pi
             </h1>
           </div>

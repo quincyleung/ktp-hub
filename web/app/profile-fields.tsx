@@ -91,7 +91,7 @@ export function ListInputs({
               type="button"
               onClick={() => remove(item.id)}
               aria-label={`Remove ${noun} ${i + 1}`}
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-surface text-muted transition active:opacity-70"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-muted transition active:opacity-70"
             >
               <XIcon className="h-5 w-5" />
             </button>

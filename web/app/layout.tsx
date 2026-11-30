@@ -1,12 +1,18 @@
 import type { Metadata, Viewport } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
-import { Inter } from "next/font/google";
+import { Fraunces, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
 
-// Inter is close to the iPhone's own font. Greek is for the ΚΘΠ letters.
-const inter = Inter({
-  variable: "--font-inter",
+// The chapter website's fonts (uchicagoktp.com): Source Sans 3 for text (Greek is
+// for the ΚΘΠ letters) and Fraunces for titles.
+const sourceSans = Source_Sans_3({
+  variable: "--font-source-sans",
   subsets: ["latin", "greek"],
+});
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
+  subsets: ["latin"],
+  axes: ["opsz"],
 });
 
 export const metadata: Metadata = {
@@ -16,14 +22,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#234c8b",
+  themeColor: "#194483",
   // Lets the tab bar sit above the iPhone home indicator (safe-area padding).
   viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+    <html lang="en" className={`${sourceSans.variable} ${fraunces.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans text-[17px] leading-normal">
         <ClerkProvider
           signInUrl="/sign-in"

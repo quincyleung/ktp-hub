@@ -113,7 +113,7 @@ export default function PhotoPicker({
             type="button"
             onClick={() => input.current?.click()}
             disabled={!isLoaded || busy !== null}
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-surface px-4 font-semibold transition active:opacity-80 disabled:opacity-60"
+            className="inline-flex h-11 items-center gap-2 rounded-xl border border-line bg-surface px-4 font-semibold transition active:opacity-80 disabled:opacity-60"
           >
             {busy === "upload" ? (
               <>

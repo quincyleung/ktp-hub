@@ -131,6 +131,21 @@ export async function getPost(id: string, scope: Scope): Promise<Post | null> {
   return post && canSee(post, scope) ? post : null;
 }
 
+/** Who posted it and its hearts, for the post's own page. */
+export async function getPostDetails(
+  post: Post,
+  userId: string,
+): Promise<{ author: Person | null; likes: number; liked: boolean }> {
+  const email = (post.author_email ?? "").toLowerCase();
+  const [count, mine, authors] = await Promise.all([
+    db().from("post_likes").select("post_id", { count: "exact", head: true }).eq("post_id", post.id),
+    db().from("post_likes").select("post_id").eq("post_id", post.id).eq("user_id", userId).limit(1),
+    getAuthors([email]),
+  ]);
+  if (count.error) console.error("Loading likes failed:", count.error.message);
+  return { author: authors.get(email) ?? null, likes: count.count ?? 0, liked: (mine.data ?? []).length > 0 };
+}
+
 export type Update = Post & {
   likes: number;
   liked: boolean;

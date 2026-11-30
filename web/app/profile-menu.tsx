@@ -7,7 +7,7 @@ import Avatar from "./avatar";
 import { PeopleIcon, SettingsIcon } from "./icons";
 import { useDismiss } from "./use-dismiss";
 
-const item = "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left font-semibold transition-colors hover:bg-surface";
+const item = "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left font-semibold transition-colors hover:bg-background";
 
 // The profile picture at the top right: My profile, Settings, Sign out.
 // (Password and email live in Settings → Account.)
@@ -38,7 +38,7 @@ export default function ProfileMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-30 mt-2 w-52 animate-fade-in rounded-2xl border border-line bg-background p-1.5 shadow-lg motion-reduce:animate-none"
+          className="absolute right-0 top-full z-30 mt-2 w-52 animate-fade-in rounded-2xl border border-line bg-surface p-1.5 shadow-lg motion-reduce:animate-none"
         >
           <Link role="menuitem" href="/me" onClick={close} className={item}>
             <PeopleIcon className="h-5 w-5 text-muted" /> My profile

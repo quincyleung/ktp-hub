@@ -54,11 +54,8 @@ async function shrinkPhoto(file: File): Promise<File> {
   }
 }
 
-// A text box inside a gray box: white, with an outline, so it doesn't blend in.
-const boxField = field.replace("border-transparent bg-surface", "border-line bg-background");
-
 const smallButton =
-  "inline-flex h-10 items-center gap-1.5 rounded-full bg-surface px-3.5 text-[15px] font-semibold transition active:opacity-80 disabled:opacity-50";
+  "inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[15px] font-semibold transition active:opacity-80 disabled:opacity-50";
 const removeButton =
   "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition active:opacity-60";
 
@@ -347,7 +344,7 @@ export default function PostForm({ audiences }: { audiences: { value: string; la
       {files.length > 0 && (
         <ul className="space-y-2" aria-label="Files">
           {files.map((u) => (
-            <li key={u.key} className="flex items-center gap-3 rounded-xl bg-surface py-1 pl-3">
+            <li key={u.key} className="flex items-center gap-3 rounded-xl border border-line bg-surface py-1 pl-3">
               <FileIcon className="h-5 w-5 shrink-0 text-accent" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{u.name}</span>
@@ -365,7 +362,7 @@ export default function PostForm({ audiences }: { audiences: { value: string; la
       )}
 
       {links.map((l, i) => (
-        <fieldset key={i} aria-label="Link" className="rounded-xl bg-surface p-3">
+        <fieldset key={i} aria-label="Link" className="rounded-xl border border-line bg-background p-3">
           <div className="flex items-center justify-between">
             <span className="font-semibold">Link</span>
             <button
@@ -385,7 +382,7 @@ export default function PostForm({ audiences }: { audiences: { value: string; la
             autoCorrect="off"
             placeholder="partiful.com/e/..."
             aria-label="Link address"
-            className={`mt-1 ${boxField}`}
+            className={`mt-1 ${field}`}
           />
           <input
             value={l.label}
@@ -393,13 +390,13 @@ export default function PostForm({ audiences }: { audiences: { value: string; la
             maxLength={60}
             placeholder="Button name, like RSVP on Partiful (optional)"
             aria-label="Button name"
-            className={`mt-2 ${boxField}`}
+            className={`mt-2 ${field}`}
           />
         </fieldset>
       ))}
 
       {poll && (
-        <fieldset aria-label="Poll" className="rounded-xl bg-surface p-3">
+        <fieldset aria-label="Poll" className="rounded-xl border border-line bg-background p-3">
           <div className="flex items-center justify-between">
             <span className="font-semibold">Poll</span>
             <button type="button" onClick={() => setPoll(null)} className="-my-2 h-11 px-1 font-semibold text-muted">
@@ -419,7 +416,7 @@ export default function PostForm({ audiences }: { audiences: { value: string; la
                   maxLength={80}
                   placeholder={`Choice ${i + 1}`}
                   aria-label={`Choice ${i + 1}`}
-                  className={`${boxField}`}
+                  className={`${field}`}
                 />
                 {poll.length > 2 && (
                   <button

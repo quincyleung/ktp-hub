@@ -6,7 +6,7 @@ import { CalendarPlusIcon } from "./icons";
 import { useDismiss } from "./use-dismiss";
 
 const option =
-  "flex h-11 w-full items-center justify-center rounded-xl border border-line bg-background px-3 text-[15px] font-semibold transition active:opacity-80";
+  "flex h-11 w-full items-center justify-center rounded-xl border border-line bg-surface px-3 text-[15px] font-semibold transition active:opacity-80";
 
 // The button at the top right of Calendar: subscribe to the chapter's Google
 // Calendar in your own calendar app. It's a one-time setup, so it stays tucked away.
@@ -34,7 +34,7 @@ export default function CalendarSubscribe() {
       {open && (
         <div
           id="calendar-subscribe"
-          className="absolute right-0 top-full z-30 mt-2 w-72 animate-fade-in rounded-2xl border border-line bg-background p-4 shadow-lg motion-reduce:animate-none"
+          className="absolute right-0 top-full z-30 mt-2 w-72 animate-fade-in rounded-2xl border border-line bg-surface p-4 shadow-lg motion-reduce:animate-none"
         >
           <h2 className="font-bold tracking-tight">Add KTP events to your calendar</h2>
           <div className="mt-3 space-y-2">

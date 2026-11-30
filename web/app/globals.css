@@ -1,25 +1,45 @@
 @import "tailwindcss";
 
-/* KTP blue (the same blue as KTP's app art), on white pages with light gray cards. */
+/* The chapter website's look (uchicagoktp.com): KTP blue and green, white cards
+   with a light border on a warm off-white page, Fraunces titles, Source Sans 3 text. */
 :root {
-  --background: #ffffff;
-  --foreground: #111114;
-  --muted: #6e6e73;
-  --surface: #f4f4f6;
-  --line: #e5e5ea;
-  --accent: #234c8b; /* text, icons, outlines */
-  --navy: #234c8b; /* solid fills with white text */
+  --background: #faf9f7; /* the site's cream */
+  --foreground: #1a1a1a;
+  --muted: #5a6472;
+  --surface: #ffffff; /* cards, lists, text boxes */
+  --line: #e4e8ee;
+  --accent: #194483; /* KTP blue: text, icons, outlines */
+  --navy: #194483; /* solid fills with white text */
+  --heading: #194483; /* titles are blue, like the site's */
+  --brand-green: #6fc381; /* dots and fills */
+  --eyebrow: #3a7a4b; /* the site's green labels, darker so small text is readable */
+  --card-shadow: 0 1px 2px rgb(25 68 131 / 0.04), 0 8px 24px rgb(25 68 131 / 0.05);
+  /* Calendar colors by kind of event (lib/event-types.ts). */
+  --ev-chapter: #194483;
+  --ev-committee: #59abe3;
+  --ev-rush: #6fc381;
+  --ev-social: #d0648a;
+  --ev-fundraising: #e3a23b;
+  --ev-other: #b5bcc7;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0b0f19;
-    --foreground: #f2f3f7;
-    --muted: #a1a7b3;
-    --surface: #161c2a;
-    --line: #262e40;
-    --accent: #8bb9ff;
-    --navy: #2f5fae;
+    --background: #0d1524;
+    --foreground: #f1f3f7;
+    --muted: #9ba6b7;
+    --surface: #152035;
+    --line: #253350;
+    --accent: #59abe3; /* the site's light blue */
+    --navy: #24529c;
+    --heading: #f1f3f7;
+    --brand-green: #6fc381;
+    --eyebrow: #6fc381;
+    --card-shadow: none;
+    --ev-chapter: #8bb4f0;
+    --ev-social: #e88aab;
+    --ev-fundraising: #f0b95a;
+    --ev-other: #5d6a80;
   }
 }
 
@@ -31,7 +51,19 @@
   --color-line: var(--line);
   --color-accent: var(--accent);
   --color-navy: var(--navy);
-  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --color-heading: var(--heading);
+  --color-brand-green: var(--brand-green);
+  --color-eyebrow: var(--eyebrow);
+  --shadow-card: var(--card-shadow);
+  --color-ev-chapter: var(--ev-chapter);
+  --color-ev-committee: var(--ev-committee);
+  --color-ev-rush: var(--ev-rush);
+  --color-ev-social: var(--ev-social);
+  --color-ev-fundraising: var(--ev-fundraising);
+  --color-ev-other: var(--ev-other);
+  --font-sans: var(--font-source-sans), system-ui, -apple-system, sans-serif;
+  /* Titles, like the site's. Georgia covers the Greek letters Fraunces doesn't have. */
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
 
   /* The KTP spinner: the arc grows and shrinks as the ring turns. */
   --animate-ring-turn: ring-turn 1.4s linear infinite;

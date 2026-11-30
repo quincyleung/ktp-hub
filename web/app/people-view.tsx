@@ -64,9 +64,9 @@ function Choices({
                 type="button"
                 aria-pressed={on}
                 onClick={() => onToggle(o.key)}
-                // Like the group tabs, but white when off so it stands out on the panel.
-                className={`inline-flex h-9 max-w-full items-center gap-1.5 rounded-full px-3.5 text-[15px] font-semibold transition-colors ${
-                  on ? "bg-navy text-white" : "bg-background text-foreground"
+                // Like the group tabs, but off-white when off so it stands out on the white panel.
+                className={`inline-flex h-9 max-w-full items-center gap-1.5 rounded-full border px-3.5 text-[15px] font-semibold transition-colors ${
+                  on ? "border-navy bg-navy text-white" : "border-line bg-background text-foreground"
                 }`}
               >
                 {on && <CheckIcon className="h-4 w-4 shrink-0 [stroke-width:3]" />}
@@ -144,7 +144,7 @@ export default function PeopleView({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search names or majors"
-            className="block h-11 w-full rounded-xl border border-transparent bg-surface pl-10 pr-3 text-[17px] outline-none placeholder:text-muted focus:border-accent focus:bg-background"
+            className="block h-11 w-full rounded-xl border border-line bg-surface pl-10 pr-3 text-[17px] outline-none placeholder:text-muted focus:border-accent"
           />
         </label>
         <button
@@ -153,8 +153,8 @@ export default function PeopleView({
           aria-expanded={panelOpen}
           aria-controls="people-filters"
           aria-label={picked ? `Filters, ${picked} on` : "Filters"}
-          className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors ${
-            picked || panelOpen ? "bg-navy text-white" : "bg-surface text-foreground"
+          className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+            picked || panelOpen ? "border-navy bg-navy text-white" : "border-line bg-surface text-foreground"
           }`}
         >
           <FilterIcon className="h-5 w-5" />

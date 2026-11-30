@@ -81,8 +81,8 @@ export default function TabBar() {
               >
                 {/* The current tab gets a shaded pill behind its icon and label. */}
                 <span
-                  className={`flex flex-col items-center gap-0.5 rounded-2xl px-3 py-1.5 text-xs transition-colors ${
-                    active ? "bg-accent/15 font-bold text-accent" : "font-semibold text-muted"
+                  className={`flex flex-col items-center gap-0.5 rounded-full px-4 py-1.5 text-xs transition-colors ${
+                    active ? "bg-accent/8 font-bold text-accent" : "font-semibold text-muted"
                   }`}
                 >
                   <Icon className={active ? "h-6 w-6 [stroke-width:2.5]" : "h-6 w-6"} />

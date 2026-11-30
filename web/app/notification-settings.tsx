@@ -62,7 +62,7 @@ export default function NotificationSettings() {
 
   return (
     <>
-      <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-surface">
+      <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
         <li className="flex items-center justify-between gap-4 px-4 py-3">
           <span className="min-w-0">
             <span className="block font-semibold">Push notifications</span>

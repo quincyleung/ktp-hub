@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { notOver, type CalendarItem } from "@/lib/calendar-feed";
+import { EVENT_TYPES, eventType, typeColor } from "@/lib/event-types";
 import { dayKey, longDay } from "@/lib/time";
 import EventCard from "./event-card";
 import { ChevronLeft, ChevronRight } from "./icons";
@@ -90,7 +91,7 @@ export default function CalendarView({
 
   return (
     <div className="mt-4">
-      <div className="rounded-2xl bg-surface p-3">
+      <div className="rounded-2xl border border-line bg-surface shadow-card p-3">
         <div className="mb-2 flex items-center justify-between">
           <button
             type="button"
@@ -108,7 +109,7 @@ export default function CalendarView({
               <button
                 type="button"
                 onClick={goToUpcoming}
-                className="rounded-full bg-background px-3 py-0.5 text-sm font-semibold text-accent"
+                className="rounded-full bg-accent/10 px-3 py-0.5 text-sm font-semibold text-accent"
               >
                 Upcoming
               </button>
@@ -137,7 +138,10 @@ export default function CalendarView({
           ))}
           {Array.from({ length: daysInMonth }, (_, i) => {
             const day = `${prefix}${pad(i + 1)}`;
-            const count = byDay.get(day)?.length ?? 0;
+            const events = byDay.get(day) ?? [];
+            const count = events.length;
+            // One dot per kind of event that day, in its color (up to 3).
+            const types = [...new Set(events.map((e) => eventType(e.title)))].slice(0, 3);
             const isSelected = selected === day;
             const isToday = day === today;
             return (
@@ -156,16 +160,25 @@ export default function CalendarView({
                   }`}
                 >
                   {i + 1}
-                  <span
-                    className={`mt-0.5 h-1.5 w-1.5 rounded-full ${
-                      count ? (isSelected ? "bg-white" : "bg-accent") : "bg-transparent"
-                    }`}
-                  />
+                  <span className="mt-0.5 flex h-1.5 gap-0.5">
+                    {types.map((t) => (
+                      <span key={t} className={`h-1.5 w-1.5 rounded-full ${isSelected ? "bg-white" : typeColor(t)}`} />
+                    ))}
+                  </span>
                 </button>
               </div>
             );
           })}
         </div>
+        {/* What the colors mean. */}
+        <ul className="mt-3 flex flex-wrap justify-center gap-x-3.5 gap-y-1 border-t border-line pt-3 text-[13px] text-muted">
+          {EVENT_TYPES.filter((t) => t.key !== "other").map((t) => (
+            <li key={t.key} className="flex items-center gap-1.5">
+              <span className={`h-2 w-2 rounded-full ${t.dot}`} />
+              {t.label}
+            </li>
+          ))}
+        </ul>
       </div>
 
       <div className="mt-6">

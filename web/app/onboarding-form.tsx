@@ -9,7 +9,7 @@ import { saveBasics } from "./profile-actions";
 import { GradYearSelect, ListInputs } from "./profile-fields";
 import { usePush } from "./push-setup";
 import { Spinner } from "./spinner";
-import { pageTitle, primaryButton } from "./ui";
+import { eyebrow, pageTitle, primaryButton } from "./ui";
 
 export default function OnboardingForm({
   name,
@@ -53,7 +53,7 @@ export default function OnboardingForm({
       <header className="relative isolate">
         <div aria-hidden="true" className="halftone pointer-events-none absolute -right-6 -top-14 -z-10 h-56 w-64" />
         <BrandMark size={48} />
-        <p className="mt-5 text-[13px] font-bold uppercase tracking-[0.08em] text-accent">Welcome to KTP Hub</p>
+        <p className={`mt-5 ${eyebrow}`}>Welcome to KTP Hub</p>
         {step === "profile" && (
           <>
             <h1 className={`${pageTitle} mt-1`}>Hi {firstName}, set up your profile</h1>

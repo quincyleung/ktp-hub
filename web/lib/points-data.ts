@@ -124,6 +124,25 @@ const toHistory = (r: PointRow): HistoryItem => ({
   source: r.checkin_id ? "checkin" : !r.created_by ? "sheet" : r.category === "dues" ? "dues" : "board",
 });
 
+/**
+ * Points the board gave them, or dues marked paid, newest first: for the
+ * notifications list. Check-ins aren't here (they see those the moment they
+ * scan), and neither is the start-of-quarter sheet import.
+ */
+export async function getPointUpdates(memberId: string | null, limit = 20): Promise<HistoryItem[]> {
+  if (!memberId) return [];
+  const { data, error } = await db()
+    .from("points")
+    .select("id, member_id, category, points, note, created_at, checkin_id, created_by")
+    .eq("member_id", memberId)
+    .is("checkin_id", null)
+    .not("created_by", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) console.error("Loading point updates failed:", error.message);
+  return ((data ?? []) as PointRow[]).filter((r) => isCategory(r.category)).map(toHistory);
+}
+
 /** One member's total for a quarter (shown right after they check in). */
 export async function getTotal(memberId: string, quarter: string): Promise<number | null> {
   const { data, error } = await db()

@@ -101,7 +101,7 @@ function SearchBox({
           onEnter();
         }}
         placeholder={placeholder}
-        className="block h-11 w-full rounded-xl border border-transparent bg-surface pl-10 pr-3 text-[17px] outline-none placeholder:text-muted focus:border-accent focus:bg-background"
+        className="block h-11 w-full rounded-xl border border-line bg-surface pl-10 pr-3 text-[17px] outline-none placeholder:text-muted focus:border-accent"
       />
     </label>
   );

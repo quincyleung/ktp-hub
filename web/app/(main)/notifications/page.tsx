@@ -3,6 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getExtras, NO_EXTRAS, type Extras } from "@/lib/post-extras";
 import { getScope } from "@/lib/audience";
+import { requirement } from "@/lib/points";
+import { getPointUpdates, type HistoryItem } from "@/lib/points-data";
 import { getReminders, groupLabel, getUpdates, type Reminder, type Update } from "@/lib/posts";
 import { BADGE } from "@/lib/roles";
 import { fullDateTime, timeAgo, timeUntil } from "@/lib/time";
@@ -10,7 +12,7 @@ import { getViewer } from "@/lib/viewer";
 import Avatar from "../../avatar";
 import GroupTag from "../../group-tag";
 import { MarkNotificationsSeen } from "../../bell";
-import { ChevronRight, ClockIcon, SettingsIcon } from "../../icons";
+import { ChevronRight, ClockIcon, SettingsIcon, TrophyIcon } from "../../icons";
 import LikeButton from "../../like-button";
 import PageHeader from "../../page-header";
 import PostExtrasView from "../../post-extras-view";
@@ -69,7 +71,7 @@ function UpdateCard({
   );
 
   return (
-    <li className="rounded-2xl bg-surface p-4">
+    <li className="rounded-2xl border border-line bg-surface shadow-card p-4">
       {update.author && canSeePeople ? (
         <Link href={`/people/${update.author.id}`} className="flex items-center gap-3">
           {who}
@@ -119,14 +121,51 @@ function ReminderCard({ reminder, now }: { reminder: Reminder; now: Date }) {
       {event.postId ? (
         <Link
           href={`/posts/${event.postId}`}
-          className="flex items-start gap-3 rounded-2xl bg-surface p-4 transition active:opacity-80"
+          className="flex items-start gap-3 rounded-2xl border border-line bg-surface shadow-card p-4 transition active:opacity-80"
         >
           {content}
           <ChevronRight className="mt-2.5 h-5 w-5 shrink-0 text-muted" />
         </Link>
       ) : (
-        <div className="flex items-start gap-3 rounded-2xl bg-surface p-4">{content}</div>
+        <div className="flex items-start gap-3 rounded-2xl border border-line bg-surface shadow-card p-4">{content}</div>
       )}
+    </li>
+  );
+}
+
+// Points the board gave you, or dues marked paid: "+5 points for Social".
+function PointCard({ item, now }: { item: HistoryItem; now: Date }) {
+  const label = requirement(item.category).label;
+  const n = Math.abs(item.points);
+  const amount = `${item.points > 0 ? "+" : "−"}${n} ${n === 1 ? "point" : "points"}`;
+  return (
+    <li>
+      <Link
+        href="/points"
+        className="flex items-start gap-3 rounded-2xl border border-line bg-surface p-4 shadow-card transition active:opacity-80"
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-green/15 text-eyebrow">
+          <TrophyIcon className="h-5 w-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm text-muted">Points · {timeAgo(new Date(item.at), now)}</span>
+          <span className="mt-0.5 block text-lg leading-snug">
+            {item.category === "dues" ? (
+              <>
+                <b>Dues marked paid</b> · {amount}
+              </>
+            ) : (
+              <>
+                <b>{amount}</b> {item.points > 0 ? "for" : "from"} {label}
+              </>
+            )}
+          </span>
+          {item.note && item.category !== "dues" && (
+            <span className="block break-words text-[15px] text-muted">{item.note}</span>
+          )}
+        </span>
+        <ChevronRight className="mt-2.5 h-5 w-5 shrink-0 text-muted" />
+      </Link>
     </li>
   );
 }
@@ -134,13 +173,18 @@ function ReminderCard({ reminder, now }: { reminder: Reminder; now: Date }) {
 async function NotificationsContent() {
   const viewer = await getViewer();
   if (!viewer) redirect("/");
-  const [{ now, updates, failed }, { reminders }] = await Promise.all([getUpdates(viewer.userId, await getScope(viewer)), getReminders()]);
+  const [{ now, updates, failed }, { reminders }, points] = await Promise.all([
+    getUpdates(viewer.userId, await getScope(viewer)),
+    getReminders(),
+    getPointUpdates(viewer.memberId),
+  ]);
   const extras = await getExtras(updates, viewer.userId);
 
-  // One feed, newest first: board posts and event reminders together.
+  // One feed, newest first: board posts, event reminders and point updates together.
   const feed = [
     ...updates.map((u) => ({ at: Date.parse(u.created_at), key: u.id, update: u })),
     ...reminders.map((r) => ({ at: r.at, key: r.key, reminder: r })),
+    ...points.map((p) => ({ at: Date.parse(p.at), key: `points:${p.id}`, points: p })),
   ].sort((a, b) => b.at - a.at);
   const latest = feed[0]?.at ?? null;
 
@@ -154,7 +198,7 @@ async function NotificationsContent() {
         </p>
       )}
       {feed.length === 0 && !failed ? (
-        <p className="mt-6 text-muted">Nothing yet. Board announcements and event reminders show up here.</p>
+        <p className="mt-6 text-muted">Nothing yet. Announcements, event reminders and point updates show up here.</p>
       ) : (
         <ul className="mt-6 space-y-3">
           {feed.map((item) =>
@@ -168,6 +212,8 @@ async function NotificationsContent() {
               />
             ) : "reminder" in item && item.reminder ? (
               <ReminderCard key={item.key} reminder={item.reminder} now={now} />
+            ) : "points" in item && item.points ? (
+              <PointCard key={item.key} item={item.points} now={now} />
             ) : null,
           )}
         </ul>

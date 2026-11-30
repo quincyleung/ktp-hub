@@ -39,7 +39,7 @@ async function SettingsContent() {
         <h2 id="account-heading" className={sectionHeading}>
           Account
         </h2>
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-surface">
+        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
           <li>
             <AccountRow />
           </li>

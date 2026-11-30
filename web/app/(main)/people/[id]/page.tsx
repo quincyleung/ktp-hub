@@ -80,7 +80,7 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
       )}
 
       {details.length > 0 && (
-        <dl className="mt-6 divide-y divide-line rounded-2xl bg-surface">
+        <dl className="mt-6 divide-y divide-line rounded-2xl border border-line bg-surface shadow-card">
           {details.map(([label, value]) => (
             <div key={label} className="flex gap-3 px-4 py-3">
               <dt className="w-28 shrink-0 font-semibold">{label}</dt>
@@ -91,7 +91,7 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
       )}
 
       {(p.phone || p.instagram) && (
-        <dl className="mt-4 divide-y divide-line rounded-2xl bg-surface" aria-label="Contact">
+        <dl className="mt-4 divide-y divide-line rounded-2xl border border-line bg-surface shadow-card" aria-label="Contact">
           {p.phone && (
             <div className="flex items-center gap-3 px-4 py-3">
               <dt className="w-28 shrink-0 font-semibold">Phone</dt>
