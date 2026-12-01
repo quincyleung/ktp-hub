@@ -244,6 +244,12 @@
       <div><dt>Dropped · Nov 29</dt><dd>The files and links page: announcements (with attached files and links) and Points already cover it. Budget and funding for the board: left as an idea for the next board.</dd></div>
       <div><dt>On hold · Nov 29</dt><dd>Adding events from the app to the chapter's Google Calendar. It's built, but Google Cloud wanted a card, and the free Google Apps Script setup isn't finished. It waits until after the focus items below.</dd></div>
       <div><dt>Focus until the fair</dt><dd>Polish Points, signing up for events, and People filters; ask for notifications during sign-up; test with at least 5 brothers.</dd></div>
+      <div><dt>Guests · Nov 30</dt><dd>No test logins for graders or the fair. Anyone who signs up gets the board's app on made-up brothers, events, announcements and points, with the same wording as members. Their own posts reach only them.</dd></div>
+      <div><dt>Pledges · Nov 30</dt><dd>Pledges only pay dues, so they're off the leaderboard and the brothers' counts, can't be marked inactive, and have their own board page.</dd></div>
+      <div><dt>Check-ins · Nov 30</dt><dd>Only for events on the calendar. The coming week is listed, and a later event (up to 60 days out) can be set up ahead.</dd></div>
+      <div><dt>Security · Dec 1</dt><dd>A full review found no leaked keys and row-level security on every table. Fixed: guests got real notifications, guests could join real committees, sign-out left notifications on, check-in codes could be guessed without limit, and leads could run check-ins for any event.</dd></div>
+      <div><dt>Storage · Dec 1</dt><dd>Guests get 25 MB of photos and files; anyone gets 100 MB not yet posted. Unposted uploads go after a day, guests' posts after a week, and photos and files come off announcements after 6 months (the posts stay).</dd></div>
+      <div><dt>Free tiers · Dec 1</dt><dd>Everything is on free plans, which can't bill; at a limit a service stops instead. The one to fix: sign-in runs on Clerk's development instance, which allows 100 accounts (16 so far).</dd></div>
     </dl>
   </section>
 
@@ -270,7 +276,7 @@
     </ul>
     <h3 class="sub">Still to do</h3>
     <ul class="checks">
-      <li><label><input type="checkbox" data-id="fri-cleanup"><span>Run the cleanup SQL that deletes Claude's test board member and test check-in</span></label></li>
+      <li><label><input type="checkbox" data-id="fri-cleanup" checked><span>Run the cleanup SQL that deletes Claude's test board member and test check-in<small>Every test login was taken off the roster on Nov 30.</small></span></label></li>
       <li><label><input type="checkbox" data-id="fri-disk" checked><span>Free up disk space on the Mac<small>It filled up at the end of today's session.</small></span></label></li>
       <li><label><input type="checkbox" data-id="fri-commit" checked><span>Commit (the Calendar change, then Points and check-in) and push, which deploys</span></label></li>
       <li><label><input type="checkbox" data-id="fri-iphone"><span><b class="gate">Go/no-go</b> On your iPhone, open KTP Hub from the home screen, tap Check in, and scan a code shown on a second screen<small>The camera inside a home-screen app is the riskiest part, like push was in v1.</small></span></label></li>
@@ -330,7 +336,7 @@
     </ul>
     <h3 class="sub">Smaller fixes</h3>
     <ul class="checks">
-      <li><label><input type="checkbox" data-id="fix-demo"><span>Remove the database columns left over from the unused demo chapter</span></label></li>
+      <li><label><input type="checkbox" data-id="fix-demo" checked><span>Remove the database columns left over from the unused demo chapter<small>Not needed: guest mode uses them for guests' own posts (Nov 30).</small></span></label></li>
       <li><label><input type="checkbox" data-id="fix-gcal"><span>Check that “Add to Google Calendar” works on phones</span></label></li>
       <li><label><input type="checkbox" data-id="fix-sandbox"><span>Turn on Claude Code's sandbox, so agents can't open <code>.env</code> through shell commands either</span></label></li>
       <li><label><input type="checkbox" data-id="brk-active" checked><span>Keep Supabase active over the break<small>Free projects pause after a week without activity.</small></span></label></li>
@@ -343,21 +349,28 @@
       <span class="count"></span>
     </div>
     <h2>Polish, then test with at least 5 brothers</h2>
-    <p class="meta">So far only one brother (on the board, on an iPhone) has tried the app. Watch, don't help.</p>
+    <p class="meta">At least 5 brothers tried it, with notes from 3. Most of what they asked for is built.</p>
     <h3 class="sub">Polish</h3>
     <ul class="checks">
-      <li><label><input type="checkbox" data-id="pol-points"><span>Polish Points</span></label></li>
-      <li><label><input type="checkbox" data-id="pol-rsvp"><span>Polish signing up for events and committees</span></label></li>
-      <li><label><input type="checkbox" data-id="pol-filters"><span>Polish People filters</span></label></li>
-      <li><label><input type="checkbox" data-id="onboard-push"><span>Plan task 5: ask once to turn on notifications while new brothers set up their profile<small>Right now it's only in Settings.</small></span></label></li>
-      <li><label><input type="checkbox" data-id="mon-test"><span>Browser test as a new person, then fix what comes up</span></label></li>
+      <li><label><input type="checkbox" data-id="pol-points" checked><span>Polish Points<small>Tabs, a quarter picker, the board's tools under For Board, a Check-ins page, and points notifications that open Your points.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="pol-rsvp" checked><span>Polish signing up for events and committees<small>A short reason for Can't go; committees come from the calendar; leads are in their committees automatically.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="pol-filters" checked><span>Polish People filters<small>Several majors and years at once, an A to Z jump strip, and an Inactive tab.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="onboard-push" checked><span>Plan task 5: ask once to turn on notifications while new brothers set up their profile<small>Right now it's only in Settings.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="mon-test" checked><span>Browser test as a new person, then fix what comes up</span></label></li>
+    </ul>
+    <h3 class="sub">Built</h3>
+    <ul class="checks">
+      <li><label><input type="checkbox" data-id="nov30-guests" checked><span>Guest mode on sample data: the board's app on made-up brothers, events, announcements and points<small>Graders and fair visitors sign up with their own email; the old test logins are gone.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="nov30-pledges" checked><span>Pledges only pay dues: a dues-only Progress card, off the leaderboard, and a “Pledges' points and dues” page for the board</span></label></li>
+      <li><label><input type="checkbox" data-id="nov30-checkins" checked><span>Check-ins only for calendar events, set up to 60 days ahead<small>A check-in set up ahead opens 30 minutes before the event and closes when it ends.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="nov30-feedback" checked><span>From a brother's test: unread dots, an All announcements page (All, Unread, Liked), poll results after you vote, pull to refresh, and Home refreshing itself</span></label></li>
     </ul>
     <h3 class="sub">Test</h3>
     <ul class="checks">
-      <li><label><input type="checkbox" data-id="tst-volunteers"><span>Test with at least 5 brothers from the 13 survey volunteers, on their own phones, both iPhone and Android<small>Sign in, add to home screen, turn on notifications, get a post, then look at Points.</small></span></label></li>
-      <li><label><input type="checkbox" data-id="tst-notes"><span>Write down where each person stopped, guessed, or asked for help</span></label></li>
+      <li><label><input type="checkbox" data-id="tst-volunteers" checked><span>Test with at least 5 brothers from the 13 survey volunteers, on their own phones, both iPhone and Android<small>Sign in, add to home screen, turn on notifications, get a post, then look at Points.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="tst-notes" checked><span>Write down where each person stopped, guessed, or asked for help<small>Notes from 3 testers.</small></span></label></li>
       <li><label><input type="checkbox" data-id="tst-numbers"><span>Record the counts: tried it, installed it, turned on notifications, received a post</span></label></li>
-      <li><label><input type="checkbox" data-id="tst-fix"><span>Fix the top 2–3 places people got stuck</span></label></li>
+      <li><label><input type="checkbox" data-id="tst-fix" checked><span>Fix the top 2–3 places people got stuck<small>Built from their notes: photo cropping, phone in onboarding, a neutral dark mode, RSVP from Calendar with a reason for Can't go, an Inactive filter on Brothers' points, quick links, check-ins set up ahead, leads in their own committees, the Slack app link, pull to refresh, poll results, “See who's in it”, and unread dots with an All announcements page.</small></span></label></li>
       <li><label><input type="checkbox" data-id="tst-guest"><span>Have a classmate try guest mode cold, as a grader would: does the value come across?</span></label></li>
     </ul>
   </section>
@@ -369,12 +382,18 @@
     </div>
     <h2>Project fair</h2>
     <p class="meta">Security checks first, then the demo.</p>
+    <h3 class="sub">Before the fair</h3>
     <ul class="checks">
-      <li><label><input type="checkbox" data-id="fair-rls"><span>Row-level security is on for every new table (check-ins, points, polls, files, RSVPs, committees, app events)</span></label></li>
-      <li><label><input type="checkbox" data-id="fair-keys"><span>Keys are only in environment variables, with none in the repo or its git history</span></label></li>
-      <li><label><input type="checkbox" data-id="fair-sec"><span>Run <code>/security-review</code> and fix what comes up</span></label></li>
-      <li><label><input type="checkbox" data-id="fair-free"><span>Everything is still on free tiers, with usage alerts set</span></label></li>
-      <li><label><input type="checkbox" data-id="fair-plan"><span>Update the v2 plan with what changed and why<small>Features before testing, after the grader's feedback; the files and links page and budget dropped; adding events on hold.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="fair-rls" checked><span>Row-level security is on for every new table (check-ins, points, polls, files, RSVPs, committees, app events)<small>All 21 tables, checked in the database on Dec 1. The public key's default access was taken away too.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="fair-keys" checked><span>Keys are only in environment variables, with none in the repo or its git history</span></label></li>
+      <li><label><input type="checkbox" data-id="fair-sec" checked><span>Run a security review and fix what comes up<small>Guests no longer get real notifications or join real committees; sign-out turns notifications off; 5 wrong check-in codes per 5 minutes; leads only check in their own committees; one check-in per event; Permissions-Policy header; commits use a private email.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="dec1-storage" checked><span>Limits on photo and file uploads, and an hourly cleanup<small>Guests 25 MB, anyone 100 MB not yet posted; unposted uploads go after a day, guests' posts after a week, announcements' photos and files after 6 months.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="dec1-design" checked><span>Design review on a phone and a laptop<small>Designed empty states, “couldn't load” with Try again, centered not-found and error pages, and on a laptop the tabs move into the top bar.</small></span></label></li>
+      <li><label><input type="checkbox" data-id="fair-free" checked><span>Everything is still on free tiers, with usage alerts set<small>Free plans can't bill, so there are no spend alerts to set; at a limit a service stops instead. Sign-in has to move to Clerk production before 100 accounts (see After the course).</small></span></label></li>
+      <li><label><input type="checkbox" data-id="fair-plan" checked><span>Update the v2 plan with what changed and why<small>Features before testing, after the grader's feedback; the files and links page and budget dropped; adding events on hold.</small></span></label></li>
+    </ul>
+    <h3 class="sub">At the fair</h3>
+    <ul class="checks">
       <li><label><input type="checkbox" data-id="fair-demo"><span>Fair demo: put a check-in code on your laptop and let visitors check in from their phones</span></label></li>
       <li><label><input type="checkbox" data-id="fair-numbers"><span>Bring real numbers: installs, notifications on, check-ins, and what testers said</span></label></li>
     </ul>
@@ -393,7 +412,11 @@
       <ul class="checks">
         <li><label><input type="checkbox" data-id="aft-inperson"><span>Try check-in for real at the first meetings back, and fix what comes up</span></label></li>
         <li><label><input type="checkbox" data-id="aft-guests"><span>Close the app to guests again: only members see posts, events, People, and Points, and get notifications<small>The sample people, sample points, and sample check-in go away with it.</small></span></label></li>
-        <li><label><input type="checkbox" data-id="aft-handoff"><span>Hand KTP Hub over to the chapter's KTP account: Supabase, Vercel, Clerk, and GitHub<small>Keep the same web address and notification keys, or every brother has to reinstall and turn notifications on again.</small></span></label></li>
+        <li><label><input type="checkbox" data-id="aft-handoff"><span>Hand KTP Hub over to the chapter's KTP account: Supabase, Vercel, Clerk, and GitHub<small>Keep the same notification keys. If the web address moves to the chapter's domain (for Clerk, below), do both at once, since brothers reinstall either way.</small></span></label></li>
+        <li><label><input type="checkbox" data-id="aft-clerk"><span><b class="gate">Before 100 accounts</b> Move sign-in to a Clerk production instance<small>The live app runs on Clerk's development instance, which allows 100 accounts (16 on Dec 1) and isn't meant for real use. Production needs a domain the chapter owns, such as a subdomain of the chapter site, so do it early, before most brothers install.</small></span></label></li>
+        <li><label><input type="checkbox" data-id="aft-testing-ideas"><span>Ideas from testing still open<small>Ping brothers who aren't at chapter; filter by lab; search alumni by company, sorted by graduation year; a quick links page for other documents; is onboarding too long; is a LinkedIn handle enough.</small></span></label></li>
+        <li><label><input type="checkbox" data-id="aft-backup"><span>Export points and the roster at the end of each quarter<small>Supabase's free plan has no backups.</small></span></label></li>
+        <li><label><input type="checkbox" data-id="aft-csp"><span>Add a Content-Security-Policy header, tested against sign-in</span></label></li>
         <li><label><input type="checkbox" data-id="aft-events"><span>Finish adding events from the app to the chapter's Google Calendar<small>Built but not committed. It needs the Google Apps Script set up on the chapter account; the steps are in <code>web/google-apps-script/calendar.gs</code>.</small></span></label></li>
         <li><label><input type="checkbox" data-id="aft-budget"><span>Idea for the next board: budget and funding (see the budget, request funding, submit receipts)</span></label></li>
         <li><label><input type="checkbox" data-id="aft-winter"><span>When Winter starts, check that Points switches quarters and Autumn is still one tap back</span></label></li>

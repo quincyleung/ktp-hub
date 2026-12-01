@@ -9,6 +9,31 @@ the chapter directory.
 
 v2 is due at the project fair on December 1.
 
+## Where v2 ended up (Dec 1)
+
+- **Built:**
+  - the Points tab (task 1), with QR check-in, dues, the leaderboard, and the board's tools
+  - signing up for events and committees (task 2)
+  - People filters (task 4)
+  - asking to turn on notifications during sign-up (task 5)
+  - richer announcements: polls, photos, files, links, and posts to a group
+  - committees and committee leads
+  - pledges tracked by dues only
+  - guest mode on made-up sample data
+- **The Points questions, settled:**
+  - Each check-in has one code that only works around the event, from 30 minutes before until it ends.
+  - The leaderboard shows the top 10, plus your own place.
+  - Fall '26 points were imported from the sheet.
+- **Dropped (Nov 29):**
+  - the files and links page (task 3), since announcements with files and links, plus Points, cover it
+  - budget and funding (task 6), left as an idea for the next board
+- **On hold:** adding events from the app to the chapter's Google Calendar. It's built, but Google Cloud wanted a card, and the free Apps Script setup isn't finished.
+- **Order changed:** after the grader called v1 "quite barren," features came before more testing.
+- **Before the fair:**
+  - a design review on phone and laptop
+  - a security review, with its fixes
+  - limits on uploads, with an automatic cleanup
+
 ## What I saw when a brother used v1
 
 I tested v1 with one brother who is also on the board, on an iPhone, using Chrome. They completed the core task from start
@@ -99,8 +124,9 @@ Questions to settle before building it:
 
 ### Close the app to guests again
 
-For the course, anyone can sign up as a guest and see the same app as members, so graders can try
-everything. After the course, only chapter members will see the chapter's posts and events, get
+For the course, anyone can sign up as a guest and try everything, so graders can too. Since Nov 30,
+guests see made-up brothers, events, announcements, and points instead of the chapter's real ones,
+and their posts only reach themselves. After the course, only chapter members will see the chapter's posts and events, get
 notifications, and see People.
 
 ### Hand KTP Hub over to the chapter
@@ -110,6 +136,10 @@ hosting (Vercel), sign-in (Clerk), and code (GitHub) from my personal accounts t
 KTP account. The web address and notification keys have to stay the same, or every brother would
 need to reinstall the app and turn notifications on again.
 
+Sign-in also has to move from Clerk's development instance, which allows at most 100 accounts, to a
+production one. Production needs a domain the chapter owns, so if the web address has to change, it
+should change once, early, before most brothers install the app.
+
 ### More testing
 
 I've only tested with one brother, who is on the board, on an iPhone. Next, I'll test the full
@@ -117,10 +147,34 @@ member path (sign in,
 install, turn on notifications, get a post) on both iPhone and Android with the 13 brothers who
 volunteered in the survey.
 
+**Status (Dec 1):** tested with at least 5 brothers, with notes from 3.
+
+- **Built from their notes:**
+  - cropping and moving your profile photo
+  - phone number in onboarding
+  - a less blue dark mode
+  - RSVP from the Calendar, with a reason for Can't go
+  - an Inactive filter on Brothers' points
+  - quick links in the profile menu, including the Slack app
+  - check-ins set up ahead
+  - committee leads in their own committees
+  - pull to refresh, and Home refreshing itself
+  - poll results
+  - "See who's in it" on committees
+  - unread dots, with an All announcements page
+- **Still open from their notes:**
+  - pinging brothers who aren't at chapter
+  - filtering by lab
+  - searching alumni by company and sorting by graduation year
+  - a quick links page for other documents
+  - whether onboarding is too long
+  - whether a LinkedIn handle is enough
+
 ## Smaller fixes
 
-- Remove database columns left over from a demo chapter that's no longer used.
-- Fix the GitHub-to-Vercel connection, so every commit stops showing a failed build.
+- Remove database columns left over from a demo chapter that's no longer used. (Not needed: guest
+  mode uses them now.)
+- Fix the GitHub-to-Vercel connection, so every commit stops showing a failed build. (Done Nov 20.)
 - Check that the "Add to Google Calendar" link works on phones (it's only been checked on a
   computer).
 - Turn on Claude Code's sandbox, so AI agents can't open the `.env` file through shell commands
