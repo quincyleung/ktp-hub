@@ -1,6 +1,6 @@
 import type { HistoryItem, Standings } from "./points-data";
 import { rank, tally, type Category } from "./points";
-import { SAMPLE_PROFILES } from "./sample-people";
+import { SAMPLE_INACTIVE, SAMPLE_PROFILES } from "./sample-people";
 
 // Made-up points for guests (like graders), so the Points tab and check-in
 // look and work like they do for members without showing anyone's real points.
@@ -33,7 +33,7 @@ export const SAMPLE_TOTALS: Record<string, number> = {
   "sample-3": 95,
   "sample-4": 80,
   "sample-5": 75,
-  "sample-6": 60,
+  "sample-6": 0, // inactive this quarter, so no points
   "sample-7": 45,
   "sample-9": 105,
   "sample-10": 90,
@@ -62,7 +62,8 @@ export function sampleStandings(
     : GUEST_HISTORY;
   const mine = tally(history);
   const ranked = rank([
-    ...SAMPLE_PROFILES.filter((p) => p.type === "brother" || p.type === "board").map((p) => ({
+    // Like the real leaderboard: brothers and the e-board, not pledges or anyone inactive.
+    ...SAMPLE_PROFILES.filter((p) => (p.type === "brother" || p.type === "board") && !SAMPLE_INACTIVE.has(p.id)).map((p) => ({
       id: p.id,
       name: p.name,
       imageUrl: null,
@@ -83,7 +84,7 @@ export function sampleStandings(
 
 /** Sample brothers who've "checked in" on the sample code screen, a few minutes apart. */
 export function sampleAttendees(now: number) {
-  return SAMPLE_PROFILES.filter((p) => p.type !== "alumni")
+  return SAMPLE_PROFILES.filter((p) => p.type !== "alumni" && !SAMPLE_INACTIVE.has(p.id))
     .slice(0, 5)
     .map((p, i) => ({ id: p.id, name: p.name, imageUrl: null as string | null, at: new Date(now - (i + 2) * 3 * 60_000).toISOString() }));
 }
