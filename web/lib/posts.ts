@@ -200,6 +200,26 @@ export async function getUnread(
   return new Set(candidates.filter((p) => !read.has(p.id)).map((p) => p.id));
 }
 
+/** The announcements this person hasn't opened (their blue dots in Notifications), for the bell's dot. */
+export async function getUnreadIds(userId: string, email: string, scope: Scope): Promise<string[]> {
+  await connection();
+  const now = new Date();
+  const { data, error } = await db()
+    .from("posts")
+    .select("id, kind, created_at, author_email")
+    .or(visibleFilter(scope))
+    .eq("kind", "announcement")
+    .gte("created_at", new Date(now.getTime() - UNREAD_DAYS * DAY).toISOString())
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) {
+    console.error("Loading unread announcements failed:", error.message);
+    return [];
+  }
+  const posts = (data ?? []) as Pick<Post, "id" | "kind" | "created_at" | "author_email">[];
+  return [...(await getUnread(userId, email, posts, now))];
+}
+
 /** The notifications feed: every post they can see, newest first, with likes and who posted it. */
 export async function getUpdates(userId: string, scope: Scope) {
   await connection();

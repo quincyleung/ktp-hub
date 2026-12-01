@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { eventType, type EventType } from "@/lib/event-types";
+import { typeOf, type EventType } from "@/lib/event-types";
 import { CHECKIN_CATEGORIES, requirement, type Category } from "@/lib/points";
 import { startCheckin } from "./points-actions";
 import { Spinner } from "./spinner";
@@ -11,13 +11,14 @@ import { errorBox, field, primaryButton } from "./ui";
 export type CheckinEvent = {
   key: string;
   title: string;
+  type?: EventType; // from a "Type:" line in its description, if it has one
   day: string; // "2026-12-03"
   when: string; // "Today", "Tomorrow" or "Thu, Dec 3"
   time: string; // "6:00 PM – 7:00 PM · Ida Noyes"
 };
 
-// A good first guess at the kind of event, from its name (the same rules as
-// the calendar's colors). Easy to change.
+// A good first guess at the kind of event (the same as the calendar's colors:
+// its "Type:" line, or else its name). Easy to change.
 const FOR_TYPE: Record<EventType, Category> = {
   chapter: "chapter",
   committee: "committee",
@@ -26,7 +27,7 @@ const FOR_TYPE: Record<EventType, Category> = {
   fundraising: "service",
   other: "chapter",
 };
-const guessCategory = (title: string): Category => FOR_TYPE[eventType(title)];
+const guessCategory = (event: CheckinEvent): Category => FOR_TYPE[typeOf(event)];
 
 // Board and committee leads: pick an event on the chapter calendar (the coming
 // week's are listed; a later one by its day), what kind it is and what it's
@@ -52,7 +53,7 @@ export default function StartCheckin({
   const [laterDay, setLaterDay] = useState(laterEvents[0]?.day ?? laterFirst);
   const onLaterDay = laterEvents.filter((e) => e.day === laterDay);
   const [choice, setChoice] = useState<string | null>(soon[0]?.key ?? null);
-  const first = isLead ? "committee" : soon[0] ? guessCategory(soon[0].title) : "chapter";
+  const first = isLead ? "committee" : soon[0] ? guessCategory(soon[0]) : "chapter";
   const [category, setCategory] = useState<Category>(first);
   const [points, setPoints] = useState(requirement(first).perEvent);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +62,7 @@ export default function StartCheckin({
   function pickEvent(key: string | null) {
     setChoice(key);
     const event = events.find((e) => e.key === key);
-    if (event && !isLead) pickCategory(guessCategory(event.title));
+    if (event && !isLead) pickCategory(guessCategory(event));
   }
   function pickSoon(key: string) {
     setLater(false);

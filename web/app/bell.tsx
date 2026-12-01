@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { BellIcon } from "./icons";
+import { useAnyUnread } from "./mark-read";
 
 // When this device last opened the notifications page. Kept on the device:
 // it's only for the unread dot, so losing it just shows the dot again.
@@ -27,11 +28,15 @@ function subscribe(onChange: () => void) {
   };
 }
 
-/** The bell in the top bar, with a dot when there's a notification you haven't seen in the app. */
-export function Bell({ latest }: { latest: number | null }) {
+/**
+ * The bell in the top bar, with a dot when there's a notification you haven't
+ * seen in the app, or an announcement you haven't read yet (its blue dot).
+ */
+export function Bell({ latest, unreadIds = [] }: { latest: number | null; unreadIds?: string[] }) {
   // -1 on the server, so the dot only appears once the device's state is known.
   const seen = useSyncExternalStore(subscribe, readSeen, () => -1);
-  const unread = latest !== null && seen !== -1 && latest > seen;
+  const anyUnread = useAnyUnread(unreadIds);
+  const unread = anyUnread || (latest !== null && seen !== -1 && latest > seen);
   // The same color as the name beside it (KTP blue; white in dark mode); shaded,
   // like the current tab, while on the notifications page.
   const active = usePathname() === "/notifications";

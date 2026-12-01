@@ -3,7 +3,7 @@ import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import { getScope } from "@/lib/audience";
 import { getPointUpdates } from "@/lib/points-data";
-import { getLatestPostAt } from "@/lib/posts";
+import { getLatestPostAt, getUnreadIds } from "@/lib/posts";
 import { quickLinks } from "@/lib/quick-links";
 import { getViewer } from "@/lib/viewer";
 import { Bell } from "../bell";
@@ -70,11 +70,17 @@ async function ProfileMenuWithLinks() {
   return <ProfileMenu links={await quickLinks(await getViewer())} />;
 }
 
-// The dot is for anything newer than the last visit: posts, reminders, and points the board gave you.
+// The dot is for anything newer than the last visit (posts, reminders, and
+// points the board gave you), and for announcements not read yet.
 async function BellWithDot() {
   const viewer = await getViewer();
   if (!viewer) return <Bell latest={null} />;
-  const [post, points] = await Promise.all([getLatestPostAt(await getScope(viewer)), getPointUpdates(viewer.memberId, 1)]);
+  const scope = await getScope(viewer);
+  const [post, points, unreadIds] = await Promise.all([
+    getLatestPostAt(scope),
+    getPointUpdates(viewer.memberId, 1),
+    getUnreadIds(viewer.userId, viewer.email, scope),
+  ]);
   const latest = Math.max(post ?? 0, points[0] ? Date.parse(points[0].at) : 0);
-  return <Bell latest={latest || null} />;
+  return <Bell latest={latest || null} unreadIds={unreadIds} />;
 }

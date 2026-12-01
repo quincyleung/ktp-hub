@@ -1,4 +1,5 @@
 import ICAL from "ical.js";
+import { readTypeLine, type EventType } from "./event-types";
 import type { CommitteeTag, RsvpSummary } from "./rsvp";
 import { dayKey } from "./time";
 
@@ -15,6 +16,7 @@ export type CalendarItem = {
   allDay: boolean;
   location: string | null;
   details: string | null;
+  type?: EventType; // set by a "Type: social" line in the description; otherwise it's guessed from the title
   // Added by the server for the person looking (lib/rsvp-data):
   rsvp?: RsvpSummary; // only on events that aren't over
   committee?: CommitteeTag | null; // when it's a committee's meeting
@@ -75,6 +77,7 @@ export function parseCalendarFeed(text: string, now: Date, daysBack = 120, daysA
     if (end.compare(from) < 0 || start.compare(to) > 0) return;
     const allDay = start.isDate;
     const startDate = start.toJSDate();
+    const { type, details } = readTypeLine(plainText(event.description ?? null));
     items.push({
       key: `g:${event.uid}:${start.toString()}`,
       id,
@@ -86,7 +89,8 @@ export function parseCalendarFeed(text: string, now: Date, daysBack = 120, daysA
       day: allDay ? start.toString().slice(0, 10) : dayKey(startDate),
       allDay,
       location: event.location?.trim() || null,
-      details: plainText(event.description ?? null),
+      details,
+      ...(type ? { type } : {}),
     });
   };
 

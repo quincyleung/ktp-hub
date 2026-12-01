@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { CalendarItem } from "@/lib/calendar-feed";
-import { eventType } from "@/lib/event-types";
+import { typeOf } from "@/lib/event-types";
 import { getExtras, NO_EXTRAS, type Extras } from "@/lib/post-extras";
 import { getScope, postsAsBoard } from "@/lib/audience";
 import { getHomeFeed, getUnread, groupLabel, type Post } from "@/lib/posts";
@@ -108,7 +108,7 @@ function EventList({ items, now, empty }: { items: CalendarItem[]; now: Date; em
 
 // Yours: chapter events, your committees' meetings, and anything you said
 // you're going to.
-const forYou = (e: CalendarItem) => e.rsvp?.mine === true || !!e.committee?.mine || eventType(e.title) === "chapter";
+const forYou = (e: CalendarItem) => e.rsvp?.mine === true || !!e.committee?.mine || typeOf(e) === "chapter";
 
 // Home: announcements first, then the next few events (from the chapter's
 // Google Calendar), "For you" or "All events". Board members get a + button

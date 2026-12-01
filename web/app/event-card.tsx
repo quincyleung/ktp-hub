@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { CalendarItem } from "@/lib/calendar-feed";
-import { eventType, typeColor } from "@/lib/event-types";
+import { typeColor, typeOf } from "@/lib/event-types";
 import { mapsUrl } from "@/lib/chapter";
 import { clockTime, dayBadge, dayKey, daysAway } from "@/lib/time";
 import { CheckIcon, ChevronRight } from "./icons";
@@ -31,7 +31,7 @@ export default function EventCard({
   const summary = (
     <>
       {/* A stripe down the left in the color for its kind of event (see the calendar's key). */}
-      <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${typeColor(eventType(item.title))}`} />
+      <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${typeColor(typeOf(item))}`} />
       {showDate && (
         <div className="flex h-14 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-tile text-accent shadow-[0_1px_2px_rgb(0_0_0/0.06)]">
           <span className="text-[11px] font-bold uppercase tracking-wide">{badge.month}</span>

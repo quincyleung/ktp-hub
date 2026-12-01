@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { notOver, type CalendarItem } from "@/lib/calendar-feed";
-import { EVENT_TYPES, eventType, typeColor } from "@/lib/event-types";
+import { EVENT_TYPES, typeColor, typeOf } from "@/lib/event-types";
 import { dayKey, longDay } from "@/lib/time";
 import EventCard from "./event-card";
 import { ChevronLeft, ChevronRight } from "./icons";
@@ -139,7 +139,7 @@ export default function CalendarView({
             const events = byDay.get(day) ?? [];
             const count = events.length;
             // One dot per kind of event that day, in its color (up to 3).
-            const types = [...new Set(events.map((e) => eventType(e.title)))].slice(0, 3);
+            const types = [...new Set(events.map(typeOf))].slice(0, 3);
             const isSelected = selected === day;
             const isToday = day === today;
             return (
@@ -170,7 +170,7 @@ export default function CalendarView({
         </div>
         {/* What the colors mean. */}
         <ul className="mt-3 flex flex-wrap justify-center gap-x-3.5 gap-y-1 border-t border-line pt-3 text-[13px] text-muted">
-          {EVENT_TYPES.filter((t) => t.key !== "other").map((t) => (
+          {EVENT_TYPES.map((t) => (
             <li key={t.key} className="flex items-center gap-1.5">
               <span className={`h-2 w-2 rounded-full ${t.dot}`} />
               {t.label}

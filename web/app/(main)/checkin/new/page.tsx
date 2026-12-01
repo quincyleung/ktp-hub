@@ -51,6 +51,7 @@ async function NewCheckinContent() {
         events={events.map((e) => ({
           key: e.key,
           title: e.title,
+          type: e.type,
           day: e.day,
           when: dayLabel(e.day, now),
           time: `${clockTime(new Date(e.start))} – ${clockTime(new Date(e.end!))}${e.location ? ` · ${e.location}` : ""}`,
