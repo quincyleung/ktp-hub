@@ -396,7 +396,7 @@ async function notifyPoints(memberIds: string[], category: Category, points: num
     const title =
       category === "dues" ? "Dues marked paid" : points > 0 ? `${amount} for ${label}` : `${amount} from ${label}`;
     const body = category === "dues" ? `${amount} for Dues. Thanks!` : note;
-    await notifyChapter({ title, body, url: "/points" }, "announcement", new Set(), emails);
+    await notifyChapter({ title, body, url: "/points?tab=yours" }, "announcement", new Set(), emails);
   } catch (err) {
     console.error("Point notification failed:", err);
   }

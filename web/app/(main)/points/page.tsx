@@ -85,6 +85,7 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
           <QuarterSwitcher quarter={quarter} quarters={[quarter]} />
         </PageHeader>
         <Tabs
+          key={openTab} // a link to another tab (like a points notification) opens it
           label="Points"
           initial={openTab}
           tabs={[
@@ -121,6 +122,7 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
         </p>
       )}
       <Tabs
+        key={openTab}
         label="Points"
         initial={openTab}
         tabs={[

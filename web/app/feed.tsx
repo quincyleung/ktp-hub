@@ -52,19 +52,25 @@ export function AnnouncementCard({ post, extras, now, unread = false }: { post: 
       </span>
       <div className="min-w-0 flex-1">
         <GroupTag label={groupLabel(post)} className="mb-1" />
-        <h3 className="font-semibold leading-snug">
-          {unread && <UnreadDot className="mr-1.5 align-[0.1em]" />}
-          {post.title}
-        </h3>
+        <h3 className="font-semibold leading-snug">{post.title}</h3>
         {post.body && <p className="mt-1 line-clamp-3 whitespace-pre-line break-words">{post.body}</p>}
         <Attached extras={extras} />
         <p className="mt-2 text-sm text-muted">
           {post.created_by.split(" ")[0]} · {timeAgo(new Date(post.created_at), now)}
         </p>
       </div>
+      {/* On the right: the photo (with the unread dot on its corner), or the
+          unread dot where the chevron goes, or the chevron. */}
       {photo ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={photo.url} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-xl bg-line object-cover" />
+        <span className="relative shrink-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={photo.url} alt="" loading="lazy" className="h-16 w-16 rounded-xl bg-line object-cover" />
+          {unread && <UnreadDot className="absolute -right-1 -top-1 ring-2 ring-surface" />}
+        </span>
+      ) : unread ? (
+        <span className="flex w-5 shrink-0 justify-center pt-[15px]">
+          <UnreadDot />
+        </span>
       ) : (
         <ChevronRight className="mt-2.5 h-5 w-5 shrink-0 text-muted" />
       )}

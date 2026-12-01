@@ -56,6 +56,7 @@ function UpdateCard({
           {timeAgo(new Date(update.created_at), now)} · {start ? "Event" : "Announcement"}
         </span>
       </span>
+      {unread && <UnreadDot />}
     </>
   );
 
@@ -70,10 +71,7 @@ function UpdateCard({
       )}
       <Link href={`/posts/${update.id}`} className="mt-3 block">
         <GroupTag label={groupLabel(update)} className="mb-1" />
-        <h2 className="text-lg font-bold leading-snug tracking-tight">
-          {unread && <UnreadDot className="mr-2 align-[0.15em]" />}
-          {update.title}
-        </h2>
+        <h2 className="text-lg font-bold leading-snug tracking-tight">{update.title}</h2>
         {start && (
           <p className="text-[15px] font-semibold text-accent">
             {fullDateTime(start)}
@@ -133,7 +131,7 @@ function PointCard({ item, now }: { item: HistoryItem; now: Date }) {
   return (
     <li>
       <Link
-        href="/points"
+        href="/points?tab=yours"
         className="flex items-start gap-3 rounded-2xl border border-line bg-surface p-4 shadow-card transition active:opacity-80"
       >
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-green/15 text-eyebrow">
