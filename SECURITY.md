@@ -25,7 +25,7 @@ fixed each one and checked the fix.
 
 | Severity | What I found | What I fixed | How I checked |
 |---|---|---|---|
-| High | Guests' phones got the chapter's real announcement and event-reminder notifications. | Notifications only go to brothers on the roster. A guest's own posts only notify that guest. | As a guest, posted with notifications on; only my own device got it. |
+| High | Guests' phones got the chapter's real announcement and event-reminder notifications. | Chapter notifications only go to brothers on the roster. Guests' posts only notify guests, never brothers. | As a guest, posted with notifications on; only my own device got it. |
 | Medium | Guests could join real committees (and get their notifications) and see real committee names. | Guests see sample committees and can't join real ones. | As a guest, checked the committee list and joined and left. |
 | Medium | Photos and files had no size limit, and uploads that never made it onto a post were never deleted, which could fill the free storage. | Guests get 25 MB in all; anyone gets 100 MB not yet posted. An hourly cleanup deletes unposted uploads after a day and guests' posts after a week. | As a guest, two 9 MB files went up, a third was refused, and it worked again after deleting a post. Dry runs of the cleanup. |
 | Medium | A guest's unverified email was trusted for some checks. | Only a verified email counts. | Code review. |

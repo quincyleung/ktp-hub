@@ -269,14 +269,15 @@ export async function createPost(form: FormData): Promise<PostResult> {
         : `New announcement ${from}`;
     const payload = { title, body: body ? (body.length > 140 ? `${body.slice(0, 139)}…` : body) : fallback, url };
     try {
-      // A group's announcement only goes to that group's phones; a guest's, only to their own.
+      // A group's announcement only goes to that group's phones; a guest's, to every guest's.
       const only = guest || audience === "chapter" ? undefined : await audienceEmails(audience, committeeId);
       const { people, failed } = await notifyChapter(
         payload,
         "announcement",
         new Set(),
         only,
-        guest ? viewer.userId : undefined,
+        undefined,
+        guest,
       );
       const to = audience === "chapter" ? "" : ` to ${picked.label}`;
       message =

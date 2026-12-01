@@ -7,8 +7,8 @@ import type { Viewer } from "./viewer";
 // Who an announcement is for. The whole chapter, the board, committee leads,
 // or one committee: only that group sees it and gets the notification, and the
 // board sees everything. Whoever posted it always sees it too. Guests see only
-// "demo" posts: the made-up ones (demo_owner "sample") and their own, which only
-// they see, whoever they picked.
+// "demo" posts: the made-up ones (demo_owner "sample") and every guest's, whoever
+// they picked. Brothers never see them.
 
 export type Audience = "chapter" | "board" | "leads" | "committee";
 
@@ -57,8 +57,6 @@ const scopeFor = cache(async (userId: string, memberId: string | null, role: Vie
 });
 
 // PostgREST wants values with dots or @ in double quotes.
-/** demo_owner of the made-up announcements every guest sees (in the guest-mode migration). */
-const SAMPLE_POSTS = "sample";
 
 const quoted = (v: string) => `"${v.replace(/["\\]/g, "")}"`;
 
@@ -67,7 +65,7 @@ const quoted = (v: string) => `"${v.replace(/["\\]/g, "")}"`;
  * board; otherwise chapter posts, their groups' posts, and their own.
  */
 export function visibleFilter(scope: Scope): string {
-  if (scope.owner) return `and(audience.eq.demo,demo_owner.in.(${quoted(scope.owner)},${SAMPLE_POSTS}))`;
+  if (scope.owner) return "audience.eq.demo";
   if (scope.board) return "audience.in.(chapter,board,leads,committee)";
   const parts = ["audience.eq.chapter", `author_email.eq.${quoted(scope.email)}`];
   if (scope.lead) parts.push("audience.eq.leads");
@@ -82,7 +80,7 @@ export function canSee(
   scope: Scope,
 ): boolean {
   if (scope.owner) {
-    return post.audience === "demo" && (post.demo_owner === scope.owner || post.demo_owner === SAMPLE_POSTS);
+    return post.audience === "demo";
   }
   if (post.audience === "demo") return false;
   if (scope.board || post.audience === "chapter") return true;

@@ -336,13 +336,15 @@ async function inBatches(items: string[], run: (batch: string[]) => PromiseLike<
 // off the roster.
 // `skip`: emails (lowercase) that don't get this one, like people who can't go to the event.
 // `only`: when set, just these emails (lowercase), like one committee.
-// `toUser`: instead, just this person's own devices (a guest's own post).
+// `toUser`: instead, just this person's own devices. `guests`: every guest's
+// devices instead of the chapter's, never a brother's.
 export async function notifyChapter(
   payload: PushPayload,
   kind: "announcement" | "reminders" = "announcement",
   skip: Set<string> = new Set(),
   only?: Set<string>,
   toUser?: string,
+  guests = false,
 ) {
   let query = db().from("push_subscriptions").select("endpoint, email, p256dh, auth");
   if (kind === "reminders") query = query.eq("reminders", true);
@@ -352,6 +354,7 @@ export async function notifyChapter(
   const subs = ((data ?? []) as { endpoint: string; email: string; p256dh: string; auth: string }[]).filter((s) => {
     if (toUser) return true;
     const email = (s.email ?? "").toLowerCase();
+    if (guests) return !roster!.has(email);
     return roster!.has(email) && !skip.has(email) && (!only || only.has(email));
   });
 
