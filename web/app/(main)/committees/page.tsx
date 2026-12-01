@@ -103,7 +103,7 @@ async function CommitteesContent() {
                     </Link>
                   </p>
                 )}
-                {c.members.length > 0 && <PeopleStack title={`See who's in it (${c.members.length})`} people={c.members} />}
+                {c.members.length > 0 && <PeopleStack title={`See who's in it (${c.members.length})`} heading={`${c.name} (${c.members.length})`} people={c.members} />}
                 {isBoard && (
                   <CommitteeEditor id={c.id} name={c.name} aliases={c.aliases} leads={c.leads} people={people} />
                 )}

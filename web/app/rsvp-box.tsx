@@ -127,11 +127,16 @@ export default function RsvpBox({
         </p>
       )}
       {shown.goingPeople.length > 0 && (
-        <PeopleStack title={`See who's going (${shown.goingPeople.length})`} people={shown.goingPeople} />
+        <PeopleStack
+          title={`See who's going (${shown.goingPeople.length})`}
+          heading={`Going (${shown.goingPeople.length})`}
+          people={shown.goingPeople}
+        />
       )}
       {shown.cantGo && shown.cantGo.length > 0 && (
         <PeopleStack
           title={`Can't go (${shown.cantGo.length})`}
+          heading={`Can't go (${shown.cantGo.length})`}
           people={shown.cantGo}
           note="Only the board and committee leads see who can't go."
         />
