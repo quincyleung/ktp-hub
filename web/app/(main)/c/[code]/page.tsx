@@ -2,12 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import { isOpen, notOpenYet } from "@/lib/checkin";
+import { isOpen, notOpenYet, recordMiss, tooManyMisses } from "@/lib/checkin";
 import { requirement, type Category } from "@/lib/points";
 import { SAMPLE_EVENT } from "@/lib/sample-points";
 import { SAMPLE_CODE, spacedCode } from "@/lib/scan";
 import { db } from "@/lib/supabase";
 import { clockTime, timeOrDate } from "@/lib/time";
+import { getViewer } from "@/lib/viewer";
 import { BrandMark } from "../../../page-header";
 import LinkCheckin from "../../../link-checkin";
 import { fillScreen } from "../../../state-page";
@@ -55,14 +56,21 @@ async function CodeLink({ params }: Pick<PageProps<"/c/[code]">, "params">) {
   if (!/^[A-Z]{6}$/.test(code)) notFound();
 
   if (userId) {
-    const c = await findCheckin(code);
+    // Guests only have the sample check-in (real ones stay hidden from them);
+    // brothers only real ones. Wrong codes count toward the same limit as typing them.
+    const viewer = await getViewer();
+    const guest = !viewer || viewer.role === "guest";
+    const limited = await tooManyMisses(userId);
+    const allowed = guest ? code === SAMPLE_CODE : code !== SAMPLE_CODE;
+    const c = limited || !allowed ? null : await findCheckin(code);
+    if (!limited && !c) await recordMiss(userId);
     const open = c && isOpen(c);
     const ahead = !!c && notOpenYet(c);
     return (
       // Can't check in (wrong code, not open yet, over): centered on the screen, like the other error pages.
       <section className={open ? "pt-6 text-center" : `${fillScreen} py-6 text-center`}>
         <p className={eyebrow}>Check in</p>
-        <h1 className={`${pageTitle} mt-1`}>{c ? c.title : "Code not found"}</h1>
+        <h1 className={`${pageTitle} mt-1`}>{c ? c.title : limited ? "Too many wrong codes" : "Code not found"}</h1>
         {c && (
           <p className="mt-1 text-muted">
             {requirement(c.category).label} · {c.points} points ·{" "}
@@ -73,7 +81,11 @@ async function CodeLink({ params }: Pick<PageProps<"/c/[code]">, "params">) {
                 : `closed at ${clockTime(new Date(c.ends_at))}`}
           </p>
         )}
-        {!c ? (
+        {limited ? (
+          <EmptyState icon={ClockIcon} className="mt-6">
+            Wait a few minutes, then try again.
+          </EmptyState>
+        ) : !c ? (
           <EmptyState
             icon={ScanIcon}
             className="mt-6"

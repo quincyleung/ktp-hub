@@ -1,12 +1,15 @@
 import "server-only";
 import { connection } from "next/server";
+import { getScope } from "./audience";
 import { notOver, type CalendarItem } from "./calendar-feed";
 import { getGoogleEvents } from "./gcal";
 import { isCategory, rank, tally, type Category, type LeaderRow, type Tally } from "./points";
 import { compareQuarters, quarterOf } from "./quarters";
 import { memberType } from "./roles";
+import { meetingMatch } from "./rsvp";
 import { db } from "./supabase";
 import { dayKey } from "./time";
+import type { Viewer } from "./viewer";
 
 /** Where an entry came from: a check-in, the sheet import, dues marked paid, or added by the board. */
 export type Source = "checkin" | "sheet" | "dues" | "board";
@@ -197,6 +200,31 @@ export async function getCheckinEvents(load: () => Promise<CalendarItem[]> = get
   const last = dayKey(new Date(now.getTime() + CHECKIN_DAYS_AHEAD * 24 * 60 * 60 * 1000));
   const events = await load();
   return events.filter((e) => !e.allDay && e.end && e.day <= last && notOver(e, now));
+}
+
+/**
+ * What a committee lead can run a check-in for: only meetings of the
+ * committees they lead (an event counts as the committee its title matches best).
+ */
+export async function ledMeetings(events: CalendarItem[], viewer: Viewer): Promise<CalendarItem[]> {
+  const { leads } = await getScope(viewer);
+  if (leads.length === 0 || events.length === 0) return [];
+  const { data, error } = await db().from("committees").select("id, name, aliases").eq("quarter", quarterOf(new Date()));
+  if (error) {
+    console.error("Loading committees for a lead's check-ins failed:", error.message);
+    return [];
+  }
+  const committees = (data ?? []) as { id: string; name: string; aliases: string[] | null }[];
+  const mine = new Set(leads);
+  return events.filter((e) => {
+    let best: string | null = null;
+    let bestScore = 0;
+    for (const c of committees) {
+      const score = meetingMatch(e.title, [c.name, ...(c.aliases ?? [])]);
+      if (score > bestScore) [best, bestScore] = [c.id, score];
+    }
+    return best !== null && mine.has(best);
+  });
 }
 
 export type BrotherRow = {

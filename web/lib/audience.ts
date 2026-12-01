@@ -146,7 +146,8 @@ export async function audienceEmails(audience: Audience, committeeId: string | n
     const { data, error } = await db()
       .from("committee_members")
       .select("email, members!committee_members_member_id_fkey(email_lower)")
-      .eq("committee_id", committeeId);
+      .eq("committee_id", committeeId)
+      .not("member_id", "is", null); // brothers only: a guest who tapped Join isn't really in it
     if (error) console.error("Loading the committee failed:", error.message);
     add(
       (data ?? []).map((r) => ({

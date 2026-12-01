@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import QRCode from "qrcode";
-import { checkinUrl, isOpen } from "@/lib/checkin";
+import { checkinUrl, isOpen, recordMiss, TOO_MANY_MISSES, tooManyMisses } from "@/lib/checkin";
 import { getGoogleEvents } from "@/lib/gcal";
 import {
   addGuestPoints,
@@ -13,7 +13,7 @@ import {
   setGuestCheckin,
 } from "@/lib/guest";
 import { isCategory, requirement, type Category } from "@/lib/points";
-import { CHECKIN_DAYS_AHEAD, getTotal } from "@/lib/points-data";
+import { CHECKIN_DAYS_AHEAD, getTotal, ledMeetings } from "@/lib/points-data";
 import { notifyChapter, UUID } from "@/lib/posts";
 import { quarterOf } from "@/lib/quarters";
 import { sampleEvents } from "@/lib/sample-events";
@@ -57,12 +57,16 @@ export async function checkIn(scanned: string): Promise<CheckInResult> {
   if (!viewer) return fail("Sign in first.");
   const code = parseScan(String(scanned ?? ""));
   if (!code) return fail("That isn't a KTP check-in code. Codes are 6 letters.");
+  if (await tooManyMisses(viewer.userId)) return fail(TOO_MANY_MISSES);
 
   // Guests' check-ins all have one code, and only guests can use it.
-  const noMatch = fail("That code doesn't match any check-in. Check the 6 letters.");
-  if (viewer.role === "guest") return code === SAMPLE_CODE ? guestCheckIn(viewer) : noMatch;
+  const miss = async () => {
+    await recordMiss(viewer.userId);
+    return fail("That code doesn't match any check-in. Check the 6 letters.");
+  };
+  if (viewer.role === "guest") return code === SAMPLE_CODE ? guestCheckIn(viewer) : miss();
   if (!viewer.memberId) return fail("Only chapter members can check in.");
-  if (code === SAMPLE_CODE) return noMatch;
+  if (code === SAMPLE_CODE) return miss();
 
   const { data, error } = await db().from("checkins").select(CHECKIN_COLUMNS).eq("code", code).maybeSingle();
   if (error) {
@@ -70,7 +74,7 @@ export async function checkIn(scanned: string): Promise<CheckInResult> {
     return fail("The check-in couldn't be saved. Try again.");
   }
   const checkin = data as CheckinRow | null;
-  if (!checkin) return fail("That code doesn't match any check-in. Check the 6 letters.");
+  if (!checkin) return miss();
   if (Date.now() < Date.parse(checkin.starts_at)) {
     return fail(`Check-in for ${checkin.title} opens at ${timeOrDate(new Date(checkin.starts_at), new Date())}.`);
   }
@@ -139,8 +143,10 @@ export async function startCheckin(input: StartInput): Promise<{ ok: true; id: s
   }
   const category = viewer.role === "lead" ? "committee" : input?.category;
   if (!isCategory(category) || category === "dues") return fail("Pick what kind of event this is.");
+  // Leads: at most what Committee counts for (the board can go up to 30).
+  const most = viewer.role === "lead" ? requirement("committee").max : 30;
   const points = Number(input?.points);
-  if (!Number.isInteger(points) || points < 1 || points > 30) return fail("Points should be a whole number from 1 to 30.");
+  if (!Number.isInteger(points) || points < 1 || points > most) return fail(`Points should be a whole number from 1 to ${most}.`);
 
   // Only for events on the chapter calendar. One can be set up ahead: it opens
   // OPEN_EARLY before the event starts (or right away, if that's already
@@ -149,6 +155,9 @@ export async function startCheckin(input: StartInput): Promise<{ ok: true; id: s
   if (typeof input?.eventKey !== "string" || !input.eventKey) return fail("Pick an event on the calendar.");
   const event = (await (guest ? sampleEvents() : getGoogleEvents())).find((e) => e.key === input.eventKey);
   if (!event || !event.end || event.allDay) return fail("That event isn't on the calendar anymore.");
+  if (viewer.role === "lead" && (await ledMeetings([event], viewer)).length === 0) {
+    return fail("Committee leads can run check-ins only for their committee's meetings.");
+  }
   const endsAt = Date.parse(event.end);
   if (endsAt <= now) return fail(`${event.title} is already over.`);
   if (Date.parse(event.start) > now + CHECKIN_DAYS_AHEAD * DAY_MS) return fail("That event is too far off.");
@@ -161,19 +170,36 @@ export async function startCheckin(input: StartInput): Promise<{ ok: true; id: s
     return { ok: true, id: "sample" };
   }
 
-  // If this event's check-in is already open or set up (say, another board member
-  // started it), show that one instead of making a second.
-  const { data: open } = await db()
-    .from("checkins")
-    .select("id")
-    .eq("event_key", eventKey)
-    .gt("ends_at", new Date(now).toISOString())
-    .limit(1)
-    .maybeSingle();
-  if (open) return { ok: true, id: open.id as string };
+  // One check-in per event (the database makes sure, even if two people start
+  // it at once). If this event's is already set up (say, another board member
+  // started it), show that one. If it was ended early, it opens again, with the
+  // same code, until the event ends.
+  const existing = async () => {
+    const { data } = await db()
+      .from("checkins")
+      .select("id, ends_at")
+      .eq("event_key", eventKey)
+      .order("ends_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    return data as { id: string; ends_at: string } | null;
+  };
+  const found = await existing();
+  if (found) {
+    if (Date.parse(found.ends_at) <= now) {
+      const { error } = await db().from("checkins").update({ ends_at: new Date(endsAt).toISOString() }).eq("id", found.id);
+      if (error) {
+        console.error("Reopening a check-in failed:", error.message);
+        return fail("The check-in couldn't be started. Try again.");
+      }
+      refresh();
+    }
+    return { ok: true, id: found.id };
+  }
 
   // The database picks the code. Two check-ins getting the same one is very
-  // unlikely; if it happens, try once more.
+  // unlikely; if it happens, try once more. (A clash can also mean someone else
+  // just started this event's check-in: then it's that one.)
   for (let attempt = 0; attempt < 2; attempt++) {
     const { data, error } = await db()
       .from("checkins")
@@ -197,6 +223,8 @@ export async function startCheckin(input: StartInput): Promise<{ ok: true; id: s
       console.error("startCheckin failed:", error?.message);
       break;
     }
+    const theirs = await existing();
+    if (theirs) return { ok: true, id: theirs.id };
   }
   return fail("The check-in couldn't be started. Try again.");
 }

@@ -298,29 +298,42 @@ export async function getLatestPostAt(scope: Scope): Promise<number | null> {
   return times.length ? Math.max(...times) : null;
 }
 
+/** Everyone on the roster, by email (lowercase). */
+async function rosterEmails(): Promise<Set<string>> {
+  const { data, error } = await db().from("members").select("email_lower");
+  if (error) throw new Error(error.message);
+  return new Set((data ?? []).map((m) => m.email_lower as string | null).filter((e): e is string => !!e));
+}
+
 // Supabase filters go in the URL, so long lists of endpoints go in batches.
 async function inBatches(items: string[], run: (batch: string[]) => PromiseLike<unknown>) {
   for (let i = 0; i < items.length; i += 20) await run(items.slice(i, i + 20));
 }
 
-// Sends one notification to every device with notifications on ("reminders":
-// only those with Event reminders on). For the course, guests (like graders)
-// get them too; after it, switch back to "member_subscriptions" (roster members only).
+// Sends one notification to every chapter member's device with notifications
+// on ("reminders": only those with Event reminders on). Only people on the
+// roster get the chapter's notifications: never guests, and not anyone taken
+// off the roster.
 // `skip`: emails (lowercase) that don't get this one, like people who can't go to the event.
 // `only`: when set, just these emails (lowercase), like one committee.
+// `toUser`: instead, just this person's own devices (a guest's own post).
 export async function notifyChapter(
   payload: PushPayload,
   kind: "announcement" | "reminders" = "announcement",
   skip: Set<string> = new Set(),
   only?: Set<string>,
+  toUser?: string,
 ) {
   let query = db().from("push_subscriptions").select("endpoint, email, p256dh, auth");
   if (kind === "reminders") query = query.eq("reminders", true);
-  const { data, error } = await query;
+  if (toUser) query = query.eq("user_id", toUser);
+  const [{ data, error }, roster] = await Promise.all([query, toUser ? null : rosterEmails()]);
   if (error) throw new Error(error.message);
-  const subs = ((data ?? []) as { endpoint: string; email: string; p256dh: string; auth: string }[]).filter(
-    (s) => !skip.has(s.email.toLowerCase()) && (!only || only.has(s.email.toLowerCase())),
-  );
+  const subs = ((data ?? []) as { endpoint: string; email: string; p256dh: string; auth: string }[]).filter((s) => {
+    if (toUser) return true;
+    const email = (s.email ?? "").toLowerCase();
+    return roster!.has(email) && !skip.has(email) && (!only || only.has(email));
+  });
 
   const results = await Promise.all(
     subs.map(async (s) => ({

@@ -194,7 +194,7 @@ export default function StartCheckin({
             type="number"
             inputMode="numeric"
             min={1}
-            max={30}
+            max={isLead ? req.max : 30}
             value={points}
             onChange={(e) => setPoints(Number(e.target.value))}
             className={`mt-1 ${field}`}

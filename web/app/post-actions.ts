@@ -249,13 +249,15 @@ export async function createPost(form: FormData): Promise<PostResult> {
         : `New announcement ${from}`;
     const payload = { title, body: body ? (body.length > 140 ? `${body.slice(0, 139)}…` : body) : fallback, url };
     try {
-      // A group's announcement only goes to that group's phones.
-      const only = guest
-        ? new Set([viewer.email])
-        : audience === "chapter"
-          ? undefined
-          : await audienceEmails(audience, committeeId);
-      const { people, failed } = await notifyChapter(payload, "announcement", new Set(), only);
+      // A group's announcement only goes to that group's phones; a guest's, only to their own.
+      const only = guest || audience === "chapter" ? undefined : await audienceEmails(audience, committeeId);
+      const { people, failed } = await notifyChapter(
+        payload,
+        "announcement",
+        new Set(),
+        only,
+        guest ? viewer.userId : undefined,
+      );
       const to = audience === "chapter" ? "" : ` to ${picked.label}`;
       message =
         people === 0
@@ -278,11 +280,13 @@ export async function deletePost(id: string): Promise<PostResult> {
   if (!viewer) return { ok: false, error: "Sign in first." };
   if (typeof id !== "string" || !UUID.test(id)) return { ok: false, error: "That post doesn't exist." };
   const { data: post } = await db().from("posts").select("author_email, audience, demo_owner").eq("id", id).maybeSingle();
-  if (!post || (post.audience === "demo" && post.demo_owner !== viewer.userId)) {
+  // Guests only ever see (and can delete) their own made-up posts.
+  const demo = post?.audience === "demo";
+  if (!post || (demo ? post.demo_owner !== viewer.userId : viewer.role === "guest")) {
     return { ok: false, error: "That post doesn't exist." };
   }
   // Only whoever posted it can delete it (not the rest of the board).
-  const mine = !!viewer.email && (post.author_email as string | null)?.toLowerCase() === viewer.email;
+  const mine = demo || (!!viewer.email && (post.author_email as string | null)?.toLowerCase() === viewer.email);
   if (!mine) return { ok: false, error: "Only whoever posted it can delete it." };
 
   const { data: files } = await db().from("post_attachments").select("path").eq("post_id", id);

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { guestCheckins } from "@/lib/guest";
-import { CHECKIN_DAYS_AHEAD, CHECKIN_SOON_DAYS, getCheckinEvents, getCheckins, currentQuarter } from "@/lib/points-data";
+import { CHECKIN_DAYS_AHEAD, CHECKIN_SOON_DAYS, getCheckinEvents, getCheckins, currentQuarter, ledMeetings } from "@/lib/points-data";
 import { sampleEvents } from "@/lib/sample-events";
 import { clockTime, dayKey, dayLabel } from "@/lib/time";
 import { canRunCheckins, getViewer } from "@/lib/viewer";
@@ -27,7 +27,9 @@ async function NewCheckinContent() {
   if (!guest && !canRunCheckins(viewer)) redirect("/checkin");
   const now = new Date();
   const [events, checkins] = await Promise.all([
-    guest ? getCheckinEvents(() => sampleEvents(now)) : getCheckinEvents(),
+    guest
+      ? getCheckinEvents(() => sampleEvents(now))
+      : getCheckinEvents().then((all) => (viewer.role === "lead" ? ledMeetings(all, viewer) : all)),
     guest ? guestCheckins(now) : currentQuarter().then((q) => getCheckins(q, viewer.role === "lead" ? viewer.memberId : null)),
   ]);
   const daysOut = (n: number) => dayKey(new Date(now.getTime() + n * 24 * 60 * 60 * 1000));

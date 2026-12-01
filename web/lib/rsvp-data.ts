@@ -73,6 +73,9 @@ export type Committee = {
   leading: boolean; // you lead it, so you're in it for good
 };
 
+/** A made-up member count for guests, the same each time for a committee: 3 to 9. */
+const sampleCount = (name: string) => 3 + ([...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % 7);
+
 /** This quarter's committees, A to Z, with who's on each. */
 export async function getCommittees(viewer: Viewer, at?: Date): Promise<{ committees: Committee[]; failed: boolean }> {
   await connection();
@@ -116,7 +119,10 @@ export async function getCommittees(viewer: Viewer, at?: Date): Promise<{ commit
               .map((m) => ({ id: m.member_id!, name: m.members?.name ?? "Someone", imageUrl: m.members?.image_url ?? null })),
             ...leadsOnly.map((l) => ({ id: l.member_id, name: l.members?.name ?? "Someone", imageUrl: l.members?.image_url ?? null })),
           ].sort((a, b) => a.name.localeCompare(b.name)),
-      count: counted.length + leadsOnly.length,
+      // Guests see a made-up number (plus themselves), not the real one.
+      count: guest
+        ? sampleCount(c.name) + (c.committee_members.some((m) => m.user_id === viewer.userId) ? 1 : 0)
+        : counted.length + leadsOnly.length,
       mine: leading || c.committee_members.some((m) => m.user_id === viewer.userId),
       leading,
     };

@@ -57,7 +57,8 @@ export async function getViewer(): Promise<Viewer | null> {
   const fallbackName = user.firstName?.trim() ?? "";
   const guest: Viewer = {
     userId: user.id,
-    email,
+    // An email nobody has proven they own counts for nothing (it could be a brother's).
+    email: verified ? email : "",
     name: fallbackName,
     role: "guest",
     type: "guest",
