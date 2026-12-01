@@ -13,7 +13,7 @@ type CalendarEvent = {
 
 const utcStamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 const escapeText = (s: string) =>
-  s.replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/[,;]/g, (m) => `\\${m}`);
+  s.replace(/\\/g, "\\\\").replace(/\r\n|\r|\n/g, "\\n").replace(/[,;]/g, (m) => `\\${m}`);
 
 // Calendar files want lines of at most 75 characters; longer ones continue
 // on the next line after a space.
