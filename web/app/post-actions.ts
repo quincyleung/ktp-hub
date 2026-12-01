@@ -26,6 +26,10 @@ export type PostResult = { ok: true; message: string } | { ok: false; error: str
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 
+// Upload space: a guest's photos and files in all, and anyone's not posted yet.
+const GUEST_TOTAL_BYTES = 25 * 1024 * 1024;
+const UNPOSTED_BYTES = 100 * 1024 * 1024;
+
 const folderFor = (userId: string) => `uploads/${userId.replace(/[^\w-]/g, "")}/`;
 
 /** The board, and committee leads who lead a committee, can post. Guests too, to themselves. */
@@ -71,6 +75,22 @@ export async function prepareUploads(
       return { ok: false, error: `${it?.name ?? "That file"} isn't a type the app takes.` };
     }
     if (!(it.size > 0 && it.size <= MAX_BYTES)) return { ok: false, error: `${it.name} is over 10 MB.` };
+  }
+
+  // How much this person has stored already, so nobody can fill the storage:
+  // guests get GUEST_TOTAL_BYTES in all; everyone gets UNPOSTED_BYTES of files
+  // not on a post yet (those are cleared a day after uploading).
+  const asking = items.reduce((sum, it) => sum + it.size, 0);
+  const { data: used, error: usedError } = await db()
+    .rpc("upload_usage", { p_folder: folderFor(viewer.userId) })
+    .single<{ total: number; unposted: number }>();
+  if (usedError) {
+    // If it can't be checked, don't stop the board from posting.
+    console.error("Checking upload space failed:", usedError.message);
+  } else if (viewer.role === "guest" && Number(used.total) + asking > GUEST_TOTAL_BYTES) {
+    return { ok: false, error: "That's over the 25 MB of photos and files you can have. Delete a post with some to make room." };
+  } else if (Number(used.unposted) + asking > UNPOSTED_BYTES) {
+    return { ok: false, error: "Too many uploads are waiting to be posted. Try again tomorrow." };
   }
 
   const storage = db().storage.from(BUCKET);
