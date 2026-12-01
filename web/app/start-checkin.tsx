@@ -8,14 +8,13 @@ import { startCheckin } from "./points-actions";
 import { Spinner } from "./spinner";
 import { errorBox, field, primaryButton } from "./ui";
 
-export type TodayEvent = { key: string; title: string; day: string; time: string };
-
-const LENGTHS = [
-  { minutes: 30, label: "30 minutes" },
-  { minutes: 60, label: "1 hour" },
-  { minutes: 120, label: "2 hours" },
-  { minutes: 180, label: "3 hours" },
-];
+export type CheckinEvent = {
+  key: string;
+  title: string;
+  day: string; // "2026-12-03"
+  when: string; // "Today", "Tomorrow" or "Thu, Dec 3"
+  time: string; // "6:00 PM – 7:00 PM · Ida Noyes"
+};
 
 // A good first guess at the kind of event, from its name (the same rules as
 // the calendar's colors). Easy to change.
@@ -29,45 +28,50 @@ const FOR_TYPE: Record<EventType, Category> = {
 };
 const guessCategory = (title: string): Category => FOR_TYPE[eventType(title)];
 
-// Board and committee leads: pick a day (today, or ahead) and its event (or
-// name one), what kind it is and what it's worth, then show the code. One set
-// up ahead opens 30 minutes before its event (see startCheckin).
+// Board and committee leads: pick an event on the chapter calendar (the coming
+// week's are listed; a later one by its day), what kind it is and what it's
+// worth, then show the code. One set up ahead opens 30 minutes before its
+// event (see startCheckin).
 export default function StartCheckin({
   events,
   isLead,
-  today,
+  soonLast,
+  laterFirst,
   lastDay,
 }: {
-  events: TodayEvent[]; // today's and the coming days'
+  events: CheckinEvent[]; // soonest first
   isLead: boolean;
-  today: string;
-  lastDay: string;
+  soonLast: string; // the last day listed straight away
+  laterFirst: string; // the first day "A later event" can pick
+  lastDay: string; // the furthest it can pick
 }) {
   const router = useRouter();
-  const [day, setDay] = useState(today);
-  const onDay = events.filter((e) => e.day === day);
-  const todays = events.filter((e) => e.day === today);
-  const [choice, setChoice] = useState<string>(todays[0]?.key ?? "other");
-  const [title, setTitle] = useState("");
-  const [minutes, setMinutes] = useState(60);
-  const [time, setTime] = useState("18:00");
-  const first = isLead ? "committee" : todays[0] ? guessCategory(todays[0].title) : "chapter";
+  const soon = events.filter((e) => e.day <= soonLast);
+  const laterEvents = events.filter((e) => e.day > soonLast);
+  const [later, setLater] = useState(false);
+  const [laterDay, setLaterDay] = useState(laterEvents[0]?.day ?? laterFirst);
+  const onLaterDay = laterEvents.filter((e) => e.day === laterDay);
+  const [choice, setChoice] = useState<string | null>(soon[0]?.key ?? null);
+  const first = isLead ? "committee" : soon[0] ? guessCategory(soon[0].title) : "chapter";
   const [category, setCategory] = useState<Category>(first);
   const [points, setPoints] = useState(requirement(first).perEvent);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function pickDay(next: string) {
-    if (!next) return;
-    setDay(next);
-    const firstThatDay = events.find((e) => e.day === next);
-    if (firstThatDay) pickEvent(firstThatDay.key);
-    else setChoice("other");
-  }
-  function pickEvent(key: string) {
+  function pickEvent(key: string | null) {
     setChoice(key);
     const event = events.find((e) => e.key === key);
     if (event && !isLead) pickCategory(guessCategory(event.title));
+  }
+  function pickSoon(key: string) {
+    setLater(false);
+    pickEvent(key);
+  }
+  function pickLaterDay(day: string) {
+    if (!day) return;
+    setLater(true);
+    setLaterDay(day);
+    pickEvent(laterEvents.find((e) => e.day === day)?.key ?? null);
   }
   function pickCategory(c: Category) {
     setCategory(c);
@@ -76,11 +80,10 @@ export default function StartCheckin({
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!choice) return;
     setError(null);
     startTransition(async () => {
-      const r = await startCheckin(
-        choice === "other" ? { title, minutes, day, time, category, points } : { eventKey: choice, category, points },
-      );
+      const r = await startCheckin({ eventKey: choice, category, points });
       if (r.ok) router.push(`/checkin/${r.id}`);
       else setError(r.error);
     });
@@ -94,89 +97,75 @@ export default function StartCheckin({
 
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-6">
-      <label className="block">
-        <span className="font-semibold">Day</span>
-        <input
-          type="date"
-          value={day}
-          min={today}
-          max={lastDay}
-          required
-          onChange={(e) => pickDay(e.target.value)}
-          className={`mt-1 ${field}`}
-        />
-      </label>
       <fieldset>
         <legend className="font-semibold">Which event?</legend>
         <div className="mt-2 space-y-2">
-          {onDay.map((ev) => (
-            <label key={ev.key} className={option(choice === ev.key)}>
+          {soon.map((ev) => (
+            <label key={ev.key} className={option(!later && choice === ev.key)}>
               <input
                 type="radio"
                 name="event"
-                checked={choice === ev.key}
-                onChange={() => pickEvent(ev.key)}
+                checked={!later && choice === ev.key}
+                onChange={() => pickSoon(ev.key)}
                 className="h-5 w-5 shrink-0 accent-navy"
               />
               <span className="min-w-0">
                 <span className="block truncate font-semibold">{ev.title}</span>
-                <span className="block text-[15px] text-muted">{ev.time}</span>
+                <span className="block text-[15px] text-muted">
+                  {ev.when} · {ev.time}
+                </span>
               </span>
             </label>
           ))}
-          <label className={option(choice === "other")}>
+          <label className={option(later)}>
             <input
               type="radio"
               name="event"
-              checked={choice === "other"}
-              onChange={() => setChoice("other")}
+              checked={later}
+              onChange={() => pickLaterDay(laterDay)}
               className="h-5 w-5 shrink-0 accent-navy"
             />
-            <span className="font-semibold">{onDay.length ? "Something else" : "Name the event"}</span>
+            <span className="font-semibold">A later event</span>
           </label>
         </div>
-        {onDay.length === 0 && (
-          <p className="mt-2 text-[15px] text-muted">
-            Nothing on the chapter calendar {day === today ? "today" : "that day"}.
-          </p>
-        )}
+        {soon.length === 0 && <p className="mt-2 text-[15px] text-muted">Nothing on the chapter calendar this week.</p>}
       </fieldset>
 
-      {choice === "other" && (
-        <div className="space-y-4">
+      {later && (
+        <div className="space-y-2">
           <label className="block">
-            <span className="font-semibold">Event name</span>
+            <span className="font-semibold">Day</span>
             <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              type="date"
+              value={laterDay}
+              min={laterFirst}
+              max={lastDay}
               required
-              maxLength={120}
-              placeholder={isLead ? "e.g. Product committee" : "e.g. Chapter meeting"}
+              onChange={(e) => pickLaterDay(e.target.value)}
               className={`mt-1 ${field}`}
             />
           </label>
-          {day !== today && (
-            <label className="block">
-              <span className="font-semibold">Starts at</span>
-              <input
-                type="time"
-                value={time}
-                required
-                onChange={(e) => setTime(e.target.value)}
-                className={`mt-1 ${field}`}
-              />
-            </label>
-          )}
-          <label className="block">
-            <span className="font-semibold">Check-in stays open for</span>
-            <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className={`mt-1 ${field}`}>
-              {LENGTHS.map((l) => (
-                <option key={l.minutes} value={l.minutes}>
-                  {l.label}
-                </option>
+          {onLaterDay.length === 0 ? (
+            <p className="text-[15px] text-muted">Nothing on the chapter calendar that day.</p>
+          ) : (
+            <div role="radiogroup" aria-label="Events that day" className="space-y-2 pt-1">
+              {onLaterDay.map((ev) => (
+                <label key={ev.key} className={option(choice === ev.key)}>
+                  <input
+                    type="radio"
+                    name="later-event"
+                    checked={choice === ev.key}
+                    onChange={() => pickEvent(ev.key)}
+                    className="h-5 w-5 shrink-0 accent-navy"
+                  />
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{ev.title}</span>
+                    <span className="block text-[15px] text-muted">{ev.time}</span>
+                  </span>
+                </label>
               ))}
-            </select>
-          </label>
+            </div>
+          )}
         </div>
       )}
 
@@ -221,7 +210,7 @@ export default function StartCheckin({
           {error}
         </p>
       )}
-      <button type="submit" className={primaryButton} disabled={pending}>
+      <button type="submit" className={primaryButton} disabled={pending || !choice}>
         {pending ? (
           <>
             <Spinner /> Starting…

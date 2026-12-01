@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { guestCheckins } from "@/lib/guest";
-import { CHECKIN_DAYS_AHEAD, getCheckinEvents, getCheckins, currentQuarter } from "@/lib/points-data";
+import { CHECKIN_DAYS_AHEAD, CHECKIN_SOON_DAYS, getCheckinEvents, getCheckins, currentQuarter } from "@/lib/points-data";
 import { sampleEvents } from "@/lib/sample-events";
-import { clockTime, dayKey } from "@/lib/time";
+import { clockTime, dayKey, dayLabel } from "@/lib/time";
 import { canRunCheckins, getViewer } from "@/lib/viewer";
 import BackButton from "../../../back-button";
 import PageHeader from "../../../page-header";
@@ -30,6 +30,7 @@ async function NewCheckinContent() {
     guest ? getCheckinEvents(() => sampleEvents(now)) : getCheckinEvents(),
     guest ? guestCheckins(now) : currentQuarter().then((q) => getCheckins(q, viewer.role === "lead" ? viewer.memberId : null)),
   ]);
+  const daysOut = (n: number) => dayKey(new Date(now.getTime() + n * 24 * 60 * 60 * 1000));
   const open = checkins.filter((c) => Date.parse(c.startsAt) <= now.getTime() && now.getTime() < Date.parse(c.endsAt));
   return (
     <>
@@ -42,12 +43,14 @@ async function NewCheckinContent() {
       )}
       <StartCheckin
         isLead={viewer.role === "lead"}
-        today={dayKey(now)}
-        lastDay={dayKey(new Date(now.getTime() + CHECKIN_DAYS_AHEAD * 24 * 60 * 60 * 1000))}
+        soonLast={daysOut(CHECKIN_SOON_DAYS)}
+        laterFirst={daysOut(CHECKIN_SOON_DAYS + 1)}
+        lastDay={daysOut(CHECKIN_DAYS_AHEAD)}
         events={events.map((e) => ({
           key: e.key,
           title: e.title,
           day: e.day,
+          when: dayLabel(e.day, now),
           time: `${clockTime(new Date(e.start))} – ${clockTime(new Date(e.end!))}${e.location ? ` · ${e.location}` : ""}`,
         }))}
       />

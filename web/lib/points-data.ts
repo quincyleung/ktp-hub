@@ -178,12 +178,13 @@ export async function getCheckins(quarter: string, onlyBy: string | null = null)
   }));
 }
 
-/** How far ahead the board can set up a check-in. */
-export const CHECKIN_DAYS_AHEAD = 7;
+/** Run a check-in lists the coming week's events; later ones, up to this far out, by day. */
+export const CHECKIN_SOON_DAYS = 7;
+export const CHECKIN_DAYS_AHEAD = 60;
 
 /**
  * Timed events on the chapter calendar that aren't over, from today to
- * CHECKIN_DAYS_AHEAD days out: what a check-in can be for.
+ * CHECKIN_DAYS_AHEAD days out: what a check-in can be for (only these).
  */
 export async function getCheckinEvents(load: () => Promise<CalendarItem[]> = getGoogleEvents): Promise<CalendarItem[]> {
   await connection();

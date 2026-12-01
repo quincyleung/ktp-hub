@@ -20,7 +20,7 @@ import { sampleEvents } from "@/lib/sample-events";
 import { sampleAttendees, sampleStandings, SAMPLE_EVENT } from "@/lib/sample-points";
 import { parseScan, SAMPLE_CODE } from "@/lib/scan";
 import { db } from "@/lib/supabase";
-import { chicagoTime, clockTime, dayKey, timeOrDate } from "@/lib/time";
+import { clockTime, timeOrDate } from "@/lib/time";
 import { canRunCheckins, getViewer, type Viewer } from "@/lib/viewer";
 
 type Fail = { ok: false; error: string };
@@ -125,11 +125,7 @@ async function guestCheckIn(viewer: Viewer): Promise<CheckInResult> {
 // Running a check-in (board and committee leads)
 
 export type StartInput = {
-  eventKey?: string; // a Google Calendar event, today or ahead
-  title?: string; // or something else, open for `minutes`
-  minutes?: number;
-  day?: string; // something else on a later day ("2026-12-07"), starting at `time`
-  time?: string; // "18:30"
+  eventKey: string; // an event on the chapter's Google Calendar, today or ahead
   category: string;
   points: number;
 };
@@ -145,39 +141,19 @@ export async function startCheckin(input: StartInput): Promise<{ ok: true; id: s
   const points = Number(input?.points);
   if (!Number.isInteger(points) || points < 1 || points > 30) return fail("Points should be a whole number from 1 to 30.");
 
-  // A check-in can be set up ahead: it opens OPEN_EARLY before the event starts
-  // (or right away, if that's already passed) and closes when the event ends.
+  // Only for events on the chapter calendar. One can be set up ahead: it opens
+  // OPEN_EARLY before the event starts (or right away, if that's already
+  // passed) and closes when the event ends.
   const now = Date.now();
-  const latest = now + CHECKIN_DAYS_AHEAD * DAY_MS;
-  let title: string;
-  let startsAt = now;
-  let endsAt: number;
-  let eventKey: string | null = null;
-  if (input?.eventKey) {
-    const event = (await (guest ? sampleEvents() : getGoogleEvents())).find((e) => e.key === input.eventKey);
-    if (!event || !event.end) return fail("That event isn't on the calendar anymore.");
-    endsAt = Date.parse(event.end);
-    if (endsAt <= now) return fail(`${event.title} is already over.`);
-    if (Date.parse(event.start) > latest) return fail("That event is too far off.");
-    startsAt = Math.max(now, Date.parse(event.start) - OPEN_EARLY);
-    title = event.title.slice(0, 120);
-    eventKey = event.key;
-  } else {
-    title = String(input?.title ?? "").trim();
-    if (!title) return fail("Add a name for the event.");
-    if (title.length > 120) return fail("Keep the name under 120 characters.");
-    const minutes = Number(input?.minutes);
-    if (!Number.isInteger(minutes) || minutes < 10 || minutes > 360) return fail("Pick how long check-in stays open.");
-    // Another day: it opens at the time picked. Today: right away.
-    if (typeof input?.day === "string" && input.day !== dayKey(new Date(now))) {
-      const time = /^(\d{2}):(\d{2})$/.exec(String(input?.time ?? ""));
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(input.day) || !time) return fail("Pick a day and a time.");
-      startsAt = chicagoTime(input.day, Number(time[1]), Number(time[2])).getTime();
-      if (Number.isNaN(startsAt) || startsAt < now) return fail("Pick a time that hasn't passed.");
-      if (startsAt > latest) return fail("That's too far off.");
-    }
-    endsAt = startsAt + minutes * 60_000;
-  }
+  if (typeof input?.eventKey !== "string" || !input.eventKey) return fail("Pick an event on the calendar.");
+  const event = (await (guest ? sampleEvents() : getGoogleEvents())).find((e) => e.key === input.eventKey);
+  if (!event || !event.end || event.allDay) return fail("That event isn't on the calendar anymore.");
+  const endsAt = Date.parse(event.end);
+  if (endsAt <= now) return fail(`${event.title} is already over.`);
+  if (Date.parse(event.start) > now + CHECKIN_DAYS_AHEAD * DAY_MS) return fail("That event is too far off.");
+  const startsAt = Math.max(now, Date.parse(event.start) - OPEN_EARLY);
+  const title = event.title.slice(0, 120);
+  const eventKey = event.key;
 
   if (guest) {
     await setGuestCheckin({ title, category, points, endsAt: new Date(endsAt).toISOString() });
@@ -186,16 +162,14 @@ export async function startCheckin(input: StartInput): Promise<{ ok: true; id: s
 
   // If this event's check-in is already open or set up (say, another board member
   // started it), show that one instead of making a second.
-  if (eventKey) {
-    const { data: open } = await db()
-      .from("checkins")
-      .select("id")
-      .eq("event_key", eventKey)
-      .gt("ends_at", new Date(now).toISOString())
-      .limit(1)
-      .maybeSingle();
-    if (open) return { ok: true, id: open.id as string };
-  }
+  const { data: open } = await db()
+    .from("checkins")
+    .select("id")
+    .eq("event_key", eventKey)
+    .gt("ends_at", new Date(now).toISOString())
+    .limit(1)
+    .maybeSingle();
+  if (open) return { ok: true, id: open.id as string };
 
   // The database picks the code. Two check-ins getting the same one is very
   // unlikely; if it happens, try once more.
