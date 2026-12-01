@@ -83,7 +83,7 @@ async function ProfileView({ params }: Pick<PageProps<"/people/[id]">, "params">
   if (!p) notFound();
   // The board's lead switch lists every committee, so make sure the calendar's are in.
   if (viewer.role === "board") await addCalendarCommittees(await getGoogleEvents());
-  const all = isGuest ? [] : (await getCommittees(viewer)).committees;
+  const all = (await getCommittees(viewer)).committees; // guests: real names, made-up leads
   const leads = (c: (typeof all)[number]) => c.leads.some((l) => l.id === p.id);
   const committees = all
     .filter((c) => leads(c) || c.members.some((m) => m.id === p.id))

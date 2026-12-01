@@ -70,7 +70,7 @@ export async function syncGuestPhoto(userId: string, imageUrl: string | null): P
 
 const BROTHERS = SAMPLE_PROFILES.filter((p) => p.type !== "alumni");
 /** The made-up brothers who've paid dues (their totals include it). */
-const PAID = new Set(["sample-1", "sample-2", "sample-3", "sample-4", "sample-5"]);
+const PAID = new Set(["sample-1", "sample-2", "sample-3", "sample-4", "sample-5", "sample-9", "sample-10", "sample-11", "sample-12", "sample-13", "sample-16"]);
 
 export const isGuestBrother = (id: unknown): id is string => typeof id === "string" && BROTHERS.some((b) => b.id === id);
 

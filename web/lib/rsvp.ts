@@ -11,7 +11,7 @@ export type RsvpSummary = {
   going: number; // members going, plus you if you're a guest who said so
   mine: boolean | null; // true going, false can't go, null no answer yet
   myReason: string | null; // why you can't go, if you said
-  goingPeople: RsvpPerson[]; // empty for guests (no real names)
+  goingPeople: RsvpPerson[]; // made-up brothers for guests (never real names)
   cantGo: RsvpPerson[] | null; // the board and committee leads only
 };
 

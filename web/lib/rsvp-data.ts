@@ -2,12 +2,14 @@ import "server-only";
 import { connection } from "next/server";
 import { notOver, type CalendarItem } from "./calendar-feed";
 import { quarterOf } from "./quarters";
+import { GUEST_PROFILE_ID } from "./guest";
 import { committeeCore, meetingMatch, withoutCommittee, type CommitteeTag, type RsvpPerson, type RsvpSummary } from "./rsvp";
+import { SAMPLE_LEADS, sampleRsvps } from "./sample-people";
 import { db } from "./supabase";
 import type { Viewer } from "./viewer";
 
 // RSVPs and committees, read for the person looking. Guests' answers and
-// committee joins only count for themselves, and guests see no real names.
+// committee joins only count for themselves, and guests see made-up names, never real ones.
 
 type RsvpRow = {
   event_id: string;
@@ -42,17 +44,30 @@ async function loadRsvps(ids: string[]): Promise<RsvpRow[]> {
   return rows;
 }
 
-export function summarize(rows: RsvpRow[], viewer: Viewer): RsvpSummary {
+export function summarize(rows: RsvpRow[], viewer: Viewer, eventId: string): RsvpSummary {
   const guest = viewer.role === "guest";
   // Members' answers, plus your own if you're a guest.
   const counted = rows.filter((r) => r.member_id || r.user_id === viewer.userId);
   const byName = (a: RsvpPerson, b: RsvpPerson) => a.name.localeCompare(b.name);
   const mine = rows.find((r) => r.user_id === viewer.userId);
+  if (guest) {
+    // Made-up brothers' answers, plus the guest's own, shown like the board sees them.
+    const sample = sampleRsvps(eventId);
+    const you = { id: GUEST_PROFILE_ID, name: viewer.name || "You", imageUrl: null };
+    const going = [...sample.going, ...(mine?.going ? [you] : [])].sort(byName);
+    return {
+      going: going.length,
+      mine: mine?.going ?? null,
+      myReason: mine && !mine.going ? mine.reason : null,
+      goingPeople: going,
+      cantGo: [...sample.cantGo, ...(mine && !mine.going ? [{ ...you, reason: mine.reason }] : [])].sort(byName),
+    };
+  }
   return {
     going: counted.filter((r) => r.going).length,
     mine: mine?.going ?? null,
     myReason: mine && !mine.going ? mine.reason : null,
-    goingPeople: guest ? [] : counted.filter((r) => r.going && r.member_id).map(person).sort(byName),
+    goingPeople: counted.filter((r) => r.going && r.member_id).map(person).sort(byName),
     cantGo: seesCantGo(viewer)
       ? counted
           .filter((r) => !r.going && r.member_id)
@@ -66,7 +81,7 @@ export type Committee = {
   id: string;
   name: string;
   aliases: string[]; // other names it goes by on the calendar
-  leads: RsvpPerson[]; // who leads it (the board picks them); empty for guests
+  leads: RsvpPerson[]; // who leads it (the board picks them); made-up for guests
   members: RsvpPerson[]; // who joined, plus its leads (they're in it automatically); empty for guests
   count: number; // members, plus you if you're a guest who joined
   mine: boolean; // you joined it, or you lead it
@@ -96,7 +111,7 @@ export async function getCommittees(viewer: Viewer, at?: Date): Promise<{ commit
     committee_members: { user_id: string; member_id: string | null; members: { name: string; image_url: string | null } | null }[];
   };
   const guest = viewer.role === "guest";
-  const committees = ((data ?? []) as unknown as Row[]).map((c) => {
+  const committees = ((data ?? []) as unknown as Row[]).map((c, i) => {
     const counted = c.committee_members.filter((m) => m.member_id || m.user_id === viewer.userId);
     // Leads are in their committee whether or not they tapped Join.
     const joinedIds = new Set(counted.map((m) => m.member_id).filter(Boolean));
@@ -106,8 +121,9 @@ export async function getCommittees(viewer: Viewer, at?: Date): Promise<{ commit
       id: c.id,
       name: c.name,
       aliases: c.aliases ?? [],
+      // Guests: one made-up lead per committee.
       leads: guest
-        ? []
+        ? SAMPLE_LEADS.slice(i, i + 1).map((p) => ({ id: p.id, name: p.name, imageUrl: p.imageUrl }))
         : (c.committee_leads ?? [])
             .map((l) => ({ id: l.member_id, name: l.members?.name ?? "Someone", imageUrl: l.members?.image_url ?? null }))
             .sort((a, b) => a.name.localeCompare(b.name)),
@@ -187,7 +203,7 @@ export async function withRsvps(items: CalendarItem[], viewer: Viewer, now: Date
   for (const r of rows) byEvent.set(r.event_id, [...(byEvent.get(r.event_id) ?? []), r]);
   return items.map((item) => ({
     ...item,
-    rsvp: takesRsvps(item, now) ? summarize(byEvent.get(item.id) ?? [], viewer) : undefined,
+    rsvp: takesRsvps(item, now) ? summarize(byEvent.get(item.id) ?? [], viewer, item.id) : undefined,
     committee: committeeOf(item.title, committees),
   }));
 }

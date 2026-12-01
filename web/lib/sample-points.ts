@@ -35,6 +35,14 @@ export const SAMPLE_TOTALS: Record<string, number> = {
   "sample-5": 75,
   "sample-6": 60,
   "sample-7": 45,
+  "sample-9": 105,
+  "sample-10": 90,
+  "sample-11": 85,
+  "sample-12": 70,
+  "sample-13": 65,
+  "sample-14": 55,
+  "sample-15": 40,
+  "sample-16": 20,
 };
 
 type Event = { title: string; category: Category; points: number };
