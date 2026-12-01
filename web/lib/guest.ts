@@ -96,6 +96,7 @@ export async function getGuestBrothers(userId: string): Promise<{ people: Brothe
       total: (SAMPLE_TOTALS[b.id] ?? 0) + mine.reduce((sum, r) => sum + (r.points as number), 0),
       paid: PAID.has(b.id) || mine.some((r) => r.category === "dues"),
       inactive: SAMPLE_INACTIVE.has(b.id),
+      pledge: b.type === "pledge",
     };
   }).sort((a, b) => a.name.localeCompare(b.name));
   const entries: BoardEntry[] = rows.map((r) => ({
@@ -105,6 +106,7 @@ export async function getGuestBrothers(userId: string): Promise<{ people: Brothe
     note: r.note as string,
     at: r.created_at as string,
     name: BROTHERS.find((b) => b.id === r.brother)?.name ?? "",
+    memberId: r.brother as string,
   }));
   return { people, entries, failed };
 }

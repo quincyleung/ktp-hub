@@ -3,14 +3,14 @@ import { BADGE, type MemberType } from "@/lib/roles";
 export type BadgeRole = MemberType | "lead";
 
 // One look per role everywhere, in the calendar's colors: E-Board navy (like
-// chapter events), committee leads a lighter blue (committee meetings; a shade
-// deeper than the calendar's so white text is readable), pledges green (rush),
-// alumni gray, and brothers, the most common, a soft blue tint. The green and
-// gray fills get dark text so they're readable in both themes.
+// chapter events), committee leads a lighter blue (committee meetings) and
+// pledges green (rush), each a shade deeper than the calendar's so white text
+// is readable, alumni gray, and brothers, the most common, a soft blue tint.
+// The gray fill gets dark text so it's readable in both themes.
 const COLORS: Record<BadgeRole, string> = {
   board: "bg-navy text-white",
   lead: "bg-[#2a75b5] text-white",
-  pledge: "bg-ev-rush text-[#123b1f]",
+  pledge: "bg-[#2b7f41] text-white",
   alumni: "bg-ev-other text-foreground",
   brother: "bg-accent/10 text-accent",
   guest: "bg-ev-other text-foreground",

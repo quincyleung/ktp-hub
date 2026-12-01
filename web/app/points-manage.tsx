@@ -21,40 +21,53 @@ const SOURCE: Record<Source, string> = {
   board: "Added by the board",
 };
 
-const TABS = [
-  { key: "brothers", label: "Brothers" },
-  { key: "add", label: "Add points" },
-  { key: "added", label: "Added" },
-];
+/** Brothers' points, or Pledges' points (pledges only pay dues). */
+export type Group = "brothers" | "pledges";
+const WORDS: Record<Group, { one: string; many: string; title: string }> = {
+  brothers: { one: "brother", many: "brothers", title: "Brothers" },
+  pledges: { one: "pledge", many: "pledges", title: "Pledges" },
+};
 
-// Board, this quarter: three tabs. "Brothers" lists everyone's points (tap one
-// to open their page); "Add points" gives the same points, or dues, to many at
-// once; "Added" is what the board added this quarter, each with a Remove.
+// Board, this quarter: three tabs. "Brothers" (or "Pledges") lists everyone's
+// points (tap one to open their page); "Add points" gives the same points, or
+// dues, to many at once; "Added" is what the board added this quarter, each
+// with a Remove.
 export function ManagePoints({
+  group = "brothers",
   people,
   entries,
   myId,
   addFor,
   linkRows = true,
 }: {
-  people: BrotherRow[];
+  group?: Group;
+  people: BrotherRow[]; // just this group
   entries: BoardEntry[];
   myId: string | null;
-  addFor: string | null; // opened from a brother's page: start on Add points with them ticked
+  addFor: string | null; // opened from someone's page: start on Add points with them ticked
   linkRows?: boolean; // false for guests: the made-up brothers have no page of their own
 }) {
-  const [tab, setTab] = useState(addFor ? "add" : "brothers");
+  const [tab, setTab] = useState(addFor ? "add" : "list");
+  const tabs = [
+    { key: "list", label: WORDS[group].title },
+    { key: "add", label: "Add points" },
+    { key: "added", label: "Added" },
+  ];
   return (
     <>
       <div className="mt-4">
-        <TabList label="Brothers' points" tabs={TABS} value={tab} onChange={setTab} idPrefix="manage" look="bar" />
+        <TabList label={`${WORDS[group].title}' points`} tabs={tabs} value={tab} onChange={setTab} idPrefix="manage" look="bar" />
       </div>
       {/* All stay mounted, so a half-filled form survives switching tabs. */}
-      <div role="tabpanel" id="manage-panel-brothers" aria-labelledby="manage-tab-brothers" hidden={tab !== "brothers"}>
-        <BrothersList people={people} myId={myId} linkRows={linkRows} />
+      <div role="tabpanel" id="manage-panel-list" aria-labelledby="manage-tab-list" hidden={tab !== "list"}>
+        {group === "pledges" ? (
+          <PledgesList people={people} linkRows={linkRows} />
+        ) : (
+          <BrothersList people={people} myId={myId} linkRows={linkRows} />
+        )}
       </div>
       <div role="tabpanel" id="manage-panel-add" aria-labelledby="manage-tab-add" hidden={tab !== "add"}>
-        <AddPoints people={people} initial={addFor} />
+        <AddPoints group={group} people={people} initial={addFor} />
       </div>
       <div role="tabpanel" id="manage-panel-added" aria-labelledby="manage-tab-added" hidden={tab !== "added"}>
         <AddedList entries={entries} />
@@ -72,6 +85,31 @@ const VIEWS: [View, string][] = [
   ["fewest", "Fewest points"],
   ["inactive", "Inactive"],
 ];
+
+const searchFor = (n: number, group: Group) => `Search ${n} ${n === 1 ? WORDS[group].one : WORDS[group].many}`;
+
+// Pledges only pay dues: who has, A to Z, with what points they have anyway.
+function PledgesList({ people, linkRows }: { people: BrotherRow[]; linkRows: boolean }) {
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const paid = people.filter((p) => p.paid).length;
+  const shown = people.filter((p) => !q || p.name.toLowerCase().includes(q));
+  return (
+    <section className="mt-4">
+      <p className="text-[15px] text-muted">
+        {paid} of {people.length} pledges paid dues.
+      </p>
+      <div className="mt-3">
+        <SearchBox value={query} onChange={setQuery} placeholder={searchFor(people.length, "pledges")} />
+      </div>
+      {shown.length === 0 ? (
+        <p className="mt-4 text-muted">{q ? <>Nobody matches &quot;{query}&quot;.</> : "No pledges right now."}</p>
+      ) : (
+        <BrotherRows people={shown} myId={null} linkRows={linkRows} />
+      )}
+    </section>
+  );
+}
 
 function SearchBox({
   value,
@@ -124,7 +162,7 @@ function BrothersList({ people, myId, linkRows }: { people: BrotherRow[]; myId: 
         {inactiveCount > 0 && ` ${inactiveCount} inactive.`}
       </p>
       <div className="mt-3">
-        <SearchBox value={query} onChange={setQuery} placeholder={`Search ${people.length} brothers`} />
+        <SearchBox value={query} onChange={setQuery} placeholder={searchFor(people.length, "brothers")} />
       </div>
       <div className="mt-2 flex gap-1.5" role="group" aria-label="Sort or show inactive">
         {VIEWS.filter(([key]) => key !== "inactive" || inactiveCount > 0).map(([key, label]) => (
@@ -152,7 +190,7 @@ function BrotherRows({ people, myId, linkRows }: { people: BrotherRow[]; myId: s
   return (
     <ul className="mt-2 divide-y divide-line">
       {people.map((p) => {
-        const met = !p.inactive && p.total >= GOAL;
+        const met = !p.inactive && !p.pledge && p.total >= GOAL;
         const row = (
           <>
             <Avatar name={p.name} imageUrl={p.imageUrl} size={40} />
@@ -161,7 +199,7 @@ function BrotherRows({ people, myId, linkRows }: { people: BrotherRow[]; myId: s
                 {p.name}
                 {p.id === myId && <span className="font-normal text-muted"> (you)</span>}
               </span>
-              {p.inactive ? (
+              {p.inactive && !p.pledge ? (
                 <span className="mt-0.5 block">
                   <InactivePill />
                 </span>
@@ -176,7 +214,8 @@ function BrotherRows({ people, myId, linkRows }: { people: BrotherRow[]; myId: s
                 {met && <CheckIcon className="mr-1 inline h-4 w-4 [stroke-width:3]" />}
                 {p.total}
               </span>
-              <span className="block text-xs text-muted">{p.inactive ? "points" : `of ${GOAL}`}</span>
+              {/* Inactive brothers and pledges don't need 100. */}
+              <span className="block text-xs text-muted">{p.inactive || p.pledge ? "points" : `of ${GOAL}`}</span>
             </span>
           </>
         );
@@ -235,11 +274,13 @@ function BrothersChecklist({
   picked,
   setPicked,
   dues,
+  group,
 }: {
   people: BrotherRow[];
   picked: string[];
   setPicked: (ids: string[]) => void;
   dues: boolean; // adding dues: say who's already paid
+  group: Group;
 }) {
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
@@ -247,9 +288,9 @@ function BrothersChecklist({
   const name = (id: string) => people.find((p) => p.id === id)?.name ?? "Someone";
   const toggle = (id: string) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
   return (
-    <fieldset aria-label="Brothers">
+    <fieldset aria-label={WORDS[group].title}>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="font-semibold">Brothers</span>
+        <span className="font-semibold">{WORDS[group].title}</span>
         {picked.length > 0 && (
           <span className="text-sm text-muted">
             {picked.length} picked ·{" "}
@@ -279,7 +320,7 @@ function BrothersChecklist({
         <SearchBox
           value={query}
           onChange={setQuery}
-          placeholder="Search brother"
+          placeholder={`Search ${WORDS[group].one}`}
           // Enter ticks the only match, so you can type a name, Enter, the next name, Enter…
           onEnter={() => {
             if (shown.length !== 1) return;
@@ -322,11 +363,12 @@ function BrothersChecklist({
 
 const DUES_NOTE = "Dues paid";
 
-export function AddPoints({ people, initial }: { people: BrotherRow[]; initial: string | null }) {
+export function AddPoints({ group, people, initial }: { group: Group; people: BrotherRow[]; initial: string | null }) {
   const [picked, setPicked] = useState<string[]>(initial && people.some((p) => p.id === initial) ? [initial] : []);
-  const [category, setCategory] = useState<Category>("service");
-  const [points, setPoints] = useState(requirement("service").perEvent);
-  const [note, setNote] = useState("");
+  const start: Category = group === "pledges" ? "dues" : "service"; // pledges only pay dues
+  const [category, setCategory] = useState<Category>(start);
+  const [points, setPoints] = useState(requirement(start).perEvent);
+  const [note, setNote] = useState(start === "dues" ? DUES_NOTE : "");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
   const dues = category === "dues";
@@ -344,7 +386,7 @@ export function AddPoints({ people, initial }: { people: BrotherRow[]; initial: 
     e.preventDefault();
     setMessage(null);
     if (picked.length === 0) {
-      setMessage({ ok: false, text: "Tick at least one brother." });
+      setMessage({ ok: false, text: `Tick at least one ${WORDS[group].one}.` });
       return;
     }
     startTransition(async () => {
@@ -354,7 +396,7 @@ export function AddPoints({ people, initial }: { people: BrotherRow[]; initial: 
         return;
       }
       const who = (n: number, ids: string[]) =>
-        n === 1 ? (people.find((p) => ids.includes(p.id))?.name ?? "1 brother") : `${n} brothers`;
+        n === 1 ? (people.find((p) => ids.includes(p.id))?.name ?? `1 ${WORDS[group].one}`) : `${n} ${WORDS[group].many}`;
       const paidBefore = picked.filter((id) => people.find((p) => p.id === id)?.paid);
       const text = dues
         ? [
@@ -408,7 +450,7 @@ export function AddPoints({ people, initial }: { people: BrotherRow[]; initial: 
           />
         </label>
       </div>
-      <BrothersChecklist people={people} picked={picked} setPicked={setPicked} dues={dues} />
+      <BrothersChecklist people={people} picked={picked} setPicked={setPicked} dues={dues} group={group} />
       {message && (
         <p role={message.ok ? "status" : "alert"} className={message.ok ? successBox : errorBox}>
           {message.text}

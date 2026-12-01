@@ -54,7 +54,7 @@ async function BrotherContent({ params, searchParams }: Pick<PageProps<"/points/
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <h1 className={`${pageTitle} truncate`}>{name}</h1>
-            {s.inactive && <InactivePill />}
+            {s.inactive && !s.pledge && <InactivePill />}
           </div>
           <QuarterSwitcher quarter={quarter} quarters={quarters} base={`/points/${id}`} />
         </div>
@@ -66,7 +66,7 @@ async function BrotherContent({ params, searchParams }: Pick<PageProps<"/points/
       )}
       {s.mine && (
         <>
-          <Progress tally={s.mine} isCurrent={isCurrent} name={first} inactive={s.inactive} />
+          <Progress tally={s.mine} isCurrent={isCurrent} name={first} inactive={s.inactive} pledge={s.pledge} />
           {s.myRank && (
             <p className="mt-2 text-[15px] text-muted">
               #{s.myRank.rank} on the leaderboard {isCurrent ? "this quarter" : "that quarter"}
@@ -77,10 +77,10 @@ async function BrotherContent({ params, searchParams }: Pick<PageProps<"/points/
       <BrotherHistory items={s.history} now={now.toISOString()} name={first} />
       {isCurrent && (
         <>
-          <Link href={`/points/manage?add=${id}`} className={secondaryButton}>
+          <Link href={`/points/${s.pledge ? "pledges" : "manage"}?add=${id}`} className={secondaryButton}>
             Add points or dues for {first}
           </Link>
-          <InactiveToggle memberId={id} inactive={s.inactive} />
+          {!s.pledge && <InactiveToggle memberId={id} inactive={s.inactive} />}
         </>
       )}
     </>

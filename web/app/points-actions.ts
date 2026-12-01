@@ -21,6 +21,7 @@ import { sampleAttendees, sampleStandings, SAMPLE_EVENT } from "@/lib/sample-poi
 import { parseScan, SAMPLE_CODE } from "@/lib/scan";
 import { db } from "@/lib/supabase";
 import { clockTime, timeOrDate } from "@/lib/time";
+import { memberType } from "@/lib/roles";
 import { canRunCheckins, getViewer, type Viewer } from "@/lib/viewer";
 
 type Fail = { ok: false; error: string };
@@ -97,7 +98,7 @@ export async function checkIn(scanned: string): Promise<CheckInResult> {
     title: checkin.title,
     category: checkin.category,
     points: checkin.points,
-    total: await getTotal(viewer.memberId, checkin.quarter),
+    total: viewer.type === "pledge" ? null : await getTotal(viewer.memberId, checkin.quarter), // pledges only pay dues
   };
 }
 
@@ -370,6 +371,12 @@ export async function setInactive(memberId: string, inactive: boolean): Promise<
   if (!viewer) return fail("Only the board can change this.");
   if (typeof memberId !== "string" || !UUID.test(memberId) || typeof inactive !== "boolean") {
     return fail("That didn't look right.");
+  }
+  // Pledges only pay dues, so there's nothing to be inactive from.
+  const { data: member } = await db().from("members").select("role, status").eq("id", memberId).maybeSingle();
+  if (!member) return fail("That brother isn't on the roster.");
+  if (memberType(member.role as string, member.status as string | null) === "pledge") {
+    return fail("Pledges can't be marked inactive.");
   }
   const quarter = quarterOf(new Date());
   const { error } = inactive

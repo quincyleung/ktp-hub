@@ -19,17 +19,46 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
  * (dues included). `name`: someone else's (the board looking). `inactive`: no
  * requirements that quarter, so just the total.
  */
+// Pledges only pay dues: no 100 points, so just whether they've paid.
+function PledgeProgress({ paid, name }: { paid: boolean; name?: string }) {
+  return (
+    <section className={`${card} mt-4`} aria-label={name ? `${name}'s dues` : "Your dues"}>
+      <div className="flex items-center gap-5">
+        <div className="relative h-28 w-28 shrink-0">
+          <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden="true">
+            <circle cx="50" cy="50" r={RADIUS} fill="none" strokeWidth="9" className={paid ? "stroke-accent" : "stroke-line"} />
+          </svg>
+          <div className="absolute inset-0 flex items-center justify-center">
+            {paid ? (
+              <CheckIcon className="h-11 w-11 text-accent [stroke-width:3]" />
+            ) : (
+              <span className="text-[15px] font-semibold text-muted">Dues</span>
+            )}
+          </div>
+        </div>
+        <div className="min-w-0">
+          <p className="text-xl font-bold leading-tight tracking-tight">{paid ? "Dues paid" : "Dues not paid yet"}</p>
+          <p className="mt-1 text-[15px] text-muted">Pledges only need to pay dues</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function Progress({
   tally,
   isCurrent,
   name,
   inactive = false,
+  pledge = false,
 }: {
   tally: Tally;
   isCurrent: boolean;
   name?: string;
   inactive?: boolean;
+  pledge?: boolean;
 }) {
+  if (pledge) return <PledgeProgress paid={tally.duesPaid} name={name} />;
   const filled = inactive ? 0 : Math.min(tally.total, GOAL) / GOAL;
   return (
     <section className={`${card} mt-4`} aria-label={name ? `${name}'s points` : "Your points"}>

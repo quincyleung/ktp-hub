@@ -130,7 +130,7 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
             key: "progress",
             label: "Progress",
             content: (
-              s.mine && <Progress tally={s.mine} isCurrent={isCurrent} inactive={s.inactive} />
+              s.mine && <Progress tally={s.mine} isCurrent={isCurrent} inactive={s.inactive} pledge={s.pledge} />
             ),
           },
           {
@@ -163,6 +163,7 @@ function BoardTools({ checkins, isBoard, quarter = null }: { checkins: number; i
       <h2 className={sectionTitle}>{isBoard ? "For Board" : "For committee leads"}</h2>
       <ul className={`${panel} mt-3 divide-y divide-line`}>
         {isBoard && !quarter && <ToolRow href="/points/manage" label="Brothers' points and dues" />}
+        {isBoard && !quarter && <ToolRow href="/points/pledges" label="Pledges' points and dues" />}
         <ToolRow
           href={`/points/checkins${quarter ? `?q=${quarter}` : ""}`}
           label={`Check-ins ${quarter ? "that" : "this"} quarter`}

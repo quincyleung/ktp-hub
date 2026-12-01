@@ -54,7 +54,7 @@ export function sampleStandings(
     : GUEST_HISTORY;
   const mine = tally(history);
   const ranked = rank([
-    ...SAMPLE_PROFILES.filter((p) => p.type !== "alumni").map((p) => ({
+    ...SAMPLE_PROFILES.filter((p) => p.type === "brother" || p.type === "board").map((p) => ({
       id: p.id,
       name: p.name,
       imageUrl: null,
@@ -68,6 +68,7 @@ export function sampleStandings(
     leaders: ranked.slice(0, 10),
     myRank: ranked.find((r) => r.id === "you") ?? null,
     inactive: false,
+    pledge: false,
     failed: false,
   };
 }

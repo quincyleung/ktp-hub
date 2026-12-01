@@ -302,14 +302,26 @@ export async function deletePost(id: string): Promise<PostResult> {
   return { ok: true, message: "Deleted." };
 }
 
-/** Opening a post marks it read (no more blue dot on Home and in the lists). */
-export async function markRead(postId: string): Promise<void> {
+/**
+ * Marks posts read (no more blue dot on Home and in the lists): opening one,
+ * or scrolling past it in Notifications.
+ */
+export async function markRead(postIds: string[]): Promise<void> {
   const viewer = await getViewer();
-  if (!viewer || typeof postId !== "string" || !UUID.test(postId)) return;
-  if (!(await seesPost(viewer, postId))) return;
+  if (!viewer || !Array.isArray(postIds) || postIds.length === 0 || postIds.length > 50) return;
+  if (!postIds.every((id) => typeof id === "string" && UUID.test(id))) return;
+  const [{ data }, scope] = await Promise.all([
+    db().from("posts").select("id, audience, committee_id, author_email, demo_owner").in("id", postIds),
+    getScope(viewer),
+  ]);
+  const seen = (data ?? []).filter((p) => canSee(p, scope)).map((p) => p.id as string);
+  if (seen.length === 0) return;
   const { error } = await db()
     .from("post_reads")
-    .upsert({ user_id: viewer.userId, post_id: postId }, { onConflict: "user_id,post_id", ignoreDuplicates: true });
+    .upsert(
+      seen.map((id) => ({ user_id: viewer.userId, post_id: id })),
+      { onConflict: "user_id,post_id", ignoreDuplicates: true },
+    );
   if (error) console.error("markRead failed:", error.message);
   // Home and the lists the phone kept show it as read on the way back.
   else revalidatePath("/");

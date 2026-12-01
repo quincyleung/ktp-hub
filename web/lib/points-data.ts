@@ -23,6 +23,7 @@ export type HistoryItem = {
 export type Standings = {
   mine: Tally | null; // null for someone not on the roster
   inactive: boolean; // they're inactive this quarter: not ranked, and 100 points isn't required
+  pledge: boolean; // pledges only pay dues: not ranked, and 100 points isn't required
   history: HistoryItem[];
   leaders: LeaderRow[]; // the top 10
   myRank: LeaderRow | null;
@@ -91,10 +92,13 @@ export async function getStandings(quarter: string, memberId: string | null): Pr
   const byMember = new Map<string, PointRow[]>();
   for (const r of rows) byMember.set(r.member_id, [...(byMember.get(r.member_id) ?? []), r]);
 
-  // Alumni and brothers inactive this quarter aren't ranked.
+  // Only brothers are ranked: not alumni, pledges (they only pay dues), or
+  // brothers inactive this quarter.
+  const typeOf = (m: { role: unknown; status: unknown }) => memberType(m.role as string, m.status as string | null);
+  const me = memberId ? (members.data ?? []).find((m) => m.id === memberId) : undefined;
   const ranked = rank(
     (members.data ?? [])
-      .filter((m) => memberType(m.role as string, m.status as string | null) !== "alumni" && !inactive.has(m.id as string))
+      .filter((m) => ["brother", "board"].includes(typeOf(m)) && !inactive.has(m.id as string))
       .map((m) => ({
         id: m.id as string,
         name: m.name as string,
@@ -107,6 +111,7 @@ export async function getStandings(quarter: string, memberId: string | null): Pr
   return {
     mine: mine ? tally(mine) : null,
     inactive: !!memberId && inactive.has(memberId),
+    pledge: !!me && typeOf(me) === "pledge",
     history: (mine ?? []).filter((r) => isCategory(r.category)).map(toHistory),
     leaders: ranked.slice(0, 10),
     myRank: ranked.find((r) => r.id === memberId) ?? null,
@@ -201,9 +206,10 @@ export type BrotherRow = {
   total: number;
   paid: boolean;
   inactive: boolean; // this quarter
+  pledge: boolean; // only pays dues; listed apart from the brothers
 };
 
-/** Board: every brother (not alumni) A to Z, with this quarter's total and whether they've paid dues. */
+/** Board: every brother and pledge (not alumni) A to Z, with this quarter's total and whether they've paid dues. */
 export async function getBrothers(quarter: string): Promise<{ people: BrotherRow[]; failed: boolean }> {
   const [members, points, inactive] = await Promise.all([
     db().from("members").select("id, name, image_url, role, status").order("name", { ascending: true }),
@@ -229,13 +235,14 @@ export async function getBrothers(quarter: string): Promise<{ people: BrotherRow
           total: tally(mine).total,
           paid: mine.some((r) => r.category === "dues"),
           inactive: inactive.has(m.id as string),
+          pledge: memberType(m.role as string, m.status as string | null) === "pledge",
         };
       }),
     failed: !!(members.error || points.error),
   };
 }
 
-export type BoardEntry = HistoryItem & { name: string };
+export type BoardEntry = HistoryItem & { name: string; memberId: string };
 
 /**
  * Points the board added by hand this quarter (dues too), newest first. Not
@@ -244,7 +251,7 @@ export type BoardEntry = HistoryItem & { name: string };
 export async function getBoardEntries(quarter: string): Promise<BoardEntry[]> {
   const { data, error } = await db()
     .from("points")
-    .select("id, category, points, note, created_at, members!points_member_id_fkey(name)")
+    .select("id, member_id, category, points, note, created_at, members!points_member_id_fkey(name)")
     .eq("quarter", quarter)
     .is("checkin_id", null)
     .not("created_by", "is", null)
@@ -258,5 +265,6 @@ export async function getBoardEntries(quarter: string): Promise<BoardEntry[]> {
     note: (r.note as string | null) ?? null,
     at: r.created_at as string,
     name: ((r.members as unknown as { name: string } | null)?.name ?? "Someone") as string,
+    memberId: r.member_id as string,
   }));
 }

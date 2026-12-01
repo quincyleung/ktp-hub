@@ -36,7 +36,7 @@ function Attached({ extras }: { extras: Extras }) {
   );
 }
 
-const SHOW_ANNOUNCEMENTS = 3;
+const SHOW_ANNOUNCEMENTS = 2; // so Coming up and its For you / All events pills fit on a phone screen
 const SHOW_EVENTS = 5; // the next 7 days, but no more than this
 
 /** One announcement on Home and All announcements. `unread`: they haven't opened it (blue dot). */
@@ -53,7 +53,7 @@ export function AnnouncementCard({ post, extras, now, unread = false }: { post: 
       <div className="min-w-0 flex-1">
         <GroupTag label={groupLabel(post)} className="mb-1" />
         <h3 className="font-semibold leading-snug">{post.title}</h3>
-        {post.body && <p className="mt-1 line-clamp-3 whitespace-pre-line break-words">{post.body}</p>}
+        {post.body && <p className="mt-1 line-clamp-2 whitespace-pre-line break-words">{post.body}</p>}
         <Attached extras={extras} />
         <p className="mt-2 text-sm text-muted">
           {post.created_by.split(" ")[0]} · {timeAgo(new Date(post.created_at), now)}
@@ -124,9 +124,8 @@ export default async function HomeFeed({ viewer, tab }: { viewer: Viewer; tab?: 
     getUnread(viewer.userId, viewer.email, announcements, now),
   ]);
   const extrasOf = (p: Post) => extras.get(p.id) ?? NO_EXTRAS;
-  // A few fit on the screen with Coming up; the rest are on All announcements.
+  // A few fit on the screen with Coming up; all of them are on All announcements.
   const recent = announcements.slice(0, SHOW_ANNOUNCEMENTS);
-  const more = announcements.length > SHOW_ANNOUNCEMENTS;
 
   return (
     <>
@@ -155,11 +154,9 @@ export default async function HomeFeed({ viewer, tab }: { viewer: Viewer; tab?: 
             ))}
           </ul>
         )}
-        {more && (
-          <Link href="/announcements" className="mt-2 inline-flex py-2 text-[15px] font-semibold text-accent">
-            See all announcements
-          </Link>
-        )}
+        <Link href="/announcements" className="mt-2 inline-flex py-2 text-[15px] font-semibold text-accent">
+          See all announcements
+        </Link>
       </section>
 
       <section className="mt-8" aria-labelledby="upcoming-heading">

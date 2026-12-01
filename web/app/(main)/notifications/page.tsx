@@ -12,6 +12,7 @@ import GroupTag from "../../group-tag";
 import { MarkNotificationsSeen } from "../../bell";
 import { ChevronRight, ClockIcon, TrophyIcon } from "../../icons";
 import LikeButton from "../../like-button";
+import { ReadWhenSeen } from "../../mark-read";
 import PageHeader from "../../page-header";
 import PostExtrasView from "../../post-extras-view";
 import { PageSuspense } from "../../spinner";
@@ -84,6 +85,7 @@ function UpdateCard({
       <div className="mt-2">
         <LikeButton postId={update.id} initialLiked={update.liked} initialCount={update.likes} />
       </div>
+      {unread && <ReadWhenSeen postId={update.id} />}
     </li>
   );
 }
