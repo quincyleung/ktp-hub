@@ -10,15 +10,16 @@ import { getViewer } from "@/lib/viewer";
 import Avatar from "../../avatar";
 import GroupTag from "../../group-tag";
 import { MarkNotificationsSeen } from "../../bell";
-import { ChevronRight, ClockIcon, TrophyIcon } from "../../icons";
+import { BellIcon, ChevronRight, ClockIcon, TrophyIcon } from "../../icons";
 import LikeButton from "../../like-button";
 import { ReadWhenSeen } from "../../mark-read";
 import PageHeader from "../../page-header";
 import PostExtrasView from "../../post-extras-view";
 import { PageSuspense } from "../../spinner";
 import RoleBadge from "../../role-badge";
-import { errorBox } from "../../ui";
 import UnreadDot from "../../unread-dot";
+import LoadError from "../../load-error";
+import EmptyState from "../../empty-state";
 
 export default function NotificationsPage() {
   return (
@@ -188,12 +189,12 @@ async function NotificationsContent() {
       <MarkNotificationsSeen latest={latest} />
 
       {failed && (
-        <p role="alert" className={`mt-6 ${errorBox}`}>
-          Posts couldn&apos;t load. Close and reopen the app to try again.
-        </p>
+        <LoadError className="mt-6">Posts couldn&apos;t load.</LoadError>
       )}
       {feed.length === 0 && !failed ? (
-        <p className="mt-6 text-muted">Nothing yet.</p>
+        <EmptyState icon={BellIcon} className="mt-6">
+          Nothing yet.
+        </EmptyState>
       ) : (
         <ul className="mt-6 space-y-3">
           {feed.map((item) =>

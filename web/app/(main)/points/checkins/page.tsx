@@ -7,7 +7,8 @@ import BackButton from "../../../back-button";
 import PageHeader from "../../../page-header";
 import { CheckinList } from "../../../points-view";
 import { PageSuspense } from "../../../spinner";
-import { panel } from "../../../ui";
+import EmptyState from "../../../empty-state";
+import { ScanIcon } from "../../../icons";
 
 // A quarter's check-ins, newest first: all of them for the board, a committee
 // lead's own for a lead. Opened from "For Board" on Points.
@@ -39,7 +40,9 @@ async function CheckinsContent({ searchParams }: Pick<PageProps<"/points/checkin
       {checkins.length > 0 ? (
         <CheckinList checkins={checkins} now={now} />
       ) : (
-        <p className={`${panel} mt-4 px-4 py-4 text-muted`}>None yet.</p>
+        <EmptyState icon={ScanIcon} className="mt-4">
+          None yet.
+        </EmptyState>
       )}
     </>
   );

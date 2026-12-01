@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { GOAL, requirement } from "@/lib/points";
 import { parseScan } from "@/lib/scan";
-import { CheckIcon } from "./icons";
+import { CheckIcon, ScanIcon } from "./icons";
 import { checkIn, type CheckInResult } from "./points-actions";
 import { Spinner } from "./spinner";
 import { field, primaryButton, secondaryButton } from "./ui";
@@ -111,7 +111,10 @@ export default function Scanner() {
   return (
     <div className="mt-4">
       <div
-        className={`relative mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-3xl ${result ? "bg-surface" : "bg-black"}`}
+        className={`relative mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-3xl ${
+          // Black behind the camera; a light card when there's no camera to show.
+          result || camera === "blocked" || camera === "none" ? "border border-line bg-surface" : "bg-black"
+        }`}
       >
         <video
           ref={video}
@@ -126,8 +129,17 @@ export default function Scanner() {
           <div aria-hidden="true" className="pointer-events-none absolute inset-[14%] rounded-2xl border-4 border-white/85" />
         )}
         {camera !== "on" && !result && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center text-white">
+          <div
+            className={`absolute inset-0 flex flex-col items-center justify-center p-8 text-center ${
+              camera === "starting" ? "text-white" : "text-muted"
+            }`}
+          >
             {camera === "starting" && <Spinner className="h-8 w-8" />}
+            {camera !== "starting" && (
+              <span aria-hidden="true" className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-accent/10 text-accent">
+                <ScanIcon className="h-7 w-7" />
+              </span>
+            )}
             {camera === "blocked" && (
               <p>
                 KTP Hub can&apos;t use the camera. Allow camera access when your phone asks, or type the code

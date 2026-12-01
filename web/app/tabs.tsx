@@ -48,7 +48,8 @@ export function TabList({
       className={
         look === "bar"
           ? "flex rounded-full border border-line bg-surface p-1"
-          : "-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
+          : // Swipe sideways on a phone; on a laptop (no swiping) they wrap instead.
+            "-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0"
       }
     >
       {tabs.map((t) => (

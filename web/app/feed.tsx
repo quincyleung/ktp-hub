@@ -9,10 +9,12 @@ import type { Viewer } from "@/lib/viewer";
 import { timeAgo } from "@/lib/time";
 import EventCard from "./event-card";
 import GroupTag from "./group-tag";
-import { ChevronRight, LinkIcon, MegaphoneIcon, PaperclipIcon, PhotoIcon, PlusIcon, PollIcon } from "./icons";
+import { CalendarIcon, ChevronRight, LinkIcon, MegaphoneIcon, PaperclipIcon, PhotoIcon, PlusIcon, PollIcon } from "./icons";
 import Tabs from "./tabs";
 import UnreadDot from "./unread-dot";
-import { errorBox, sectionTitle, tappable } from "./ui";
+import { sectionTitle, tappable } from "./ui";
+import LoadError from "./load-error";
+import EmptyState from "./empty-state";
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -92,7 +94,7 @@ function AddButton({ href, label }: { href: string; label: string }) {
 }
 
 function EventList({ items, now, empty }: { items: CalendarItem[]; now: Date; empty: string }) {
-  if (items.length === 0) return <p className="mt-3 text-muted">{empty}</p>;
+  if (items.length === 0) return <EmptyState icon={CalendarIcon}>{empty}</EmptyState>;
   return (
     <ul className="mt-3 space-y-2">
       {items.map((item) => (
@@ -130,9 +132,7 @@ export default async function HomeFeed({ viewer, tab }: { viewer: Viewer; tab?: 
   return (
     <>
       {failed && (
-        <p role="alert" className={`mt-6 ${errorBox}`}>
-          Some posts couldn&apos;t load. Close and reopen the app to try again.
-        </p>
+        <LoadError className="mt-6">Some posts couldn&apos;t load.</LoadError>
       )}
 
       {/* Close under "Hi, name"; the bigger gap is between the two sections. */}
@@ -144,7 +144,7 @@ export default async function HomeFeed({ viewer, tab }: { viewer: Viewer; tab?: 
           {canPost && <AddButton href="/new" label="Post an announcement" />}
         </div>
         {announcements.length === 0 ? (
-          <p className="mt-2 text-muted">No announcements yet.</p>
+          <EmptyState icon={MegaphoneIcon}>No announcements yet.</EmptyState>
         ) : (
           <ul className="mt-3 space-y-2">
             {recent.map((p) => (

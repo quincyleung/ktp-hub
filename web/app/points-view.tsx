@@ -3,7 +3,8 @@ import { GOAL, requirement, type LeaderRow, type Tally } from "@/lib/points";
 import type { CheckinSummary, HistoryItem } from "@/lib/points-data";
 import { clockTime, timeAgo, timeOrDate } from "@/lib/time";
 import Avatar from "./avatar";
-import { CheckIcon, ChevronRight } from "./icons";
+import { CheckIcon, ChevronRight, PeopleIcon, TrophyIcon } from "./icons";
+import EmptyState from "./empty-state";
 export { default as QuarterSwitcher } from "./quarter-picker";
 import { card, panel, secondaryButton, sectionTitle } from "./ui";
 
@@ -189,7 +190,13 @@ export function Leaderboard({
 }) {
   const hrefFor = (row: LeaderRow) =>
     linkQuarter && row.id !== myRank?.id ? `/points/${row.id}?q=${linkQuarter}` : null;
-  if (leaders.length === 0) return <p className="mt-4 text-muted">No points yet this quarter.</p>;
+  if (leaders.length === 0) {
+    return (
+      <EmptyState icon={TrophyIcon} className="mt-4">
+        No points yet this quarter.
+      </EmptyState>
+    );
+  }
   const inTop = myRank && leaders.some((l) => l.id === myRank.id);
   return (
     <ol className={`${panel} mt-4 space-y-0.5 p-2`}>
@@ -210,29 +217,32 @@ export function Leaderboard({
 
 /** Every entry that added up to your points, newest first. */
 export function History({ items, now, empty }: { items: HistoryItem[]; now: Date; empty: string }) {
+  if (items.length === 0) {
+    return (
+      <EmptyState icon={TrophyIcon} className="mt-4">
+        {empty}
+      </EmptyState>
+    );
+  }
   return (
     <section className={`${panel} mt-4 px-4`} aria-label="Your points">
-      {items.length === 0 ? (
-        <p className="py-4 text-muted">{empty}</p>
-      ) : (
-        <ul className="divide-y divide-line">
-          {items.map((item) => (
-            <li key={item.id} className="flex items-center gap-3 py-3">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{item.note || requirement(item.category).label}</span>
-                <span className="block text-[15px] text-muted">
-                  {requirement(item.category).label} · {timeAgo(new Date(item.at), now)}
-                </span>
+      <ul className="divide-y divide-line">
+        {items.map((item) => (
+          <li key={item.id} className="flex items-center gap-3 py-3">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">{item.note || requirement(item.category).label}</span>
+              <span className="block text-[15px] text-muted">
+                {requirement(item.category).label} · {timeAgo(new Date(item.at), now)}
               </span>
-              <span
-                className={`shrink-0 font-bold tabular-nums ${item.points > 0 ? "text-accent" : "text-red-600 dark:text-red-400"}`}
-              >
-                {item.points > 0 ? `+${item.points}` : item.points}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+            </span>
+            <span
+              className={`shrink-0 font-bold tabular-nums ${item.points > 0 ? "text-accent" : "text-red-600 dark:text-red-400"}`}
+            >
+              {item.points > 0 ? `+${item.points}` : item.points}
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -286,10 +296,19 @@ export function YourCommittees({ committees }: { committees: MyCommittee[] }) {
   return (
     <section className="mt-6">
       <h2 className={sectionTitle}>Your committees</h2>
-      <div className={`${card} mt-3`}>
-        {committees.length === 0 ? (
-          <p className="text-muted">None yet.</p>
-        ) : (
+      {committees.length === 0 ? (
+        <EmptyState
+          icon={PeopleIcon}
+          action={
+            <Link href="/committees" className={secondaryButton}>
+              See all committees
+            </Link>
+          }
+        >
+          None yet.
+        </EmptyState>
+      ) : (
+        <div className={`${card} mt-3`}>
           <ul className="divide-y divide-line">
             {committees.map((c) => (
               <li key={c.id} className="py-2.5 first:pt-0">
@@ -305,11 +324,11 @@ export function YourCommittees({ committees }: { committees: MyCommittee[] }) {
               </li>
             ))}
           </ul>
-        )}
-        <Link href="/committees" className={secondaryButton}>
-          See all committees
-        </Link>
-      </div>
+          <Link href="/committees" className={secondaryButton}>
+            See all committees
+          </Link>
+        </div>
+      )}
     </section>
   );
 }

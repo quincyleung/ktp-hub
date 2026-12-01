@@ -6,7 +6,7 @@ import CalendarSubscribe from "../../calendar-subscribe";
 import CalendarView from "../../calendar-view";
 import PageHeader from "../../page-header";
 import { PageSuspense } from "../../spinner";
-import { errorBox } from "../../ui";
+import LoadError from "../../load-error";
 
 // /calendar?day=2026-11-19 opens on that day (reminders link here).
 export default function CalendarPage({ searchParams }: PageProps<"/calendar">) {
@@ -29,9 +29,7 @@ async function CalendarContent({ searchParams }: Pick<PageProps<"/calendar">, "s
         <CalendarSubscribe />
       </PageHeader>
       {failed && (
-        <p role="alert" className={`mt-4 ${errorBox}`}>
-          Board posts couldn&apos;t load. Close and reopen the app to try again.
-        </p>
+        <LoadError className="mt-4">Board posts couldn&apos;t load.</LoadError>
       )}
       <CalendarView items={items} nowIso={now.toISOString()} initialDay={initialDay} />
     </>

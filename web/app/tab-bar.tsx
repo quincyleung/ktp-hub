@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CalendarIcon, HomeIcon, PeopleIcon, ScanIcon, TrophyIcon } from "./icons";
 
-const TABS = [
+export const TABS = [
   { href: "/", label: "Home", Icon: HomeIcon },
   { href: "/calendar", label: "Calendar", Icon: CalendarIcon },
   { href: "/checkin", label: "Check in", Icon: ScanIcon }, // the round button in the middle
@@ -41,6 +41,39 @@ function useTyping(): boolean {
   return typing;
 }
 
+/** On a laptop (lg and up): the same tabs, in the top bar. Check in stays the blue one. */
+export function HeaderNav() {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Main" className="hidden lg:block">
+      <ul className="flex items-center gap-1">
+        {TABS.map(({ href, label, Icon }) => {
+          const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+          const look =
+            href === "/checkin"
+              ? "bg-navy text-white"
+              : active
+                ? "bg-accent/10 text-accent"
+                : "text-muted hover:bg-accent/5 hover:text-foreground";
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={`flex h-10 items-center gap-2 rounded-full px-4 text-[15px] font-semibold transition-colors ${look}`}
+              >
+                <Icon className="h-5 w-5" />
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+// On a phone or tablet: the tabs along the bottom (on a laptop they're in the top bar).
 export default function TabBar() {
   const pathname = usePathname();
   const typing = useTyping();
@@ -48,7 +81,7 @@ export default function TabBar() {
     <nav
       aria-label="Main"
       hidden={typing}
-      className="fixed inset-x-0 bottom-0 z-20 animate-fade-in border-t border-line bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+      className="fixed inset-x-0 bottom-0 z-20 animate-fade-in border-t border-line bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
       <ul className="mx-auto grid max-w-md grid-cols-5">
         {TABS.map(({ href, label, Icon }) => {

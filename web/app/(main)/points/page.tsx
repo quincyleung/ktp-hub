@@ -15,7 +15,8 @@ import { History, Leaderboard, Progress, QuarterSwitcher, YourCommittees, type M
 import Tabs from "../../tabs";
 import { PageSuspense } from "../../spinner";
 import { ChevronRight } from "../../icons";
-import { errorBox, panel, sectionTitle } from "../../ui";
+import { panel, sectionTitle } from "../../ui";
+import LoadError from "../../load-error";
 
 // Tabs for your points (Progress, Leaderboard, Your points), and under
 // whichever is open: your committees, and for the board or a committee lead
@@ -117,9 +118,7 @@ async function PointsContent({ searchParams }: Pick<PageProps<"/points">, "searc
         <QuarterSwitcher quarter={quarter} quarters={quarters} />
       </PageHeader>
       {s.failed && (
-        <p role="alert" className={`mt-4 ${errorBox}`}>
-          Points couldn&apos;t load. Close and reopen the app to try again.
-        </p>
+        <LoadError className="mt-4">Points couldn&apos;t load.</LoadError>
       )}
       <Tabs
         key={openTab}

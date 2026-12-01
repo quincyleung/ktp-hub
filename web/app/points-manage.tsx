@@ -6,13 +6,14 @@ import { GOAL, REQUIREMENTS, requirement, type Category } from "@/lib/points";
 import type { BoardEntry, BrotherRow, HistoryItem, Source } from "@/lib/points-data";
 import { timeAgo } from "@/lib/time";
 import Avatar from "./avatar";
-import { CheckIcon, ChevronRight, SearchIcon, XIcon } from "./icons";
+import { CheckIcon, ChevronRight, PeopleIcon, SearchIcon, TrophyIcon, XIcon } from "./icons";
+import EmptyState from "./empty-state";
 import InactivePill from "./inactive-pill";
 import { addPoints, removePoints } from "./points-actions";
 import { RemoveButton } from "./confirm-action";
 import { Spinner } from "./spinner";
 import { TabList } from "./tabs";
-import { card, chip, errorBox, field, panel, primaryButton, sectionTitle, successBox } from "./ui";
+import { chip, errorBox, field, panel, primaryButton, sectionTitle, successBox } from "./ui";
 
 const SOURCE: Record<Source, string> = {
   checkin: "Check-in",
@@ -103,7 +104,13 @@ function PledgesList({ people, linkRows }: { people: BrotherRow[]; linkRows: boo
         <SearchBox value={query} onChange={setQuery} placeholder={searchFor(people.length, "pledges")} />
       </div>
       {shown.length === 0 ? (
-        <p className="mt-4 text-muted">{q ? <>Nobody matches &quot;{query}&quot;.</> : "No pledges right now."}</p>
+        q ? (
+          <p className="mt-4 text-muted">Nobody matches &quot;{query}&quot;.</p>
+        ) : (
+          <EmptyState icon={PeopleIcon} className="mt-4">
+            No pledges right now.
+          </EmptyState>
+        )
       ) : (
         <BrotherRows people={shown} myId={null} linkRows={linkRows} />
       )}
@@ -178,7 +185,13 @@ function BrothersList({ people, myId, linkRows }: { people: BrotherRow[]; myId: 
         ))}
       </div>
       {shown.length === 0 ? (
-        <p className="mt-4 text-muted">{q ? <>Nobody matches &quot;{query}&quot;.</> : "Nobody yet."}</p>
+        q ? (
+          <p className="mt-4 text-muted">Nobody matches &quot;{query}&quot;.</p>
+        ) : (
+          <EmptyState icon={PeopleIcon} className="mt-4">
+            Nobody yet.
+          </EmptyState>
+        )
       ) : (
         <BrotherRows people={shown} myId={myId} linkRows={linkRows} />
       )}
@@ -246,7 +259,7 @@ export function BrotherHistory({ items, now, name }: { items: HistoryItem[]; now
     <section className="mt-6">
       <h2 className={sectionTitle}>{name}&apos;s points</h2>
       {items.length === 0 ? (
-        <p className="mt-2 text-muted">No points this quarter.</p>
+        <EmptyState icon={TrophyIcon}>No points this quarter.</EmptyState>
       ) : (
         <ul className="mt-2 divide-y divide-line">
           {items.map((e) => {
@@ -473,7 +486,13 @@ export function AddPoints({ group, people, initial }: { group: Group; people: Br
 
 /** What the board added this quarter, newest first, each with a Remove. */
 function AddedList({ entries }: { entries: BoardEntry[] }) {
-  if (entries.length === 0) return <p className={`${card} mt-4 text-muted`}>Nothing added yet this quarter.</p>;
+  if (entries.length === 0) {
+    return (
+      <EmptyState icon={TrophyIcon} className="mt-4">
+        Nothing added yet this quarter.
+      </EmptyState>
+    );
+  }
   return (
     <ul className={`${panel} mt-4 divide-y divide-line px-4`}>
       {entries.map((e) => (

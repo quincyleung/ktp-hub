@@ -12,9 +12,9 @@ import ProfileMenu from "../profile-menu";
 import { PageLoading } from "../spinner";
 import LiveRefresh from "../live-refresh";
 import PullToRefresh from "../pull-to-refresh";
-import TabBar from "../tab-bar";
+import TabBar, { HeaderNav } from "../tab-bar";
 
-// Signed in: a top bar (bell and profile) and tabs at the bottom.
+// Signed in: a top bar (bell and profile) and tabs at the bottom; on a laptop the tabs move into the top bar.
 // Signed out: just the page (Home shows the welcome screen, with sign-up or install steps).
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -36,11 +36,12 @@ async function Shell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <header className="sticky top-0 z-20 animate-fade-in border-b border-line bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-md items-center justify-between px-4">
+        <div className="mx-auto flex h-14 w-full max-w-md items-center justify-between gap-4 px-4 lg:h-16 lg:max-w-5xl">
           <Link href="/" className="flex items-center gap-2">
             <BrandMark size={30} />
             <span className="font-display text-xl font-semibold text-heading">KTP Hub</span>
           </Link>
+          <HeaderNav />
           <div className="flex items-center gap-1">
             <Suspense fallback={<Bell latest={null} />}>
               <BellWithDot />
@@ -53,7 +54,10 @@ async function Shell({ children }: { children: React.ReactNode }) {
       </header>
       {/* Room at the bottom for the tab bar (4rem, plus the iPhone's home bar)
           and the Check in button that rises 1.5rem above it, and no more. */}
-      <main className="mx-auto w-full max-w-md flex-1 px-4 pt-6 pb-[calc(env(safe-area-inset-bottom)+5.75rem)]">{children}</main>
+      {/* A laptop gets a wider column and no tab bar to leave room for. */}
+      <main className="mx-auto w-full max-w-md flex-1 px-4 pt-6 pb-[calc(env(safe-area-inset-bottom)+5.75rem)] lg:max-w-xl lg:pt-10 lg:pb-16">
+        {children}
+      </main>
       <TabBar />
       <LiveRefresh />
       <PullToRefresh />

@@ -8,7 +8,7 @@ import { getViewer } from "@/lib/viewer";
 import PageHeader from "../../page-header";
 import PeopleView from "../../people-view";
 import { PageSuspense } from "../../spinner";
-import { errorBox } from "../../ui";
+import LoadError from "../../load-error";
 
 export default function PeoplePage({ searchParams }: PageProps<"/people">) {
   return (
@@ -38,9 +38,7 @@ async function PeopleContent({ searchParams }: Pick<PageProps<"/people">, "searc
   const [{ people, failed }, inactive] = await Promise.all([getPeople(), currentQuarter().then(getInactive)]);
   if (failed) {
     return (
-      <p role="alert" className={`mt-4 ${errorBox}`}>
-        The directory couldn&apos;t load. Close and reopen the app to try again.
-      </p>
+      <LoadError className="mt-4">The directory couldn&apos;t load.</LoadError>
     );
   }
   return (

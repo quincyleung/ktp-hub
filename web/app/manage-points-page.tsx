@@ -7,7 +7,7 @@ import BackButton from "./back-button";
 import PageHeader from "./page-header";
 import { ManagePoints, type Group } from "./points-manage";
 import { PageSuspense } from "./spinner";
-import { errorBox } from "./ui";
+import LoadError from "./load-error";
 
 // Board only, this quarter: Brothers' points (/points/manage) or Pledges'
 // points (/points/pledges, who only pay dues). Everyone's points (tap one to
@@ -53,9 +53,7 @@ async function ManageContent({
       <PageHeader title={group === "pledges" ? "Pledges' points" : "Brothers' points"} />
       <p className="mt-1 text-[15px] text-muted">{quarterLabel(quarter)}</p>
       {all.failed && (
-        <p role="alert" className={`mt-4 ${errorBox}`}>
-          Points couldn&apos;t load. Close and reopen the app to try again.
-        </p>
+        <LoadError className="mt-4">Points couldn&apos;t load.</LoadError>
       )}
       <ManagePoints
         group={group}

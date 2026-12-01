@@ -8,7 +8,7 @@ import BackButton from "../../back-button";
 import { AnnouncementCard } from "../../feed";
 import PageHeader from "../../page-header";
 import { PageSuspense } from "../../spinner";
-import { errorBox } from "../../ui";
+import LoadError from "../../load-error";
 
 // Every announcement they can see, newest first: All, Unread or Liked.
 // Home shows the newest few and links here.
@@ -34,9 +34,7 @@ async function AnnouncementsContent() {
   return (
     <>
       {failed && (
-        <p role="alert" className={`mt-4 ${errorBox}`}>
-          Announcements couldn&apos;t load. Close and reopen the app to try again.
-        </p>
+        <LoadError className="mt-4">Announcements couldn&apos;t load.</LoadError>
       )}
       <AnnouncementsView
         items={announcements.map((p) => ({

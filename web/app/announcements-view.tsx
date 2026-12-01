@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { TabList } from "./tabs";
+import EmptyState from "./empty-state";
+import { CheckIcon, HeartIcon, MegaphoneIcon } from "./icons";
 
 const FILTERS = [
   { key: "all", label: "All" },
@@ -9,10 +11,10 @@ const FILTERS = [
   { key: "liked", label: "Liked" },
 ];
 
-const EMPTY: Record<string, string> = {
-  all: "No announcements yet.",
-  unread: "No unread announcements.",
-  liked: "No liked announcements.",
+const EMPTY: Record<string, { text: string; icon: (p: { className?: string }) => React.ReactNode }> = {
+  all: { text: "No announcements yet.", icon: MegaphoneIcon },
+  unread: { text: "No unread announcements.", icon: CheckIcon },
+  liked: { text: "No liked announcements.", icon: HeartIcon },
 };
 
 export type AnnouncementItem = { id: string; unread: boolean; liked: boolean; card: React.ReactNode };
@@ -29,7 +31,9 @@ export default function AnnouncementsView({ items }: { items: AnnouncementItem[]
       </div>
       <div role="tabpanel" id={`announcements-panel-${filter}`} aria-labelledby={`announcements-tab-${filter}`}>
         {shown.length === 0 ? (
-          <p className="mt-4 text-muted">{EMPTY[filter]}</p>
+          <EmptyState icon={EMPTY[filter].icon} className="mt-4">
+            {EMPTY[filter].text}
+          </EmptyState>
         ) : (
           <ul className="mt-4 space-y-2">
             {shown.map((i) => (

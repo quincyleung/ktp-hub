@@ -13,7 +13,10 @@ import BackButton from "../../back-button";
 import { CommitteeEditor, CommitteesHeader, JoinButton } from "../../committees-view";
 import PeopleStack from "../../people-stack";
 import { PageSuspense } from "../../spinner";
-import { card, errorBox } from "../../ui";
+import { card } from "../../ui";
+import LoadError from "../../load-error";
+import EmptyState from "../../empty-state";
+import { PeopleIcon } from "../../icons";
 
 // This quarter's committees, straight from the calendar (each meeting with
 // "Committee" in its title): join the ones you're on, and see who else is.
@@ -61,17 +64,17 @@ async function CommitteesContent() {
     <>
       <CommitteesHeader canAdd={isBoard} people={people}>
         <p className="mt-1 text-[15px] text-muted">
-          {quarterLabel(quarter)}.
+          {quarterLabel(quarter)}
         </p>
       </CommitteesHeader>
       {failed && (
-        <p role="alert" className={`mt-4 ${errorBox}`}>
-          Committees couldn&apos;t load. Close and reopen the app to try again.
-        </p>
+        <LoadError className="mt-4">Committees couldn&apos;t load.</LoadError>
       )}
 
       {committees.length === 0 && !failed ? (
-        <p className="mt-6 text-muted">No committee meetings on the calendar yet this quarter.</p>
+        <EmptyState icon={PeopleIcon} className="mt-4">
+          No committee meetings on the calendar yet this quarter.
+        </EmptyState>
       ) : (
         <ul className="mt-4 space-y-3">
           {committees.map((c) => {
