@@ -9,17 +9,30 @@ the chapter directory.
 
 v2 is due at the project fair on December 1.
 
-## Where v2 ended up (Dec 1)
+## What changed since v1 (Dec 1)
 
-- **Built:**
-  - the Points tab (task 1), with QR check-in, dues, the leaderboard, and the board's tools
-  - signing up for events and committees (task 2)
-  - People filters (task 4)
-  - asking to turn on notifications during sign-up (task 5)
+- **A big UI change to match KTP's branding:** the chapter site's fonts, KTP blue, and cream pages
+  with white cards, plus a neutral dark mode, so the app looks like the chapter's own.
+- **Check-in and points (task 1):** a QR code for each event, points by category, dues, the
+  leaderboard, and Your points. The survey asked for points, and the chapter's points sheet lagged
+  weeks behind.
+- **People filters (task 4):** several majors and graduation years at once, interests, an A to Z
+  strip, and an Inactive tab. A tester asked to filter by major and year.
+- **Committee leads:** committees come from the calendar, and leads are in their own committees and
+  run check-ins for their meetings. A tester asked for leads to be in their committee automatically.
+- **A better onboarding:** three short profile steps, with phone, Instagram, LinkedIn and a photo
+  you can crop, then turning on notifications (task 5). Testers asked for phone numbers and photo
+  cropping.
+- **Quick links:** the chapter site, Slack and other links in the profile menu. A tester asked to
+  link the KTP website and the Slack app.
+- **Board tools:** adding points to many brothers at once, dues, marking brothers inactive,
+  deleting check-ins, and managing committees, so the board can keep points in the app instead of
+  the sheet.
+- **Also:**
+  - signing up for events (task 2), with a reason for Can't go
   - richer announcements: polls, photos, files, links, and posts to a group
-  - committees and committee leads
   - pledges tracked by dues only
-  - guest mode on made-up sample data
+  - guest mode on made-up sample data, so anyone can try everything
 - **The Points questions, settled:**
   - Each check-in has one code that only works around the event, from 30 minutes before until it ends.
   - The leaderboard shows the top 10, plus your own place.
@@ -31,7 +44,7 @@ v2 is due at the project fair on December 1.
 - **Order changed:** after the grader called v1 "quite barren," features came before more testing.
 - **Before the fair:**
   - a design review on phone and laptop
-  - a security review, with its fixes
+  - a security review, with its fixes ([the security pass](../SECURITY.md))
   - limits on uploads, with an automatic cleanup
 
 ## What I saw when a brother used v1
