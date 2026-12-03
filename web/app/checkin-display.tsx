@@ -99,12 +99,11 @@ export default function CheckinDisplay({
     <>
       {(status.open || upcoming) && qr && status.code ? (
         <section className="mt-4 flex flex-col items-center" aria-label="Check-in code">
-          <div
-            className="aspect-square w-full max-w-80 rounded-3xl bg-white p-5 shadow-sm [&>svg]:h-full [&>svg]:w-full"
-            role="img"
-            aria-label="QR code to check in"
-            // The SVG comes from our own server's QR library, not from anyone's input.
-            dangerouslySetInnerHTML={{ __html: qr }}
+          {/* eslint-disable-next-line @next/next/no-img-element -- a data URL from our server */}
+          <img
+            src={qr}
+            alt="QR code to check in"
+            className="aspect-square w-full max-w-80 rounded-3xl bg-white shadow-sm"
           />
           <p
             className="mt-4 font-mono text-[36px] font-bold tracking-[0.2em]"

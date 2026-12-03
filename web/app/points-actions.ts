@@ -248,16 +248,19 @@ export type CheckinStatus =
       startsAt: string; // set up ahead: it opens then
       endsAt: string;
       code: string | null; // the 6 letters, until it closes (shown ahead, so it can be shared)
-      qr: string | null; // the QR code as an SVG, until it closes
+      qr: string | null; // the QR code as a PNG data URL, until it closes
       attendees: Attendee[];
     }
   | Fail;
 
-async function qrSvg(text: string) {
-  // Black on white, whatever the theme, so every camera can read it.
-  return QRCode.toString(text, {
-    type: "svg",
-    margin: 0,
+async function qrImage(text: string) {
+  // Black on white, whatever the theme, so every camera can read it. A PNG
+  // rather than an SVG so it can be copied or saved (touch and hold, or
+  // right-click) and pasted onto a slide; its white margin goes with it.
+  return QRCode.toDataURL(text, {
+    type: "image/png",
+    margin: 2,
+    scale: 24,
     errorCorrectionLevel: "M",
     color: { dark: "#000000", light: "#ffffff" },
   });
@@ -291,7 +294,7 @@ export async function checkinStatus(id: string, withQr = true): Promise<CheckinS
       startsAt: new Date(now - 20 * 60_000).toISOString(),
       endsAt: run?.endsAt ?? new Date(now).toISOString(),
       code: SAMPLE_CODE,
-      qr: withQr ? await qrSvg(checkinUrl(SAMPLE_CODE)) : null,
+      qr: withQr ? await qrImage(checkinUrl(SAMPLE_CODE)) : null,
       attendees,
     };
   }
@@ -318,7 +321,7 @@ export async function checkinStatus(id: string, withQr = true): Promise<CheckinS
     startsAt: c.starts_at,
     endsAt: c.ends_at,
     code: showCode ? c.code : null,
-    qr: showCode && withQr ? await qrSvg(checkinUrl(c.code)) : null,
+    qr: showCode && withQr ? await qrImage(checkinUrl(c.code)) : null,
     attendees,
   };
 }
